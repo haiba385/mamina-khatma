@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.14.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.15.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.14.0';
+  var VERSION = '2.15.0';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -553,7 +553,7 @@
   }
 
   /* ---------- sauvegarde / restauration ---------- */
-  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas'];
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt'];
   function exportData() {
     var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
@@ -636,6 +636,7 @@
         '<div class="row"><label>حجم خط الحفظ</label><div class="stepper"><button id="hsM">−</button><output id="hsV">' + hfs + '</output><button id="hsP">+</button></div></div>' +
         '<div class="row"><label>سرعة التلاوة في الحفظ</label><div class="chips" id="rtChips">' + (window.__HIFZSET ? window.__HIFZSET.rates.map(function (r) { return '<button class="chip' + (window.__HIFZSET.rate() === r ? ' on' : '') + '" data-rt="' + r + '">' + r + '×</button>'; }).join('') : '') + '</div></div>' +
         '<div class="row"><label>الوضع الليلي للقارئ</label><div class="chips" id="ngChips"><button class="chip' + (!S.night ? ' on' : '') + '" data-ng="0">نهاري</button><button class="chip' + (S.night ? ' on' : '') + '" data-ng="1">ليلي</button></div></div>') +
+      sec('🕌', 'أوقات الصلاة والأذان', '<div id="setPt"></div>') +
       sec('📿', 'المسبحة', '<div id="setTsb"></div>') +
       sec('🌙', 'التاريخ والختمة',
         '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
@@ -655,7 +656,7 @@
         '<label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📂 استعادة من ملف<input type="file" id="bFile" hidden></label>' +
         '<textarea class="field" id="bText" placeholder="أو الصق نص النسخة الاحتياطية هنا"></textarea>' +
         '<button class="btn ghost" id="bImport">استعادة من النص الملصق</button>') +
-      '<p class="note">الإصدار ' + VERSION + ' · نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10). الأذكار والأدعية: حصن المسلم للدكتور سعيد بن علي بن وهف القحطاني، نسخة Abdellah SELLAM (رخصة MIT). الخطوط: خط مجمع الملك فهد لورش، وشهرزاد وأميري قرآن وأميري وتجوال (رخصة OFL).</p>';
+      '<p class="note">الإصدار ' + VERSION + ' · نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10). الأذكار والأدعية: حصن المسلم للدكتور سعيد بن علي بن وهف القحطاني، نسخة Abdellah SELLAM (رخصة MIT). الخطوط: خط مجمع الملك فهد لورش، وشهرزاد وأميري قرآن وأميري وتجوال (رخصة OFL). أوقات الصلاة: مكتبة adhan من Batoul Apps (رخصة MIT).</p>';
     openModal('الإعدادات', h);
     function setOff(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); $('oV').textContent = (S.offset > 0 ? '+' : '') + S.offset; renderDate(); }
     $('oM').onclick = function () { setOff(S.offset - 1); }; $('oP').onclick = function () { setOff(S.offset + 1); };
@@ -681,6 +682,7 @@
     };
     lockSettings();
     if (window.__TSBSET) window.__TSBSET.mount($('setTsb'));
+    if (window.__PT && $('setPt')) window.__PT.mountSettings($('setPt'));
     $('hsM').onclick = function () { if (window.__HIFZSET) $('hsV').textContent = window.__HIFZSET.setFs(+$('hsV').textContent - 2); };
     $('hsP').onclick = function () { if (window.__HIFZSET) $('hsV').textContent = window.__HIFZSET.setFs(+$('hsV').textContent + 2); };
     $('rtChips').onclick = function (e) { var c = e.target.closest('[data-rt]'); if (!c || !window.__HIFZSET) return; window.__HIFZSET.setRate(+c.getAttribute('data-rt')); $('rtChips').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
@@ -797,5 +799,5 @@
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
   if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
-  window.__MK = { addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render };
+  window.__MK = { addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings };
 })();

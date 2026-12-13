@@ -100,7 +100,7 @@
     var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0) + (noonUTC + 4 * H) * 6e4);
     return t;
   }
-  function autoSeg() { var now = new Date(), h = now.getHours(); if (h < 3) return 'e'; return now < asrTime(now) ? 'm' : 'e'; }
+  function autoSeg() { var now = new Date(), h = now.getHours(); if (h < 3) return 'e'; var asr = window.__PT ? window.__PT.asr(now) : asrTime(now); return now < asr ? 'm' : 'e'; }
   window.__ASR = asrTime;
   var seg = null;
   var jamiCh = null;
