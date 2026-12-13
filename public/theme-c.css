@@ -324,3 +324,14 @@ html[data-qf="s"] .ano,html[data-qf="a"] .ano{display:inline-grid;place-items:ce
 .own-x{min-height:110px;font-family:inherit;font-size:18px;line-height:1.9}
 #cQuick{margin:6px 0 8px;flex-wrap:wrap}
 .ks-info{font-weight:700;color:var(--em)}
+/* v2.14.0 — ختمات متعددة */
+.kh-bar{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding:2px 2px 4px;scrollbar-width:none}
+.kh-bar .chip{white-space:nowrap}
+.kh-bar .chip small{opacity:.7;font-size:11px}
+.kh-set{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:4px 0 12px;background:#fffdf7}
+.kh-cur{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kh-cur b{color:var(--em);font-size:16px}
+.kh-cur small{color:var(--mut);flex:1}
+.kh-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px dashed var(--line)}
+.kh-row small{color:var(--mut)}
+.kh-set .btn{width:100%;margin-top:8px}

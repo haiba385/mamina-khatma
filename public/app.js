@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.13.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.14.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.13.0';
+  var VERSION = '2.14.0';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -50,6 +50,15 @@
   if (!Array.isArray(S.marks)) S.marks = [];
   if (!S.cycleStart) { S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); }
 
+  /* v2.14.0 — ختمات متعددة. La ختمة active utilise les clés existantes (completed_pages, mk_read, cycle_start, mk_last) ;
+     les autres sont rangées telles quelles dans mk_khatmas. Par défaut : une seule ختمة de 30 jours (comportement inchangé). */
+  var KH = LS.json('mk_kh_active', null);
+  if (!KH || typeof KH !== 'object') KH = { id: 'main', name: 'الختمة', days: 30 };
+  var KHS = LS.json('mk_khatmas', []); if (!Array.isArray(KHS)) KHS = [];
+  function clampDays(n) { return Math.max(1, Math.min(365, parseInt(n, 10) || 30)); }
+  DAYS = clampDays(KH.days);
+  function saveKH() { LS.set('mk_kh_active', JSON.stringify(KH)); LS.set('mk_khatmas', JSON.stringify(KHS)); }
+
   function saveCompleted() { LS.set('completed_pages', JSON.stringify(S.completed)); }
   if (!Array.isArray(S.readPages)) S.readPages = [];
   var READ = {}; S.readPages.forEach(function (p) { READ[p] = 1; });
@@ -76,11 +85,14 @@
     for (var i = 1; i <= DAYS; i++) if (!isDone(i)) return i;
     return DAYS;
   }
-  function dayRange(d) { return { start: (d - 1) * PAGES_PER_DAY + 1, end: d === DAYS ? TOTAL_PAGES : d * PAGES_PER_DAY }; }
+  function dayRange(d) {
+    if (DAYS === 30) return { start: (d - 1) * PAGES_PER_DAY + 1, end: d === DAYS ? TOTAL_PAGES : d * PAGES_PER_DAY };
+    return { start: Math.floor((d - 1) * TOTAL_PAGES / DAYS) + 1, end: Math.floor(d * TOTAL_PAGES / DAYS) }; /* répartition égale des 604 pages */
+  }
   function dayPages(d) { var r = dayRange(d); return r.end - r.start + 1; }
   function parts(d) { var a = S.completed['day_' + d]; return Array.isArray(a) ? a.filter(function (x) { return PRAYERS.indexOf(x) > -1; }).length : 0; }
   function isDone(d) { return parts(d) >= 5; }
-  function pagesRead(d) { var n = parts(d); if (n >= 5) return dayPages(d); return Math.max(Math.min(n * 4, dayPages(d)), readCount(d)); }
+  function pagesRead(d) { var n = parts(d); if (n >= 5) return dayPages(d); return Math.max(Math.min(DAYS === 30 ? n * 4 : Math.round(n * dayPages(d) / 5), dayPages(d)), readCount(d)); }
   function isPartial(d) { return !isDone(d) && (parts(d) > 0 || readCount(d) > 0); }
   function totals() {
     var pages = 0, days = 0;
@@ -154,6 +166,7 @@
   }
   function rangeText(d) {
     if (!S.meta) return '';
+    if (DAYS !== 30) { var rr = dayRange(d), s1 = suraOfPage(rr.start), s2 = suraOfPage(rr.end); return s1 === s2 ? 'سورة ' + s1 : 'من سورة ' + s1 + ' إلى سورة ' + s2; }
     var m = S.meta.days[d - 1], sn = S.meta.suras;
     return 'من ' + sn[m.from[0]] + ' ' + arNum(m.from[1]) + ' إلى ' + sn[m.to[0]] + ' ' + arNum(m.to[1]);
   }
@@ -205,7 +218,7 @@
       if (i === tdy) c += ' today';
       if (i === d) c += ' sel';
       var dr = dayRange(i), st = isDone(i) ? '✓' : (isPartial(i) ? '\u2066' + Math.round(pagesRead(i) / dayPages(i) * 100) + '%\u2069' : (i < el ? '!' : (i === tdy ? '•' : ''))), pr = isDone(i) ? 100 : Math.round(pagesRead(i) / dayPages(i) * 100);
-      var fs = S.meta && S.meta.days && S.meta.days[i - 1] ? S.meta.suras[S.meta.days[i - 1].from[0]] : '';
+      var fs = DAYS !== 30 ? suraOfPage(dr.start) : S.meta && S.meta.days && S.meta.days[i - 1] ? S.meta.suras[S.meta.days[i - 1].from[0]] : '';
       g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-n">' + i + '</span><span class="dc-p">ص ' + dr.start + '-' + dr.end + '</span><span class="dc-s">' + esc(fs) + '</span>' + (st ? '<span class="dc-st">' + st + '</span>' : '') + (i === tdy ? '<span class="dc-today">اليوم</span>' : '') + '<span class="dc-bar"><i style="width:' + pr + '%"></i></span></button>';
     }
     $('dayGrid').innerHTML = g;
@@ -214,12 +227,66 @@
     }
     renderLag(cur);
     renderJuz();
+    renderKhBar();
     var mb = $('missedBanner');
     if (missed.length) {
       mb.hidden = false;
       mb.innerHTML = 'أيام فائتة في هذه الختمة (' + missed.length + '): ' + missed.map(function (x) { return '<button data-d="' + x + '">' + x + '</button>'; }).join('،');
     } else mb.hidden = true;
     var b = $('archBadge'); b.hidden = !S.archive.length; b.textContent = S.archive.length;
+  }
+
+  function khList() { return [{ id: KH.id, name: KH.name, days: DAYS, on: true }].concat(KHS.map(function (k) { return { id: k.id, name: k.name, days: k.days }; })); }
+  function renderKhBar() {
+    var b = $('khBar'); if (!b) return;
+    b.hidden = !KHS.length; if (!KHS.length) return;
+    b.innerHTML = khList().map(function (k) { return '<button class="chip' + (k.on ? ' on' : '') + '" data-kh="' + esc(k.id) + '">' + esc(k.name) + ' <small>' + k.days + ' يوما</small></button>'; }).join('');
+  }
+  function packActive() { return { id: KH.id, name: KH.name, days: DAYS, start: S.cycleStart, completed: S.completed, read: S.readPages, last: S.last }; }
+  function loadKh(k) {
+    KH = { id: k.id, name: k.name, days: clampDays(k.days) }; DAYS = KH.days;
+    S.cycleStart = k.start || localISO(); LS.set('cycle_start', S.cycleStart);
+    S.completed = k.completed && typeof k.completed === 'object' ? k.completed : {}; saveCompleted();
+    READ = {}; (k.read || []).forEach(function (p) { READ[p] = 1; }); saveRead();
+    S.last = k.last || null; LS.set('mk_last', JSON.stringify(S.last));
+    saveKH(); S.sel = null; render();
+  }
+  function switchKh(id) {
+    if (String(id) === String(KH.id)) return;
+    var t = null; KHS.forEach(function (k) { if (String(k.id) === String(id)) t = k; }); if (!t) return;
+    KHS = KHS.filter(function (k) { return k !== t; }).concat([packActive()]);
+    loadKh(t); toast('الختمة الحالية: ' + KH.name);
+  }
+  /* changement de durée : on garde les pages lues et on recalcule les أوراد complets selon le nouveau découpage */
+  function remapDays(n) {
+    n = clampDays(n); if (n === DAYS) return;
+    for (var d = 1; d <= DAYS; d++) { var r = dayRange(d), k = isDone(d) ? dayPages(d) : Math.min(parts(d) ? pagesRead(d) : 0, dayPages(d)); for (var q = 0; q < k; q++) READ[r.start + q] = 1; }
+    saveRead(); DAYS = n; KH.days = n; S.completed = {};
+    for (var e = 1; e <= DAYS; e++) if (readCount(e) >= dayPages(e)) S.completed['day_' + e] = PRAYERS.slice();
+    saveCompleted(); saveKH();
+  }
+  function khForm(edit) {
+    var k = edit ? { name: KH.name, days: DAYS, start: S.cycleStart } : { name: '', days: 30, start: localISO() };
+    openModal(edit ? 'تعديل الختمة الحالية' : 'ختمة جديدة',
+      '<label class="note">اسم الختمة</label><input class="field" id="kfN" placeholder="مثلا: ختمة التدبر" value="' + esc(k.name) + '">' +
+      '<div class="row"><label>المدة (أيام)</label><input class="field" style="width:100px" type="number" min="1" max="365" inputmode="numeric" id="kfD" value="' + k.days + '"></div>' +
+      '<div class="chips" id="kfDQ">' + [7, 10, 15, 30, 60, 90].map(function (n) { return '<button class="chip' + (n === k.days ? ' on' : '') + '" data-n="' + n + '">' + n + '</button>'; }).join('') + '</div>' +
+      '<p class="note" id="kfInfo"></p>' +
+      '<div class="row"><label>تاريخ البدء</label><input class="field" style="width:auto" type="date" id="kfS" value="' + esc(k.start) + '"></div>' +
+      (edit ? '<p class="note">تغيير المدة يعيد تقسيم المصحف، ويحتفظ بالصفحات التي قرأتها.</p>' : '') +
+      '<div class="reader-nav"><button class="btn ghost" id="kfNo">رجوع</button><button class="btn primary" id="kfOk">' + (edit ? 'حفظ' : 'إنشاء وفتحها') + '</button></div>');
+    function info() { var n = clampDays($('kfD').value); $('kfInfo').textContent = 'نحو ' + Math.round(TOTAL_PAGES / n * 10) / 10 + ' صفحة في اليوم (' + TOTAL_PAGES + ' صفحة على ' + n + ' يوما).'; }
+    info(); $('kfD').oninput = info;
+    $('kfDQ').onclick = function (e) { var c = e.target.closest('[data-n]'); if (!c) return; $('kfD').value = c.getAttribute('data-n'); $('kfDQ').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); info(); };
+    $('kfNo').onclick = showSettings;
+    $('kfOk').onclick = function () {
+      var nm = $('kfN').value.trim() || (edit ? KH.name : 'ختمة ' + (KHS.length + 2)), n = clampDays($('kfD').value), st = $('kfS').value || localISO();
+      guard(function () {
+        if (edit) { KH.name = nm; remapDays(n); S.cycleStart = st; LS.set('cycle_start', st); saveKH(); S.sel = null; render(); toast('حُفظت الختمة'); }
+        else { KHS.push(packActive()); loadKh({ id: Date.now(), name: nm, days: n, start: st, completed: {}, read: [], last: null }); toast('بدأت «' + nm + '»'); }
+        showSettings();
+      });
+    };
   }
 
   /* مؤشر الالتزام بالخطة : التأخر محسوب على الأيام الماضية (قبل اليوم) بالصفحات المقروءة فعلا */
@@ -401,7 +468,11 @@
   }
   function addMark() { var p = pageInView(); if (p) addMarkAt(p, null); }
   function goMark(m) { if (m.k) pendingAya = m.k; openPage(m.page); }
-  function dayOfPage(p) { return Math.min(DAYS, Math.floor((p - 1) / PAGES_PER_DAY) + 1); }
+  function dayOfPage(p) {
+    if (DAYS === 30) return Math.min(DAYS, Math.floor((p - 1) / PAGES_PER_DAY) + 1);
+    var d = Math.max(1, Math.min(DAYS, Math.floor((p - 1) * DAYS / TOTAL_PAGES) + 1));
+    while (d > 1 && dayRange(d).start > p) d--; while (d < DAYS && dayRange(d).end < p) d++; return d;
+  }
   function openPage(p) { p = Math.max(1, Math.min(TOTAL_PAGES, p)); closeModal(); openReader(dayOfPage(p), p); }
   function suraOfPage(p) {
     if (!S.meta || !S.meta.suraPage) return '';
@@ -448,7 +519,7 @@
   function archiveNow() {
     var t = totals(); var h = hijri(isoDate(S.cycleStart) || new Date()) || { month: 1, year: '' };
     function doIt() {
-      S.archive = S.archive.concat([{ id: Date.now(), month: HMONTHS[h.month - 1], year: h.year, startDate: S.cycleStart, completedPages: t.pages, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: '', manuallyAdded: false }]);
+      S.archive = S.archive.concat([{ id: Date.now(), month: HMONTHS[h.month - 1], year: h.year, startDate: S.cycleStart, completedPages: t.pages, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: KHS.length || KH.name !== 'الختمة' ? KH.name + (DAYS !== 30 ? ' · ' + DAYS + ' يوما' : '') : '', manuallyAdded: false }]);
       saveArchive();
       S.completed = {}; saveCompleted(); clearRead();
       S.cycleStart = localISO(); LS.set('cycle_start', S.cycleStart);
@@ -482,7 +553,7 @@
   }
 
   /* ---------- sauvegarde / restauration ---------- */
-  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont'];
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas'];
   function exportData() {
     var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
@@ -568,6 +639,9 @@
       sec('📿', 'المسبحة', '<div id="setTsb"></div>') +
       sec('🌙', 'التاريخ والختمة',
         '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
+        '<div class="kh-set"><div class="kh-cur"><b>' + esc(KH.name) + '</b><small>' + DAYS + ' يوما · نحو ' + Math.round(TOTAL_PAGES / DAYS * 10) / 10 + ' صفحة في اليوم</small><button class="link sm" id="khEdit">تعديل</button></div>' +
+        KHS.map(function (k) { return '<div class="kh-row"><span>' + esc(k.name) + ' <small>' + k.days + ' يوما</small></span><span><button class="link sm" data-khgo="' + esc(k.id) + '">فتح</button> <button class="link sm" data-khdel="' + esc(k.id) + '">حذف</button></span></div>'; }).join('') +
+        '<button class="btn ghost" id="khAdd">＋ إضافة ختمة أخرى (تدبر، مراجعة…)</button></div>' +
         '<div class="row"><label>تاريخ بدء الختمة الحالية</label><input class="field" style="width:auto" type="date" id="cStart" value="' + esc(S.cycleStart) + '"></div>' +
         '<p class="note ks-info" id="cInfo"></p>' +
         '<div class="chips" id="cQuick"><button class="chip" data-cq="hm">أول الشهر الهجري الحالي</button><button class="chip" data-cq="hp">أول الشهر الهجري الماضي</button><button class="chip" data-cq="td">اليوم</button></div>' +
@@ -594,6 +668,10 @@
     }
     function setStart(v) { guard(function () { S.cycleStart = v; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); $('cStart').value = v; cInfo(); toast('تم تحديث تاريخ بدء الختمة'); }, function () { showSettings(); }); }
     cInfo();
+    $('khEdit').onclick = function () { khForm(true); };
+    $('khAdd').onclick = function () { khForm(false); };
+    $('mBody').querySelectorAll('[data-khgo]').forEach(function (b) { b.onclick = function () { switchKh(b.getAttribute('data-khgo')); showSettings(); }; });
+    $('mBody').querySelectorAll('[data-khdel]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-khdel'), k = null; KHS.forEach(function (x) { if (String(x.id) === id) k = x; }); if (!k) return; guard(function () { confirmBox('حذف «' + k.name + '» وتقدّمها؟ لا يمكن التراجع (احفظ نسخة احتياطية أولا).', function () { KHS = KHS.filter(function (x) { return x !== k; }); saveKH(); render(); showSettings(); }, 'حذف'); }); }; });
     $('cStart').onchange = function (e) { var v = e.target.value; if (v) setStart(v); };
     $('cQuick').onclick = function (e) {
       var c = e.target.closest('[data-cq]'); if (!c) return; var k = c.getAttribute('data-cq');
@@ -627,6 +705,7 @@
   $('btnResume').onclick = function () { if (S.last) openPage(S.last.page); };
   $('btnArchive').onclick = showArchive;
   $('btnArchiveNow').onclick = function () { guard(archiveNow); };
+  if ($('khBar')) $('khBar').addEventListener('click', function (e) { var c = e.target.closest('[data-kh]'); if (c) switchKh(c.getAttribute('data-kh')); });
   $('btnSettings').onclick = showSettings;
   $('btnShare').onclick = function () { window.open('https://wa.me/?text=' + encodeURIComponent('📖 MAMINA-Khatma — ختمة القرآن الكريم في 30 يوما برواية ورش\n' + APP_URL), '_blank'); };
   $('mClose').onclick = closeModal;
