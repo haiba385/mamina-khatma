@@ -85,32 +85,39 @@ html,body{background:var(--bg)}
 .mk-movelist{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;margin-bottom:6px}
 .mk-move{width:100%}
 
-/* ===== v2.9.1 — en-tête « désert mauritanien » (référence : maquettes transmises par Pr Ahmed le 13/12/2026) ===== */
+/* ===== v2.9.2 — design C conservé, enrichi : titre complet, police de titre, icônes brillantes (demande de Pr Ahmed, 13/12/2026) ===== */
 @font-face{font-family:"MKTitle";src:url("/fonts/scheherazade-new-ar-700.woff2") format("woff2");font-weight:700;font-display:swap}
-.hdr{position:relative;background:url("/img/hdr-scene.svg") center bottom / cover no-repeat,#b9d8ee!important;
-  border-radius:0 0 26px 26px!important;padding-bottom:14px!important;overflow:hidden}
-body:not([data-tab="ward"]) .hdr{background:radial-gradient(60% 40% at 30% 30%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%),linear-gradient(180deg,#8fbde2 0%,#cfe4f1 70%,#efe6cc 100%)!important;
-  border-bottom:2px solid #d9b45a}
-.hdr-row{align-items:flex-start!important;gap:8px}
+.hdr{position:relative;isolation:isolate}
+.hdr::before{content:"";position:absolute;inset:0 0 auto 0;height:150px;z-index:-1;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23c9a24a' stroke-width='1'%3E%3Cpath d='M28 6l5.6 13.4L47 25l-13.4 5.6L28 44l-5.6-13.4L9 25l13.4-5.6z'/%3E%3Crect x='15' y='12' width='26' height='26' transform='rotate(45 28 25)'/%3E%3C/g%3E%3C/svg%3E"),
+             radial-gradient(70% 90% at 85% 0%,rgba(31,138,99,.16),rgba(31,138,99,0) 70%);
+  opacity:.28;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
+.hdr-row{align-items:center!important;gap:8px}
 .brand{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
-.brand-badge{flex:0 0 auto;width:54px;height:64px;filter:drop-shadow(0 3px 5px rgba(10,60,38,.35))}
+.brand-badge{flex:0 0 auto;width:52px;height:62px;filter:drop-shadow(0 4px 6px rgba(10,74,49,.35)) drop-shadow(0 0 6px rgba(233,205,133,.55))}
 .brand > div{min-width:0;flex:1 1 auto;text-align:right}
-.hdr h1{font-family:"MKTitle","Amiri",serif!important;font-weight:700!important;font-size:clamp(25px,7.5vw,34px)!important;line-height:1.15!important;
-  color:#0b5234!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;letter-spacing:0!important;
-  -webkit-text-stroke:.6px #c9a24a;paint-order:stroke fill;
-  text-shadow:0 1px 0 #f7e7b4,0 2px 0 #b8902f,0 0 14px rgba(255,255,255,.85)}
-.hdr .sub{color:#0d5a3a!important;font-weight:800;font-size:12.5px!important;margin-top:1px;text-shadow:0 0 8px rgba(255,255,255,.9)}
-.brand-orn{display:block;height:9px;margin-top:3px;width:min(150px,100%);margin-inline-start:0;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 9'%3E%3Cpath d='M2 4.5H58M92 4.5H148' stroke='%230d5a3a' stroke-width='1.1'/%3E%3Cpath d='M75 .5l5 4-5 4-5-4z' fill='%23d1a743'/%3E%3Cpath d='M64 4.5l5-3 0 6zM86 4.5l-5-3 0 6z' fill='%230d5a3a'/%3E%3C/svg%3E") no-repeat right center / contain}
-.hdr-btns{flex:0 0 auto;gap:7px!important;margin-top:6px}
-.hdr .icon-btn{min-width:44px!important;min-height:44px!important;border-radius:14px!important;background:#fbf5e4!important;border:1px solid #e3c98a!important;color:#0d5a3a!important;box-shadow:0 2px 6px rgba(80,60,20,.15)!important}
+.hdr h1{font-family:"MKTitle","Amiri",serif!important;font-weight:700!important;font-size:clamp(26px,7.6vw,34px)!important;line-height:1.15!important;
+  color:#0b4d31!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;letter-spacing:0!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.9),0 2px 3px rgba(185,140,50,.35)}
+.hdr .sub{font-weight:700;font-size:12.5px!important;margin-top:0}
+.brand-orn{display:block;height:9px;margin-top:3px;width:min(140px,100%);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 9'%3E%3Cpath d='M2 4.5H58M92 4.5H148' stroke='%23c9a24a' stroke-width='1.1'/%3E%3Cpath d='M75 .5l5 4-5 4-5-4z' fill='%23d1a743'/%3E%3Cpath d='M64 4.5l5-3 0 6zM86 4.5l-5-3 0 6z' fill='%230d5a3a'/%3E%3C/svg%3E") no-repeat right center / contain}
+.hdr-btns{flex:0 0 auto;gap:7px!important}
+
+/* boutons d'en-tête : joyaux verts à filet doré, reflet et icône lumineuse */
+.hdr .icon-btn{min-width:44px!important;min-height:44px!important;border-radius:15px!important;overflow:hidden;
+  background:radial-gradient(120% 120% at 30% 15%,#35b07c 0%,#15744c 45%,#0a4a31 100%)!important;border:1.5px solid #e2bf63!important;color:#fff1c2!important;
+  box-shadow:0 5px 12px rgba(10,74,49,.32),0 0 0 3px rgba(233,205,133,.18),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -4px 8px rgba(0,0,0,.25)!important}
+.hdr .icon-btn::after{content:"";position:absolute;left:4px;right:4px;top:2px;height:42%;border-radius:11px 11px 50% 50% / 11px 11px 30% 30%;
+  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.05));pointer-events:none}
+.hdr .icon-btn .ico{filter:drop-shadow(0 0 3px rgba(255,226,140,.85));stroke-width:2.1}
+.hdr .icon-btn:active{transform:translateY(1px) scale(.97)}
+.hdr .icon-btn .badge{z-index:2}
 @media (max-width:370px){.hdr .icon-btn{min-width:40px!important;min-height:40px!important}.hdr-btns{gap:5px!important}.brand-badge{width:46px;height:55px}}
 
-/* carte de date sur fond de désert */
-body[data-tab="ward"] .hdr .hijri{margin-top:112px!important}
+/* carte de date : filet doré, séparateur, icônes */
 body:not([data-tab="ward"]) .hijri{display:none!important}
-.hijri{background:linear-gradient(180deg,#14714a,#0b4f34)!important;border:1.5px solid #d9b45a!important;border-radius:22px!important;
-  box-shadow:0 6px 18px rgba(60,40,10,.28)!important;column-gap:16px!important}
+.hijri{background:linear-gradient(180deg,#14714a,#0b4f34)!important;border:1.5px solid #d9b45a!important;column-gap:16px!important;box-shadow:0 6px 16px rgba(11,61,46,.25)!important}
 .hijri-main{padding-left:16px;border-left:1.5px solid rgba(233,205,133,.75)}
 .hijri-weekday{color:#f3e7c4!important;font-weight:800;font-size:14px!important}
 .hijri-year,.greg{display:flex;align-items:center;gap:6px}
@@ -119,7 +126,20 @@ body:not([data-tab="ward"]) .hijri{display:none!important}
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 18h2M11 18h2'/%3E%3C/svg%3E") center/contain no-repeat}
 .greg{color:#f3e7c4!important;font-size:13px!important}
 
-/* cartes et boutons dans le même esprit (crème, filet doré, vert profond) */
-html,body{background:#f6f1e4}
-.card{background:#fffcf4!important;border:1px solid #ecd9a8!important;box-shadow:0 3px 14px rgba(120,90,30,.08)!important}
-#btnRead,.ward .btn-primary{background:linear-gradient(180deg,#14714a,#0b4f34)!important;border:1px solid #d9b45a!important;color:#fff!important}
+/* icônes des raccourcis : pièces d'or bombées */
+.qcard .ico{width:42px!important;height:42px!important;padding:9px;border-radius:50%;color:#0b4d31!important;
+  background:radial-gradient(circle at 35% 25%,#fff8d8 0%,#f3d675 40%,#c8962e 100%);
+  box-shadow:0 4px 10px rgba(185,140,50,.4),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -3px 5px rgba(140,95,20,.35);stroke-width:2.1}
+
+/* barre d'onglets : icônes en tuiles brillantes, onglet actif en relief lumineux */
+.tabbar .tab .ico{width:40px!important;height:40px!important;padding:8px;border-radius:13px;color:#0d5a3a;stroke-width:2;
+  background:linear-gradient(180deg,#ffffff 0%,#f6efdc 100%);border:1px solid #ead7a4;
+  box-shadow:0 2px 5px rgba(120,90,30,.12),inset 0 1px 0 #fff;transition:transform .18s ease}
+.tabbar .tab.on .ico{color:#ffe9a6!important;transform:translateY(-5px);border-color:#e2bf63;
+  background:radial-gradient(120% 120% at 30% 15%,#35b07c 0%,#15744c 45%,#0a4a31 100%);
+  box-shadow:0 7px 14px rgba(10,74,49,.38),0 0 12px rgba(233,205,133,.55),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -4px 8px rgba(0,0,0,.25);
+  filter:drop-shadow(0 0 2px rgba(255,226,140,.6))}
+.tabbar .tab.on::before{display:none}
+.tabbar .tab.on span{color:#0b4d31;font-weight:800}
+.tabbar .tab span{margin-top:-2px}
+.tabbar{--tabh:70px}:root{--tabh:70px}
