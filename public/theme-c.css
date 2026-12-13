@@ -143,3 +143,21 @@ body:not([data-tab="ward"]) .hijri{display:none!important}
 .tabbar .tab.on span{color:#0b4d31;font-weight:800}
 .tabbar .tab span{margin-top:-2px}
 .tabbar{--tabh:70px}:root{--tabh:70px}
+
+/* v2.9.3 — le titre s'adapte à la place réellement disponible (iPhone, zoom Safari) : jamais recouvert ; sous-titre sur deux lignes si besoin */
+.hdr-row{position:relative}
+.hdr-btns{position:relative;z-index:2}
+.brand{flex:1 1 0!important}
+.brand > div{container-type:inline-size;flex:1 1 0!important;min-width:0}
+.hdr h1{font-size:clamp(18px,6.6vw,32px)!important}
+@supports (font-size:1cqi){.hdr h1{font-size:clamp(17px,21cqi,34px)!important}}
+.hdr .sub{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35!important;font-size:12.5px!important;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hdr .icon-btn{min-width:42px!important;min-height:42px!important}
+@media (max-width:370px){.hdr .icon-btn{min-width:38px!important;min-height:38px!important}}
+/* écrans très étroits ou zoom Safari important : les boutons passent au-dessus, le titre garde toute la largeur */
+@media (max-width:350px){
+  .hdr-row{flex-wrap:wrap!important;row-gap:8px}
+  .hdr-btns{order:-1;flex:1 1 100%;justify-content:flex-end;margin:0}
+  .brand{flex:1 1 100%!important}
+}
