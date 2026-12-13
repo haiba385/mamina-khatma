@@ -158,7 +158,7 @@
       if (i === cur) c += ' today';
       if (i === d) c += ' sel';
       var dr = dayRange(i), st = isDone(i) ? '✓' : (parts(i) > 0 ? '◐' : (i < cur ? '!' : ''));
-      g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-st">' + st + '</span><b>' + i + '</b><small>ص ' + dr.start + '–' + dr.end + '</small></button>';
+      g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-st">' + st + '</span><b>' + i + '</b><small>ص ' + dr.start + '-' + dr.end + '</small></button>';
     }
     $('dayGrid').innerHTML = g;
     var mb = $('missedBanner');

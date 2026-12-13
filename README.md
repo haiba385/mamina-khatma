@@ -1,4 +1,4 @@
-# MAMINA-Khatma — v2.2.0
+# MAMINA-Khatma — v2.3.0
 
 Application web de khatma du Coran en 30 jours (rawaya Warsh 'an Nafi', mushaf KFGQPC, 604 pages, 20 pages par jour).
 
@@ -32,5 +32,6 @@ Polices : Amiri et Tajawal (SIL OFL 1.1, licences dans public/fonts).
 - `v1-original` : version React d'origine (étiquette git).
 - `v2.1.0` : lecteur Warsh, date hégirienne.
 - `v2.2.0` : adhkar, douas, misbaha, nouvelle interface.
+- `v2.3.0` : onglet الأذكار unifié (matin, soir, doua jami', douas), onglet المصحف, audio des adhkar (hisnmuslim.com, lecture de Hamad al-Duraihim, 280 entrées sur 302), misbaha déplaçable, redimensionnable et plein écran, nouvelle grille des jours.
 
 Pr Ahmed El Heiba Mamina
