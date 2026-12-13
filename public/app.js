@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.10.6 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.11.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.10.6';
+  var VERSION = '2.11.0';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -265,7 +265,7 @@
   function ayaHTML(text) {
     var m = String(text).match(/^([\s\S]*?)[\u00a0\s]*([\u0660-\u0669]+)\s*$/);
     if (!m) return esc(text);
-    return esc(m[1]) + '\u00a0' + esc(m[2]);
+    return esc(m[1]) + '\u00a0<span class="ano">' + esc(m[2]) + '</span>';
   }
   function openReader(d, gotoPage) {
     var r = dayRange(d); curDay = d; stopScroll();
@@ -302,6 +302,13 @@
     });
   }
   function closeReader() { saveLast(); stopScroll(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render(); }
+  var QFONTS = { k: 'خط مجمع الملك فهد (ورش)', s: 'شهرزاد — واضح على الآيفون', a: 'أميري قرآن' };
+  /* Safari (iPhone/iPad/Mac) ne place pas les signes du خط مجمع الملك فهد pour ورش : شهرزاد par défaut sur Apple */
+  var IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !/Chrome|CriOS|Android/.test(navigator.userAgent) || (/iPhone|iPad|iPod/.test(navigator.userAgent));
+  S.qf = LS.get('mk_qfont') || (IS_APPLE ? 's' : 'k'); if (!QFONTS[S.qf]) S.qf = 's';
+  function applyQFont() { document.documentElement.setAttribute('data-qf', S.qf); }
+  function setQFont(k) { if (!QFONTS[k]) return; S.qf = k; LS.set('mk_qfont', k); applyQFont(); }
+  applyQFont();
   function applyFont() { document.documentElement.style.setProperty('--qfs', S.font + 'px'); $('reader').classList.toggle('night', S.night); }
   /* ---------- outils du lecteur : position, signets, defilement, veille ---------- */
   var curDay = null, scrollTimer = null, scrollAcc = 0, wake = null, saveT = null;
@@ -538,6 +545,8 @@
   function showSettings() {
     var h = '' +
       '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
+      '<div class="row qf-row"><label>خط المصحف</label><div class="chips" id="qfChips">' + ['s', 'a', 'k'].map(function (k) { return '<button class="chip' + (S.qf === k ? ' on' : '') + '" data-qf="' + k + '">' + QFONTS[k] + '</button>'; }).join('') + '</div></div>' +
+      '<p class="note qf-sample" id="qfSample">بِسْمِ اِ۬للَّهِ اِ۬لرَّحْمَٰنِ اِ۬لرَّحِيمِ</p>' +
       '<div class="row"><label>حجم خط المصحف</label><div class="stepper"><button id="fM">−</button><output id="fV">' + S.font + '</output><button id="fP">+</button></div></div>' +
       '<div class="row"><label>بداية الدورة الحالية</label><input class="field" style="width:auto" type="date" id="cStart" value="' + esc(S.cycleStart) + '"></div>' +
       '<p class="note">اليوم الحالي في الدورة يُحسب من تاريخ البداية. غيّره فقط إذا أردت مطابقة الورد مع يوم معيّن.</p>' +
@@ -557,6 +566,7 @@
     $('fM').onclick = function () { setFont(S.font - 2); $('fV').textContent = S.font; }; $('fP').onclick = function () { setFont(S.font + 2); $('fV').textContent = S.font; };
     $('cStart').onchange = function (e) { var v = e.target.value; if (v) guard(function () { S.cycleStart = v; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('تم تحديث بداية الدورة'); }, function () { showSettings(); }); };
     lockSettings();
+    $('qfChips').onclick = function (e) { var c = e.target.closest('[data-qf]'); if (!c) return; setQFont(c.getAttribute('data-qf')); $('qfChips').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
     $('bExport').onclick = downloadBackup;
     $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };
     $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { var txt = r.result; guard(function () { importData(txt); }); }; r.readAsText(f); };
@@ -586,6 +596,7 @@
   $('rPlay').onclick = function () { if (scrollTimer) stopScroll(); else startScroll(); };
   $('rSlower').onclick = function () { setSpeed(S.speed - 1); };
   $('rFaster').onclick = function () { setSpeed(S.speed + 1); };
+  if ($('rQFont')) $('rQFont').onclick = function () { var ks = ['s', 'a', 'k'], i = (ks.indexOf(S.qf) + 1) % ks.length; setQFont(ks[i]); toast('خط المصحف: ' + QFONTS[S.qf]); };
   $('rNight').onclick = function () { S.night = !S.night; LS.set('mk_night', S.night ? '1' : '0'); applyFont(); };
   $('rMark').onclick = addMark;
   $('rBody').addEventListener('click', function (e) {

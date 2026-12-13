@@ -259,3 +259,20 @@ body[data-tab="ward"] .hdr .hijri{margin-top:min(24vw,120px)!important;box-shado
              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e9cd85' stroke-opacity='.12' stroke-width='1'%3E%3Cpath d='M28 6l5.6 13.4L47 25l-13.4 5.6L28 44l-5.6-13.4L9 25l13.4-5.6z'/%3E%3C/g%3E%3C/svg%3E"),
              linear-gradient(180deg,#0e5c3c 0%,#14714a 55%,#e9d3a4 100%)!important}
 .ab-hero-t{padding:14px 16px 0!important}
+
+/* v2.11.0 — choix du خط المصحف (le خط مجمع الملك فهد pour ورش est mal rendu par Safari sur iPhone) */
+@font-face{font-family:"MKQS";src:url("/fonts/scheherazade-new-ar-400.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"MKQA";src:url("/fonts/amiri-quran-ar-400.woff2") format("woff2");font-display:swap}
+html[data-qf="s"] .qtext,html[data-qf="s"] .basmala,html[data-qf="s"] .surah-h,html[data-qf="s"] .tj-word,html[data-qf="s"] .qf-sample{font-family:"MKQS","warsh10",serif!important}
+html[data-qf="a"] .qtext,html[data-qf="a"] .basmala,html[data-qf="a"] .surah-h,html[data-qf="a"] .tj-word,html[data-qf="a"] .qf-sample{font-family:"MKQA","MKQS","warsh10",serif!important}
+html[data-qf="k"] .qf-sample{font-family:"warsh10",serif}
+html[data-qf="s"] .qtext{line-height:2.25!important;word-spacing:.06em}
+html[data-qf="a"] .qtext{line-height:2.35!important}
+.qf-sample{font-size:26px!important;text-align:center;color:#0f0f0f!important;background:#fbf6e8;border-radius:12px;padding:4px 8px;line-height:1.9;margin:4px 0 10px}
+.qf-row{flex-wrap:wrap;gap:6px}.qf-row .chips{flex-wrap:wrap}
+.qf-btn{font-family:"MKQS",serif!important;font-size:16px!important;font-weight:700}
+/* numéro de verset en médaillon doré pour شهرزاد et أميري (le خط مجمع الملك فهد dessine déjà le sien) */
+html[data-qf="s"] .ano,html[data-qf="a"] .ano{display:inline-grid;place-items:center;min-width:1.45em;height:1.45em;padding:0 .12em;margin:0 .12em;border-radius:50%;
+  font-family:"MKQS",serif;font-size:.58em;line-height:1;color:#7a5a18;vertical-align:.25em;
+  background:radial-gradient(circle,#fffaf0 55%,#f3e3bd 100%);border:1.5px solid #c9a24a;box-shadow:0 0 0 2px #fffaf0,0 0 0 3px rgba(201,162,74,.55)}
+.reader.night html[data-qf] .ano,.reader.night .ano{background:radial-gradient(circle,#1f2a24 55%,#2b3a31 100%)!important;color:#e9cd85!important}
