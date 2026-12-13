@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.10.1 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.10.2 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.10.1';
+  var VERSION = '2.10.2';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -201,8 +201,7 @@
     if ($('wPie')) {
       $('wPie').style.setProperty('--p', t.pct); $('wPieT').textContent = t.pct + '%'; $('wPieL').textContent = 'من الختمة';
     }
-    var dp = isDone(d) ? 100 : Math.round(pagesRead(d) / dayPages(d) * 100);
-    if ($('wBar')) { $('wBar').style.width = dp + '%'; $('wBarT').textContent = '\u2066' + dp + '%\u2069'; $('wBarBox').classList.toggle('full', dp >= 100); }
+    renderLag(cur);
     renderJuz();
     var mb = $('missedBanner');
     if (missed.length) {
@@ -212,6 +211,25 @@
     var b = $('archBadge'); b.hidden = !S.archive.length; b.textContent = S.archive.length;
   }
 
+  /* مؤشر الالتزام بالخطة : التأخر محسوب على الأيام الماضية (قبل اليوم) بالصفحات المقروءة فعلا */
+  function daysAr(n) { if (n === 1) return 'يوم واحد'; if (n === 2) return 'يومان'; if (n >= 3 && n <= 10) return n + ' أيام'; return n + ' يوما'; }
+  function renderLag(cur) {
+    if (!$('wBarBox')) return;
+    var lag = 0, lagPages = 0, due = 0, got = 0, first = 0;
+    for (var i = 1; i <= cur && i <= DAYS; i++) {
+      var tp = dayPages(i), rp = isDone(i) ? tp : Math.min(tp, pagesRead(i));
+      due += tp; got += rp;
+      if (i < cur && rp < tp) { lag += 1 - rp / tp; lagPages += tp - rp; if (!first) first = i; }
+    }
+    var lv = lag < 0.05 ? 0 : lag <= 1 ? 1 : lag <= 3 ? 2 : 3;
+    var dd = Math.round(lag * 10) / 10, txt;
+    if (lv === 0) txt = isDone(cur) ? '✓ في الموعد — ورد اليوم مكتمل' : '✓ في الموعد';
+    else txt = (lv === 3 ? '⚠ ' : '') + 'تأخر ' + (dd === Math.round(dd) ? daysAr(dd) : dd + ' يوم') + ' · ' + lagPages + ' صفحة';
+    var box = $('wBarBox'); box.className = 'wbar lag' + lv;
+    /* lv0 : barre pleine verte (à jour) ; sinon la longueur mesure le retard (15 jours ou plus = barre pleine) */
+    $('wBar').style.width = (lv === 0 ? 100 : Math.max(8, Math.min(100, Math.round(lag / 15 * 100)))) + '%'; $('wBarT').textContent = txt;
+    var go = $('wLagGo'); go.hidden = !first; if (first) { go.textContent = 'ابدأ الاستدراك ← ورد اليوم ' + first; go.onclick = function () { openReader(first); }; }
+  }
   function toggleDay(d) {
     if (isDone(d)) {
       guard(function () { confirmBox('إلغاء تسجيل ورد اليوم ' + d + '؟', function () { S.completed['day_' + d] = []; saveCompleted(); var r = dayRange(d); for (var q = r.start; q <= r.end; q++) delete READ[q]; saveRead(); render(); }); });
@@ -637,12 +655,13 @@
   renderDate(); render();
   setTimeout(function () {
     var L = window.__LOCK; if (!L || L.get()) return;
-    var last = +(LS.get('mk_lock_ask') || 0); if (Date.now() - last < 7 * 864e5) return;
+    var ask = LS.get('mk_lock_ask'); if (ask === 'never') return; var last = +(ask || 0); if (Date.now() - last < 7 * 864e5) return;
     if (!$('modal').hidden || !$('reader').hidden) return;
-    openModal('🔒 احمِ ختمتك', '<p>لحماية وردك وعلاماتك وأرشيفك من عبث الأطفال، أنشئ رمز دخول بسيطا: 4 أحرف أو أرقام على الأقل.</p><p class="note">يُطلب الرمز عند فتح التطبيق وعند الإجراءات الحساسة فقط. يمكنك تغييره أو إلغاؤه من الإعدادات.</p>' +
-      '<button class="btn primary" style="width:100%;margin-bottom:8px" id="lkInvNew">🔒 إنشاء الرمز الآن</button><button class="btn ghost" style="width:100%" id="lkInvLater">لاحقا</button>');
+    openModal('🔒 احمِ ختمتك', '<p>لحماية وردك وعلاماتك وأرشيفك من عبث الأطفال، أنشئ رمز دخول بسيطا: 4 أحرف أو أرقام على الأقل.</p><p class="note">الرمز اختياري. يُطلب عند فتح التطبيق وعند الإجراءات الحساسة فقط، ويمكنك تغييره أو إلغاؤه من الإعدادات.</p>' +
+      '<button class="btn primary" style="width:100%;margin-bottom:8px" id="lkInvNew">🔒 إنشاء الرمز الآن</button><div class="reader-nav"><button class="btn ghost" id="lkInvLater">ذكّرني لاحقا</button><button class="btn ghost" id="lkInvNever">لا أريد رمزا</button></div>');
     $('lkInvNew').onclick = function () { LS.set('mk_lock_ask', String(Date.now())); newCode('إنشاء رمز الدخول'); };
     $('lkInvLater').onclick = function () { LS.set('mk_lock_ask', String(Date.now())); closeModal(); };
+    $('lkInvNever').onclick = function () { LS.set('mk_lock_ask', 'never'); closeModal(); toast('يمكنك إنشاء الرمز متى شئت من الإعدادات'); };
   }, 1200);
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });

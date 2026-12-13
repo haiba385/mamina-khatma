@@ -193,3 +193,15 @@ body[data-tab="ward"] .hdr .hijri{margin-top:46px!important}
 .wbar.full .wbar-l i{background:linear-gradient(270deg,#c9a24a,#f0d27a)}
 .dgrid .dc-bar{height:5px!important;bottom:6px}
 .dgrid .dcell.part .dc-st{font-size:11px;font-weight:800;color:#a8822f;background:#fff6dc;border-radius:8px;padding:0 5px;width:auto!important}
+
+/* v2.10.2 — la grande barre devient l'indicateur de retard (vert : à jour ; or : ≤ 1 jour ; orange : ≤ 3 ; rouge : au-delà) */
+.wbar-t b{font-size:13px!important}
+.wbar.lag0 .wbar-t b{color:var(--ok2)}
+.wbar.lag1 .wbar-t b{color:#a8822f}.wbar.lag1 .wbar-l i{background:linear-gradient(270deg,#c9a24a,#f0d27a)}
+.wbar.lag2 .wbar-t b{color:#c46a12}.wbar.lag2 .wbar-l i{background:linear-gradient(270deg,#d9822b,#f2b46b)}
+.wbar.lag3{background:#fff1f0;border:1px solid #f3c2bd;border-radius:12px;padding:8px 10px}
+.wbar.lag3 .wbar-t b{color:#c0392b}.wbar.lag3 .wbar-l i{background:linear-gradient(270deg,#c0392b,#e57368)}
+.wbar.lag3 .wbar-l{animation:lagPulse 2.4s ease-in-out infinite}
+@keyframes lagPulse{0%,100%{box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}50%{box-shadow:0 0 0 3px rgba(192,57,43,.18)}}
+.wlag-go{display:block;margin-top:7px;border:0;background:none;color:#0d5a3a;font-weight:800;font-size:13px;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.wbar.lag3 .wlag-go{color:#c0392b}
