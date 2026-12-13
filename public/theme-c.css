@@ -165,7 +165,7 @@ body:not([data-tab="ward"]) .hijri{display:none!important}
 /* ===== v2.10.0 — photo de la mosquée (maquette ChatGPT transmise par Pr Ahmed) derrière le nom et le badge ===== */
 body[data-tab="ward"] .hdr::before{height:auto;bottom:34%;opacity:1;
   background:linear-gradient(270deg,rgba(247,245,240,.62) 0%,rgba(247,245,240,.25) 38%,rgba(247,245,240,0) 60%),
-             url("/img/chinguetti-hdr.jpg") center top / cover no-repeat;
+             url("/img/chinguetti-deco.webp") center top / cover no-repeat;
   -webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
 body[data-tab="ward"] .hdr h1{text-shadow:0 0 10px rgba(255,255,255,.95),0 0 3px rgba(255,255,255,.9),0 2px 3px rgba(185,140,50,.35)}
 body[data-tab="ward"] .hdr .sub{color:#2f4a3e!important;text-shadow:0 0 8px rgba(255,255,255,.95),0 0 2px #fff}
@@ -209,7 +209,7 @@ body[data-tab="ward"] .hdr .hijri{margin-top:46px!important}
 /* v2.10.3 — « عن التطبيق » : présentation ordonnée (héros, atouts en grille, mode d'emploi en volets) */
 .ab2{font-size:14.5px}
 .ab-hero{position:relative;border-radius:20px;overflow:hidden;min-height:150px;display:flex;align-items:flex-end;margin:-4px 0 10px;
-  background:linear-gradient(180deg,rgba(11,77,49,0) 25%,rgba(11,77,49,.85) 100%),url("/img/chinguetti-hdr.jpg") center 30% / cover no-repeat;border:1.5px solid #e2bf63;box-shadow:0 6px 16px rgba(11,61,46,.2)}
+  background:linear-gradient(180deg,rgba(11,77,49,0) 25%,rgba(11,77,49,.85) 100%),url("/img/chinguetti-deco.webp") center 30% / cover no-repeat;border:1.5px solid #e2bf63;box-shadow:0 6px 16px rgba(11,61,46,.2)}
 .ab-hero-t{padding:12px 16px;color:#fff;text-align:right;width:100%}
 .ab-hero-t h2{margin:0;font-family:"MKTitle","Amiri",serif;font-size:34px;line-height:1.15;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.45)}
 .ab-hero-t p{margin:2px 0 0;color:#f3e7c4;font-weight:700;font-size:13.5px;line-height:1.55;text-shadow:0 1px 3px rgba(0,0,0,.5)}
@@ -242,12 +242,20 @@ body[data-tab="ward"] .hdr .hijri{margin-top:46px!important}
 .ab-inst span{font-size:13.5px;line-height:1.7}
 .ab-note{margin:6px 2px 10px}
 
-/* v2.10.4 — photo de la mosquée de Chinguetti (fournie par Pr Ahmed, nettoyée et étalonnée) :
-   le ciel prolongé porte le nom, le minaret se dresse sous le titre, les murs passent derrière la carte de date */
-body[data-tab="ward"] .hdr::before{top:0!important;bottom:0!important;height:auto!important;opacity:1!important;
-  background:radial-gradient(70% 34% at 72% 0%,rgba(250,244,232,.62) 0%,rgba(250,244,232,.25) 55%,rgba(250,244,232,0) 100%),
-             url("/img/chinguetti-hdr.jpg") center top / 100% auto no-repeat!important;
-  -webkit-mask:linear-gradient(#000 80%,transparent)!important;mask:linear-gradient(#000 80%,transparent)!important}
-body[data-tab="ward"] .hdr .hijri{margin-top:min(37vw,180px)!important;box-shadow:0 8px 22px rgba(60,35,10,.35)!important}
-@media (min-width:600px){body[data-tab="ward"] .hdr::before{background-size:auto,cover!important;background-position:0 0,center 30%!important}}
-.ab-hero{background:linear-gradient(180deg,rgba(11,77,49,0) 35%,rgba(11,77,49,.85) 100%),url("/img/chinguetti-hdr.jpg") center 62% / cover no-repeat!important;min-height:170px}
+/* v2.10.5 — la photo devient un élément du décor (demande de Pr Ahmed, 16:27) :
+   mosquée de Chinguetti détourée (ciel retiré), posée sous le titre ; le nom garde le fond crème à motif doré */
+body[data-tab="ward"] .hdr::before{top:0!important;bottom:auto!important;height:150px!important;opacity:.28!important;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23c9a24a' stroke-width='1'%3E%3Cpath d='M28 6l5.6 13.4L47 25l-13.4 5.6L28 44l-5.6-13.4L9 25l13.4-5.6z'/%3E%3Crect x='15' y='12' width='26' height='26' transform='rotate(45 28 25)'/%3E%3C/g%3E%3C/svg%3E"),
+             radial-gradient(70% 90% at 85% 0%,rgba(31,138,99,.16),rgba(31,138,99,0) 70%)!important;
+  -webkit-mask:linear-gradient(#000,transparent)!important;mask:linear-gradient(#000,transparent)!important}
+body[data-tab="ward"] .hdr::after{content:"";position:absolute;left:0;right:0;top:78px;height:min(45vw,280px);z-index:-1;pointer-events:none;
+  background:radial-gradient(26% 46% at 77% 38%,rgba(255,206,120,.55) 0%,rgba(255,206,120,.18) 55%,rgba(255,206,120,0) 100%),
+             url("/img/chinguetti-deco.webp") center top / 100% auto no-repeat}
+body[data-tab="ward"] .hdr .hijri{margin-top:min(24vw,120px)!important;box-shadow:0 8px 22px rgba(60,35,10,.32)!important}
+@media (min-width:640px){body[data-tab="ward"] .hdr::after{background-size:auto,640px auto}}
+.ab-hero{min-height:190px;align-items:flex-start!important;
+  background:url("/img/chinguetti-deco.webp") center bottom / 100% auto no-repeat,
+             radial-gradient(40% 60% at 76% 70%,rgba(255,206,120,.45),rgba(255,206,120,0) 70%),
+             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e9cd85' stroke-opacity='.12' stroke-width='1'%3E%3Cpath d='M28 6l5.6 13.4L47 25l-13.4 5.6L28 44l-5.6-13.4L9 25l13.4-5.6z'/%3E%3C/g%3E%3C/svg%3E"),
+             linear-gradient(180deg,#0e5c3c 0%,#14714a 55%,#e9d3a4 100%)!important}
+.ab-hero-t{padding:14px 16px 0!important}
