@@ -1,4 +1,4 @@
-/* MAMINA-Khatma v2.4.0 — الأذكار (الصباح والمساء، الدعاء الجامع، الأدعية المأثورة) مع التلاوة الصوتية، المسبحة
+/* MAMINA-Khatma v2.5.0 — الأذكار (الصباح والمساء، الدعاء الجامع، الأدعية المأثورة) مع التلاوة الصوتية، المسبحة
    Source des textes : حصن المسلم (د. سعيد بن علي بن وهف القحطاني),
    transcription JSON Abdellah SELLAM (MIT), asellam/HisnElMuslim@872764c. */
 'use strict';
@@ -57,7 +57,22 @@
     return adk;
   }
   function saveAdk() { LS.set('mk_adhkar', JSON.stringify(adk)); }
-  function autoSeg() { var h = new Date().getHours(); return (h >= 3 && h < 14) ? 'm' : 'e'; }
+  /* Heure du ‘asr (ombre = longueur de l'objet + ombre de midi), calculée pour Nouakchott. */
+  function asrTime(d) {
+    var lat = 18.0858, lng = -15.9785, rad = Math.PI / 180;
+    var start = new Date(d.getFullYear(), 0, 0), n = Math.floor((d - start) / 864e5);
+    var g = 2 * Math.PI / 365 * (n - 1);
+    var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var noonUTC = 720 - 4 * lng - eq; /* minutes UTC */
+    var alt = Math.atan(1 / (1 + Math.tan(Math.abs(lat * rad - dec))));
+    var cosH = (Math.sin(alt) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec));
+    var H = Math.acos(Math.max(-1, Math.min(1, cosH))) / rad;
+    var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0) + (noonUTC + 4 * H) * 6e4);
+    return t;
+  }
+  function autoSeg() { var now = new Date(), h = now.getHours(); if (h < 3) return 'e'; return now < asrTime(now) ? 'm' : 'e'; }
+  window.__ASR = asrTime;
   var seg = null;
   var jamiCh = null;
   function chapterOf(s) {

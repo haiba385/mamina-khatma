@@ -36,3 +36,10 @@ Polices : Amiri et Tajawal (SIL OFL 1.1, licences dans public/fonts).
 - `v2.4.0` : onglet الحفظ (plan quotidien par versets ou pages, portions manuelles datées, lecture, masquage pour s'auto-tester, compteur de répétitions, enregistrement de sa voix et écoute répétée, révision) ; déplacement vertical du bouton de misbaha corrigé.
 
 Pr Ahmed El Heiba Mamina
+
+## v2.5.0 (13/12/2026)
+- Adhkar : bascule matin → soir à l'heure du ‘asr calculée pour Nouakchott (avant : 14 h fixe).
+- Hifz : écoute verset par verset de deux récitateurs Warsh (Yassin al-Jazairi, Abdul-Basit) depuis everyayah.com, répétition de chaque verset (1–10×) et de tout le passage ; bouton ▶ par verset.
+- Table `data/warsh2hafs.json` : correspondance compte de Warsh (madani dernier) → compte koufi, construite à partir des données de quran-ws/qiraat-ayah-map (CC BY 4.0) ; 114/114 sourates conformes au décompte KFGQPC Warsh v10 (6214 versets) ; 6203/6214 fins de verset concordantes, les 11 écarts étant des variantes de lecture (يعملون/تعملون…).
+- Lisibilité du texte coranique : interligne augmenté (lecteur 2,45 ; hifz 2,7, taille 32 px) pour séparer les voyelles des lignes voisines.
+- « عن التطبيق » : présentation, mode d'emploi, installation, sources, texte de partage (WhatsApp / partage natif).

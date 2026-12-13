@@ -305,3 +305,18 @@ body.no-scroll{overflow:hidden;overscroll-behavior:none}
 .stat b{font-size:22px}
 .stat span{display:block;font-size:11px;line-height:1.35}
 #dayGrid .dcell small{white-space:nowrap;font-size:9px;letter-spacing:-.2px}
+/* v2.5.0 : lisibilité des voyelles (damma/kasra) et récitateurs */
+.qtext{line-height:2.45;color:#0f0f0f;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.hz-aya{position:relative;padding:6px 0 10px;border-bottom:1px dashed #e7dcc0}
+.hz-aya .qtext{font-size:var(--hfs,32px);line-height:2.7;word-spacing:.12em;text-align:right;padding-inline-start:38px}
+.hz-ap{position:absolute;inset-inline-start:0;top:14px;width:30px;height:30px;border-radius:50%;border:1px solid #d8c79c;background:#fff;color:var(--em);display:grid;place-items:center;padding:0}
+.hz-ap .ico{width:14px;height:14px}
+.hz-aya.qon{background:#fbf3dc;border-radius:12px}
+.hz-aya.qon .hz-ap{background:var(--em);color:#fff;border-color:var(--em)}
+.hd-qari .hd-sel{flex:1;min-width:0}
+.hd-qnote{margin:2px 0 8px;font-size:12px}
+.about h3{margin:14px 0 6px;color:var(--em);font-size:16px}
+.about p,.about li{line-height:1.8;font-size:14.5px}
+.about ul{padding-inline-start:18px;margin:4px 0}
+.about .share-box{background:#f6f1e3;border-radius:12px;padding:10px;white-space:pre-wrap;font-size:13.5px;line-height:1.75;max-height:220px;overflow:auto}
+.foot-about{background:none;border:0;color:var(--em);text-decoration:underline;font:inherit;padding:4px 8px}

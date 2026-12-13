@@ -1,4 +1,4 @@
-/* MAMINA-Khatma v2.4.0 — الحفظ : مقاطع يومية، قراءة، إخفاء للاختبار، تسجيل الصوت وتكراره، مراجعة.
+/* MAMINA-Khatma v2.5.0 — الحفظ : مقاطع يومية، قراءة، إخفاء للاختبار، تسجيل الصوت وتكراره، مراجعة.
    Texte : KFGQPC Warsh v10 (même source que le lecteur). Enregistrements : IndexedDB, sur l'appareil seulement. */
 'use strict';
 (function () {
@@ -166,32 +166,40 @@
       rangeRows(it).forEach(function (a) {
         if (a[2] === 1 && a[1] !== last) h += '<div class="surah-h">سورة ' + esc(suraName(a[1])) + '</div>';
         last = a[1];
-        h += '<div class="hz-aya" data-k="' + a[1] + ':' + a[2] + '"><span class="qtext">' + MK.ayaHTML(a[3]) + '</span></div>';
+        h += '<div class="hz-aya" data-k="' + a[1] + ':' + a[2] + '"><button class="hz-ap" data-ap="' + a[1] + ':' + a[2] + '" aria-label="استمع للآية"><svg class="ico"><use href="#i-play"/></svg></button><span class="qtext">' + MK.ayaHTML(a[3]) + '</span></div>';
       });
       $('hrBody').innerHTML = h; $('hrBody').classList.remove('masked'); $('hrHide').classList.remove('on');
-      document.documentElement.style.setProperty('--hfs', (H.fs || 30) + 'px');
+      document.documentElement.style.setProperty('--hfs', (H.fs || 32) + 'px');
       $('hReader').hidden = false; document.body.style.overflow = 'hidden';
       renderDock();
     });
   }
-  function closeReader() { stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
+  function closeReader() { stopQari(); stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
   $('hrClose').onclick = closeReader;
   $('hrHide').onclick = function () { hidden = !hidden; $('hrBody').classList.toggle('masked', hidden); $('hrHide').classList.toggle('on', hidden); $('hrBody').querySelectorAll('.hz-aya.shown').forEach(function (x) { x.classList.remove('shown'); }); toast(hidden ? 'النص مخفي: سمّع من حفظك، والمس الآية لإظهارها' : 'النص ظاهر'); };
-  $('hrBody').addEventListener('click', function (e) { var a = e.target.closest('.hz-aya'); if (a && hidden) a.classList.toggle('shown'); });
+  $('hrBody').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ap]'); if (b) { var k = b.getAttribute('data-ap').split(':'); playReciter([[+k[0], +k[1]]], b.closest('.hz-aya')); return; }
+    var a = e.target.closest('.hz-aya'); if (a && hidden) a.classList.toggle('shown');
+  });
 
   function renderDock() {
     var n = H.reps[curIt.id] || 0;
     $('hrDock').innerHTML =
       '<div class="hd-row"><span class="hd-lbl">التكرار</span><button class="hd-rep" id="hdRep"><b>' + n + '</b><small>اضغط بعد كل قراءة</small></button><button class="btn ghost sm" id="hdRep0">تصفير</button>' +
       '<span class="hd-fs"><button class="icon-btn" id="hdFm">ا-</button><button class="icon-btn" id="hdFp">ا+</button></span></div>' +
+      '<div class="hd-row hd-qari"><button class="btn primary sm" id="hdQari"><svg class="ico"><use href="#i-play"/></svg> استمع للمقطع</button><select class="field hd-sel" id="hdQ">' + Object.keys(QARI).map(function (k) { return '<option value="' + k + '"' + (k === (H.qr || 'jz') ? ' selected' : '') + '>' + QARI[k].n + '</option>'; }).join('') + '</select><span class="hd-lbl">كل آية</span><select class="field hd-sel" id="hdAr">' + [1, 2, 3, 5, 10].map(function (n) { return '<option value="' + n + '"' + (n === (H.ar || 3) ? ' selected' : '') + '>' + n + '×</option>'; }).join('') + '</select></div>' +
+      '<p class="note hd-qnote">برواية ورش عن نافع. اضغط ▶ بجانب أي آية لسماعها وحدها. يتكرر المقطع كله بعدد «كرّر» أدناه.</p>' +
       '<div class="hd-row"><button class="btn primary sm" id="hdRec"><svg class="ico"><use href="#i-mic"/></svg> سجّل بصوتك</button><span class="hd-lbl">كرّر التسجيل</span><select class="field hd-sel" id="hdTimes"><option value="1">مرة</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="10" selected>10 مرات</option><option value="0">بلا توقف</option></select></div>' +
       '<div id="hdRecs" class="hd-recs"></div>' +
       '<button class="btn done' + (curIt.done ? ' on' : '') + '" id="hdDone" style="width:100%">' + (curIt.done ? '✓ هذا المقطع محفوظ' : '✓ حفظت هذا المقطع') + '</button>';
     $('hdRep').onclick = function () { H.reps[curIt.id] = (H.reps[curIt.id] || 0) + 1; save(); $('hdRep').querySelector('b').textContent = H.reps[curIt.id]; try { navigator.vibrate && navigator.vibrate(15); } catch (e) { } };
     $('hdRep0').onclick = function () { H.reps[curIt.id] = 0; save(); $('hdRep').querySelector('b').textContent = 0; };
-    $('hdFm').onclick = function () { H.fs = Math.max(20, (H.fs || 30) - 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
-    $('hdFp').onclick = function () { H.fs = Math.min(48, (H.fs || 30) + 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
+    $('hdFm').onclick = function () { H.fs = Math.max(20, (H.fs || 32) - 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
+    $('hdFp').onclick = function () { H.fs = Math.min(48, (H.fs || 32) + 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
     $('hdRec').onclick = function () { if (rec) stopRec(); else startRec(); };
+    $('hdQ').onchange = function () { H.qr = $('hdQ').value; save(); stopQari(); };
+    $('hdAr').onchange = function () { H.ar = +$('hdAr').value; save(); };
+    $('hdQari').onclick = function () { if (Q.on && Q.all) { stopQari(); return; } playReciter(rangeRows(curIt).map(function (a) { return [a[1], a[2]]; }), null, true); };
     $('hdDone').onclick = function () { toggleDone(curIt.id); $('hdDone').classList.toggle('on', curIt.done); $('hdDone').textContent = curIt.done ? '✓ هذا المقطع محفوظ' : '✓ حفظت هذا المقطع'; };
     listRecs();
   }
@@ -262,6 +270,54 @@
     }
     var d = e.target.closest('[data-rdel]');
     if (d) { var rid = d.getAttribute('data-rdel'); MK.confirmBox('حذف هذا التسجيل؟', function () { stopPlay(); tx('readwrite', function (st) { st.delete(rid); }).then(listRecs); }, 'حذف'); }
+  });
+
+  /* ---------- récitateurs Warsh (everyayah.com) ----------
+     al-Jazairi : fichiers numérotés selon le compte koufi -> table warsh2hafs.json (dérivée de quran-ws/qiraat-ayah-map, CC BY 4.0).
+     Abdul-Basit : fichiers numérotés selon le compte de Warsh (vérifié : 2:285 et 56:99 présents, 2:286, 18:110 et 36:83 absents). */
+  var QARI = {
+    jz: { n: 'الجزائري', base: 'https://everyayah.com/data/warsh/warsh_yassin_al_jazaery_64kbps/', kufi: true },
+    ab: { n: 'عبد الباسط', base: 'https://everyayah.com/data/warsh/warsh_Abdul_Basit_128kbps/', kufi: false }
+  };
+  var W2H = null;
+  function mapP() { if (W2H) return Promise.resolve(W2H); return fetch('data/warsh2hafs.json').then(function (r) { return r.json(); }).then(function (j) { W2H = j; return j; }); }
+  function pad(n) { return String(n).padStart(3, '0'); }
+  function filesFor(q, s, a) { var hs = q.kufi ? ((W2H[s] && W2H[s][a]) || [a]) : [a]; return hs.map(function (h) { return q.base + pad(s) + pad(h) + '.mp3'; }); }
+  var qp = new Audio(); qp.preload = 'auto';
+  var Q = { on: false, all: false, list: [], i: 0, rep: 0, loops: 0, el: null };
+  function markAya(k) { $('hrBody').querySelectorAll('.hz-aya.qon').forEach(function (x) { x.classList.remove('qon'); }); if (k) { var el = $('hrBody').querySelector('.hz-aya[data-k="' + k + '"]'); if (el) { el.classList.add('qon'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } }
+  function stopQari() { qp.pause(); Q.on = false; Q.all = false; markAya(null); var b = $('hdQari'); if (b) b.innerHTML = '<svg class="ico"><use href="#i-play"/></svg> استمع للمقطع'; }
+  function playReciter(ayat, el, all) {
+    stopPlay(); stopQari();
+    var q = QARI[H.qr || 'jz'];
+    mapP().then(function () {
+      var list = [], last = null;
+      ayat.forEach(function (sa) { filesFor(q, sa[0], sa[1]).forEach(function (u) { if (u !== last) list.push({ u: u, k: sa[0] + ':' + sa[1] }); last = u; }); });
+      var n = all ? +$('hdTimes').value : 1;
+      Q = { on: true, all: !!all, list: list, i: 0, rep: 0, loops: n === 0 ? Infinity : n, el: el };
+      if (all) $('hdQari').innerHTML = '<svg class="ico"><use href="#i-pause"/></svg> إيقاف';
+      qStep();
+    }).catch(function () { toast('تعذّر تحميل جدول الآيات', 'error'); });
+  }
+  function qStep() {
+    if (!Q.on) return;
+    var it = Q.list[Q.i]; if (!it) return stopQari();
+    markAya(it.k); qp.src = it.u;
+    qp.play().catch(function () { toast('تعذّر التشغيل، تحقق من الاتصال', 'error'); stopQari(); });
+  }
+  qp.addEventListener('ended', function () {
+    if (!Q.on) return;
+    var per = H.ar || 3, cur = Q.list[Q.i];
+    if (Q.list[Q.i + 1] && Q.list[Q.i + 1].k === cur.k) { Q.i++; return setTimeout(qStep, 150); } /* verset en deux fichiers */
+    if (++Q.rep < per) { while (Q.i > 0 && Q.list[Q.i - 1].k === cur.k) Q.i--; return setTimeout(qStep, 500); }
+    Q.rep = 0; Q.i++;
+    if (Q.i >= Q.list.length) { if (--Q.loops > 0) { Q.i = 0; return setTimeout(qStep, 1200); } return stopQari(); }
+    setTimeout(qStep, 350);
+  });
+  qp.addEventListener('error', function () {
+    if (!Q.on) return;
+    toast('هذه الآية غير متوفرة بصوت ' + QARI[H.qr || 'jz'].n + '، انتقل إلى ما بعدها', 'error');
+    Q.rep = 0; Q.i++; if (Q.i >= Q.list.length) return stopQari(); setTimeout(qStep, 300);
   });
 
   window.__HIFZ = { render: render, openReader: openReader };
