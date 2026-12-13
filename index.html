@@ -1,17 +1,116 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#064e3b" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="MAMINA-Khatma" />
-    <link rel="manifest" href="/manifest.json" />
-    <title>MAMINA-Khatma</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#064e3b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MAMINA-Khatma">
+<meta name="description" content="القراءة المنظمة للقرآن الكريم — ختمة في ثلاثين يوما برواية ورش عن نافع">
+<title>MAMINA-Khatma</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="/style.css?v=2.0.1">
+<link rel="stylesheet" href="/style2.css?v=2.1.0">
+</head>
+<body>
+<div id="app">
+  <header class="hdr">
+    <div class="hdr-row">
+      <div>
+        <h1>MAMINA-Khatma</h1>
+        <p class="sub">القراءة المنظمة للقرآن الكريم · رواية ورش عن نافع</p>
+      </div>
+      <div class="hdr-btns">
+        <button class="icon-btn" id="btnMushaf" aria-label="المصحف">📖</button>
+        <button class="icon-btn" id="btnArchive" aria-label="سجل الختمات">📚<span class="badge" id="archBadge" hidden></span></button>
+        <button class="icon-btn" id="btnSettings" aria-label="الإعدادات">⚙️</button>
+      </div>
+    </div>
+
+    <section class="hijri" id="hijriBox" role="button" tabindex="0" aria-label="التاريخ الهجري — اضغط للضبط">
+      <div class="hijri-weekday" id="hWeekday"></div>
+      <div class="hijri-main"><span id="hDay" class="hijri-day"></span> <span id="hMonth" class="hijri-month"></span></div>
+      <div class="hijri-year" id="hYear"></div>
+      <div class="greg" id="gDate"></div>
+      <div class="hijri-hint">اضغط لضبط التاريخ الهجري</div>
+    </section>
+  </header>
+
+  <main class="wrap">
+    <div class="banner warn" id="missedBanner" hidden></div>
+
+    <section class="card ward" id="wardCard">
+      <div class="ward-top">
+        <div>
+          <div class="ward-label" id="wardLabel">ورد اليوم</div>
+          <div class="ward-day" id="wardDay"></div>
+        </div>
+        <div class="ward-pages" id="wardPages"></div>
+      </div>
+      <div class="ward-range" id="wardRange"></div>
+      <div class="partial" id="wardPartial" hidden></div>
+      <div class="ward-actions">
+        <button class="btn primary" id="btnRead">📖 اقرأ الورد</button>
+        <button class="btn done" id="btnDone">✓ تمّ ورد اليوم</button>
+      </div>
+      <button class="link" id="btnResume" hidden></button>
+      <button class="link" id="btnBackToday" hidden>↩ العودة إلى ورد اليوم</button>
+    </section>
+
+    <section class="card stats">
+      <div class="stat"><b id="sPages">0</b><span>صفحة مقروءة</span></div>
+      <div class="stat"><b id="sDays">0</b><span>يوم مكتمل / 30</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>أيام متتالية</span></div>
+      <div class="progress"><div class="bar" id="sBar"></div></div>
+      <div class="pct" id="sPct"></div>
+    </section>
+
+    <section class="card">
+      <h2>أيام الدورة</h2>
+      <div class="legend"><span class="lg done"></span>مكتمل <span class="lg today"></span>اليوم <span class="lg missed"></span>فائت <span class="lg part"></span>جزئي</div>
+      <div class="grid" id="dayGrid"></div>
+    </section>
+
+    <section class="card actions">
+      <button class="btn ghost" id="btnArchiveNow">🏁 حفظ الختمة وبدء دورة جديدة</button>
+      <button class="btn ghost" id="btnShare">مشاركة التطبيق عبر واتساب</button>
+    </section>
+
+    <p class="ayah">﴿ إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ ﴾</p>
+    <footer class="foot">MAMINA-Khatma © Pr Ahmed El Heiba Mamina · نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10)</footer>
+  </main>
+</div>
+
+<!-- Reader -->
+<div class="reader" id="reader" hidden>
+  <div class="reader-bar">
+    <button class="icon-btn dark" id="rClose" aria-label="إغلاق">✕</button>
+    <div class="reader-title"><span id="rTitle"></span><small id="rPage"></small></div>
+    <button class="icon-btn dark" id="rMark" aria-label="حفظ علامة">🔖</button>
+    <button class="icon-btn dark" id="rNight" aria-label="الوضع الليلي">🌙</button>
+  </div>
+  <div class="reader-tools2">
+    <div class="grp"><button class="icon-btn dark" id="rSmaller" aria-label="تصغير الخط">ا-</button><button class="icon-btn dark" id="rBigger" aria-label="تكبير الخط">ا+</button></div>
+    <div class="grp"><button class="icon-btn dark" id="rSlower" aria-label="إبطاء التمرير">−</button><button class="icon-btn dark play" id="rPlay" aria-label="التمرير التلقائي">▶</button><span class="spd">السرعة <b id="rSpeed">3</b></span><button class="icon-btn dark" id="rFaster" aria-label="تسريع التمرير">+</button></div>
+  </div>
+  <div class="reader-body" id="rBody"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3 id="mTitle"></h3><button class="icon-btn" id="mClose" aria-label="إغلاق">✕</button></div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/app.js?v=2.1.0"></script>
+</body>
 </html>

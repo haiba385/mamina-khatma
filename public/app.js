@@ -1,0 +1,454 @@
+/* MAMINA-Khatma v2.1.0 — Pr Ahmed El Heiba Mamina
+   Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
+   (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
+'use strict';
+(function () {
+  var VERSION = '2.1.0';
+  var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
+  var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
+  var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var HMONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+  var GMONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var BASMALA = 'بِسْمِ اِ۬للَّهِ اِ۬لرَّحْمَٰنِ اِ۬لرَّحِيمِ';
+  var APP_URL = 'https://mamina-khatma.vercel.app/';
+
+  /* ---------- stockage (mêmes clés que la v1) ---------- */
+  var LS = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    json: function (k, dflt) { var v = LS.get(k); if (v == null) return dflt; try { return JSON.parse(v); } catch (e) { return dflt; } }
+  };
+  function todayISO() { return new Date().toISOString().split('T')[0]; } // identique à la v1 (date UTC)
+  function localISO(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  // Copie de sécurité unique des données v1 avant tout usage de la v2
+  (function snapshotV1() {
+    if (LS.get('mk_v1_backup') != null) return;
+    var snap = {};
+    ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset'].forEach(function (k) { snap[k] = LS.get(k); });
+    snap.savedAt = new Date().toISOString();
+    LS.set('mk_v1_backup', JSON.stringify(snap));
+  })();
+
+  var S = {
+    completed: LS.json('completed_pages', {}),
+    offset: parseInt(LS.get('hijri_offset') || '0', 10) || 0,
+    archive: LS.json('archived_khatmas', []),
+    cycleStart: LS.get('cycle_start'),
+    log: LS.json('mk_log', {}),
+    font: parseInt(LS.get('mk_font') || '26', 10) || 26,
+    night: LS.get('mk_night') === '1',
+    speed: parseInt(LS.get('mk_speed') || '3', 10) || 3,
+    last: LS.json('mk_last', null),
+    marks: LS.json('mk_bookmarks', []),
+    sel: null,
+    meta: null
+  };
+  if (!S.completed || typeof S.completed !== 'object' || Array.isArray(S.completed)) S.completed = {};
+  if (!Array.isArray(S.archive)) S.archive = [];
+  if (!Array.isArray(S.marks)) S.marks = [];
+  if (!S.cycleStart) { S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); }
+
+  function saveCompleted() { LS.set('completed_pages', JSON.stringify(S.completed)); }
+  function saveArchive() { LS.set('archived_khatmas', JSON.stringify(S.archive)); }
+
+  /* ---------- calculs ---------- */
+  function currentDay() { // formule identique à la v1
+    var g = new Date(S.cycleStart);
+    if (isNaN(g)) return 1;
+    var diff = Math.floor((new Date() - g) / (1000 * 60 * 60 * 24));
+    return ((diff % DAYS) + DAYS) % DAYS + 1;
+  }
+  function dayRange(d) { return { start: (d - 1) * PAGES_PER_DAY + 1, end: d === DAYS ? TOTAL_PAGES : d * PAGES_PER_DAY }; }
+  function dayPages(d) { var r = dayRange(d); return r.end - r.start + 1; }
+  function parts(d) { var a = S.completed['day_' + d]; return Array.isArray(a) ? a.filter(function (x) { return PRAYERS.indexOf(x) > -1; }).length : 0; }
+  function isDone(d) { return parts(d) >= 5; }
+  function pagesRead(d) { var n = parts(d); if (n >= 5) return dayPages(d); return Math.min(n * 4, dayPages(d)); }
+  function totals() {
+    var pages = 0, days = 0;
+    for (var d = 1; d <= DAYS; d++) { pages += pagesRead(d); if (isDone(d)) days++; }
+    return { pages: pages, days: days, pct: Math.round(pages / TOTAL_PAGES * 100) };
+  }
+  function streak() {
+    var dates = {}; Object.keys(S.log).forEach(function (k) { dates[k] = 1; });
+    var d = new Date(); var n = 0;
+    if (!dates[localISO(d)]) d.setDate(d.getDate() - 1);
+    while (dates[localISO(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function toLatinDigits(t) { return String(t).replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 0x0660; }).replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 0x06F0; }); }
+  function hijriIntl(dt, loc) {
+    var p = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }).formatToParts(dt);
+    var v = {};
+    p.forEach(function (x) { if (x.type === 'day' || x.type === 'month' || x.type === 'year' || x.type === 'relatedYear') v[x.type] = parseInt(toLatinDigits(x.value).replace(/[^0-9]/g, ''), 10); });
+    var r = { day: v.day, month: v.month, year: v.year || v.relatedYear };
+    if (r.day >= 1 && r.day <= 30 && r.month >= 1 && r.month <= 12 && r.year > 1300 && r.year < 1700) return r;
+    return null;
+  }
+  function hijriTabular(dt) { // calendrier hijri arithmetique (secours, ecart possible de 1 jour)
+    var jd = Math.floor(dt.getTime() / 864e5) + 2440588;
+    var l = jd - 1948440 + 10632, n = Math.floor((l - 1) / 10631);
+    l = l - 10631 * n + 354;
+    var j = Math.floor((10985 - l) / 5316) * Math.floor((50 * l) / 17719) + Math.floor(l / 5670) * Math.floor((43 * l) / 15238);
+    l = l - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29;
+    var m = Math.floor((24 * l) / 709), d = l - Math.floor((709 * m) / 24);
+    return { day: d, month: m, year: 30 * n + j - 30 };
+  }
+  function hijri(date) {
+    var src = new Date(date);
+    var dt = new Date(Date.UTC(src.getFullYear(), src.getMonth(), src.getDate() + S.offset, 12));
+    var locs = ['en-US-u-ca-islamic-umalqura', 'ar-SA-u-ca-islamic-umalqura-nu-latn', 'en-US-u-ca-islamic', 'en-US-u-ca-islamic-civil'];
+    for (var i = 0; i < locs.length; i++) { try { var r = hijriIntl(dt, locs[i]); if (r) return r; } catch (e) { } }
+    return hijriTabular(dt);
+  }
+
+  /* ---------- utilitaires UI ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  var toastT;
+  function toast(msg, type) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (type === 'error' ? ' error' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3000); }
+  function openModal(title, html) { $('mTitle').textContent = title; $('mBody').innerHTML = html; $('modal').hidden = false; }
+  function closeModal() { $('modal').hidden = true; $('mBody').innerHTML = ''; }
+  function confirmBox(msg, onOk, okLabel) {
+    openModal('تأكيد', '<p>' + esc(msg) + '</p><div class="reader-nav"><button class="btn ghost" id="cNo">إلغاء</button><button class="btn primary" id="cYes">' + esc(okLabel || 'تأكيد') + '</button></div>');
+    $('cNo').onclick = closeModal; $('cYes').onclick = function () { closeModal(); onOk(); };
+  }
+
+  /* ---------- rendu principal ---------- */
+  function renderDate() {
+    var now = new Date();
+    $('hWeekday').textContent = WEEKDAYS[now.getDay()];
+    var h = hijri(now);
+    if (h) { $('hDay').textContent = h.day; $('hMonth').textContent = HMONTHS[h.month - 1]; $('hYear').textContent = h.year + ' هـ'; }
+    $('gDate').textContent = now.getDate() + ' ' + GMONTHS[now.getMonth()] + ' ' + now.getFullYear() + ' م';
+  }
+  function rangeText(d) {
+    if (!S.meta) return '';
+    var m = S.meta.days[d - 1], sn = S.meta.suras;
+    return 'من ' + sn[m.from[0]] + ' (' + m.from[1] + ')' + ' إلى ' + sn[m.to[0]] + ' (' + m.to[1] + ')';
+  }
+  function render() {
+    var cur = currentDay(); var d = S.sel || cur; var r = dayRange(d);
+    $('wardLabel').textContent = d === cur ? 'ورد اليوم' : 'ورد يوم مختار';
+    $('wardDay').textContent = 'اليوم ' + d + ' / ' + DAYS;
+    $('wardPages').innerHTML = 'ص ' + r.start + ' ← ' + r.end + '<small>' + dayPages(d) + ' صفحة</small>';
+    $('wardRange').textContent = rangeText(d);
+    var p = parts(d);
+    $('wardPartial').hidden = !(p > 0 && p < 5);
+    if (p > 0 && p < 5) $('wardPartial').textContent = 'تقدم جزئي مسجل سابقا: ' + pagesRead(d) + ' من ' + dayPages(d) + ' صفحة';
+    var done = isDone(d);
+    $('wardCard').classList.toggle('is-done', done);
+    $('btnDone').classList.toggle('on', done);
+    $('btnDone').textContent = done ? '✓ مكتمل — إلغاء' : '✓ تمّ ورد اليوم';
+    if (d !== cur) $('btnDone').textContent = done ? '✓ مكتمل — إلغاء' : '✓ تمّ هذا الورد';
+    $('btnBackToday').hidden = d === cur;
+    var rl = $('btnResume'); if (S.last && S.last.page) { rl.hidden = false; rl.textContent = '⏩ متابعة القراءة من صفحة ' + S.last.page; } else rl.hidden = true;
+
+    var t = totals();
+    $('sPages').textContent = t.pages; $('sDays').textContent = t.days; $('sStreak').textContent = streak();
+    $('sBar').style.width = t.pct + '%'; $('sPct').textContent = 'الإنجاز ' + t.pct + '% · ' + t.pages + ' / ' + TOTAL_PAGES + ' صفحة';
+
+    var g = '';
+    var missed = [];
+    for (var i = 1; i <= DAYS; i++) {
+      var c = 'dcell';
+      if (isDone(i)) c += ' done'; else if (parts(i) > 0) c += ' part'; else if (i < cur) { c += ' missed'; }
+      if (!isDone(i) && i < cur) missed.push(i);
+      if (i === cur) c += ' today';
+      if (i === d) c += ' sel';
+      g += '<button class="' + c + '" data-d="' + i + '">' + i + '<small>' + dayRange(i).start + '</small></button>';
+    }
+    $('dayGrid').innerHTML = g;
+    var mb = $('missedBanner');
+    if (missed.length) {
+      mb.hidden = false;
+      mb.innerHTML = 'أيام فائتة في هذه الدورة (' + missed.length + '): ' + missed.map(function (x) { return '<button data-d="' + x + '">' + x + '</button>'; }).join('،');
+    } else mb.hidden = true;
+    var b = $('archBadge'); b.hidden = !S.archive.length; b.textContent = S.archive.length;
+  }
+
+  function toggleDay(d) {
+    if (isDone(d)) {
+      confirmBox('إلغاء تسجيل ورد اليوم ' + d + '؟', function () { S.completed['day_' + d] = []; saveCompleted(); render(); });
+      return;
+    }
+    S.completed['day_' + d] = PRAYERS.slice(); saveCompleted();
+    S.log[localISO()] = d; LS.set('mk_log', JSON.stringify(S.log));
+    render();
+    if (totals().days === DAYS) {
+      confirmBox('اكتملت الختمة بحمد الله. هل تريد حفظها في السجل وبدء دورة جديدة؟', archiveNow, 'حفظ الختمة');
+    } else toast('تقبّل الله — تمّ ورد اليوم ' + d);
+  }
+
+  /* ---------- lecteur Warsh ---------- */
+  var CDN = 'https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/';
+  var allRows = null, allPromise = null;
+  function loadAll() {
+    if (allRows) return Promise.resolve(allRows);
+    if (!allPromise) {
+      allPromise = fetch(CDN + 'data/warshData_v10.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) {
+          allRows = j.map(function (x) { return [parseInt(String(x.page).split('-')[0], 10), x.sura_no, x.aya_no, String(x.aya_text).trim()]; });
+          return allRows;
+        })
+        .catch(function (e) { allPromise = null; throw e; });
+    }
+    return allPromise;
+  }
+  function loadDay(d) {
+    var r = dayRange(d);
+    return loadAll().then(function (rows) { return rows.filter(function (a) { return a[0] >= r.start && a[0] <= r.end; }); });
+  }
+  function ayaHTML(text) {
+    var m = String(text).match(/^([\s\S]*?)[\u00a0\s]*([\u0660-\u0669]+)\s*$/);
+    if (!m) return esc(text);
+    return esc(m[1]) + '\u00a0' + esc(m[2]);
+  }
+  function openReader(d, gotoPage) {
+    var r = dayRange(d); curDay = d; stopScroll();
+    $('rTitle').textContent = 'اليوم ' + d + ' · ص ' + r.start + '–' + r.end;
+    $('rBody').innerHTML = '<div class="loading">جارٍ تحميل الورد…</div>';
+    $('reader').hidden = false; document.body.style.overflow = 'hidden';
+    applyFont(); askWake(); $('rSpeed').textContent = S.speed; $('rPage').textContent = '';
+    loadDay(d).then(function (rows) {
+      var html = '', page = null, buf = '';
+      function flush() { if (page != null) html += '<section class="qpage" data-p="' + page + '"><div class="qtext">' + buf + '</div><div class="pno">صفحة ' + arNum(page) + '</div></section>'; buf = ''; }
+      rows.forEach(function (a) {
+        if (a[0] !== page) { flush(); page = a[0]; }
+        if (a[2] === 1) {
+          buf += '</div><div class="surah-h">سورة ' + esc(S.meta ? S.meta.suras[a[1]] : a[1]) + '</div>' + (a[1] !== 9 ? '<div class="basmala">' + BASMALA + '</div>' : '') + '<div class="qtext">';
+        }
+        buf += '<span class="aya">' + ayaHTML(a[3]) + '</span> ';
+      });
+      flush();
+      var done = isDone(d);
+      html += '<div class="reader-end">' +
+        '<button class="btn ' + (done ? 'done on' : 'primary') + '" id="rDone">' + (done ? '✓ هذا الورد مكتمل' : '✓ تمّ ورد اليوم ' + d) + '</button>' +
+        '<div class="reader-nav"><button class="btn ghost" id="rPrev"' + (d <= 1 ? ' disabled' : '') + '>اليوم السابق</button><button class="btn ghost" id="rNext"' + (d >= DAYS ? ' disabled' : '') + '>اليوم التالي</button></div>' +
+        '<p class="note">النص: مجمع الملك فهد لطباعة المصحف الشريف — رواية ورش عن نافع، الإصدار 10. ترقيم الصفحات وفق مصحف المدينة برواية ورش (604 صفحات).</p></div>';
+      $('rBody').innerHTML = html.replace(/<div class="qtext"><\/div>/g, '');
+      $('rBody').scrollTop = 0;
+      if (gotoPage) scrollToPage(gotoPage);
+      saveLast();
+      $('rDone').onclick = function () { if (!isDone(d)) { toggleDay(d); closeReader(); } };
+      $('rPrev').onclick = function () { if (d > 1) { openReader(d - 1); } };
+      $('rNext').onclick = function () { if (d < DAYS) { openReader(d + 1); } };
+    }).catch(function () {
+      $('rBody').innerHTML = '<div class="loading">تعذّر تحميل نص الورد. تحقق من الاتصال ثم أعد المحاولة؛ بعد أول تحميل يعمل الورد دون اتصال.</div>';
+    });
+  }
+  function closeReader() { saveLast(); stopScroll(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render(); }
+  function applyFont() { document.documentElement.style.setProperty('--qfs', S.font + 'px'); $('reader').classList.toggle('night', S.night); }
+  /* ---------- outils du lecteur : position, signets, defilement, veille ---------- */
+  var curDay = null, scrollTimer = null, scrollAcc = 0, wake = null, saveT = null;
+  function pageInView() {
+    var body = $('rBody'), secs = body.querySelectorAll('.qpage'), top = body.getBoundingClientRect().top + 60, p = null;
+    for (var i = 0; i < secs.length; i++) { if (secs[i].getBoundingClientRect().top <= top) p = parseInt(secs[i].getAttribute('data-p'), 10); }
+    if (p == null && secs.length) p = parseInt(secs[0].getAttribute('data-p'), 10);
+    return p;
+  }
+  function saveLast() {
+    if (curDay == null || $('reader').hidden) return;
+    var p = pageInView(); if (!p) return;
+    S.last = { day: curDay, page: p, t: Date.now() }; LS.set('mk_last', JSON.stringify(S.last));
+    $('rPage').textContent = 'ص ' + p;
+  }
+  function scrollToPage(p) {
+    var el = $('rBody').querySelector('.qpage[data-p="' + p + '"]');
+    if (el) $('rBody').scrollTop = el.offsetTop - 8;
+  }
+  function stopScroll() { if (scrollTimer) { cancelAnimationFrame(scrollTimer); scrollTimer = null; } $('rPlay').textContent = '▶'; $('rPlay').classList.remove('on'); }
+  function startScroll() {
+    var body = $('rBody'), lastT = null;
+    $('rPlay').textContent = '⏸'; $('rPlay').classList.add('on');
+    function step(t) {
+      if (lastT != null) { scrollAcc += (t - lastT) / 1000 * (6 + S.speed * 6); var px = Math.floor(scrollAcc); if (px) { body.scrollTop += px; scrollAcc -= px; } }
+      lastT = t;
+      if (body.scrollTop + body.clientHeight >= body.scrollHeight - 2) { stopScroll(); return; }
+      scrollTimer = requestAnimationFrame(step);
+    }
+    scrollTimer = requestAnimationFrame(step);
+  }
+  function setSpeed(n) { S.speed = Math.max(1, Math.min(10, n)); LS.set('mk_speed', String(S.speed)); $('rSpeed').textContent = S.speed; }
+  function askWake() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () { }); } catch (e) { } }
+  function releaseWake() { try { if (wake) wake.release(); } catch (e) { } wake = null; }
+  function addMark() {
+    var p = pageInView(); if (!p) return;
+    if (S.marks.some(function (m) { return m.page === p; })) { toast('هذه الصفحة محفوظة سابقا في العلامات'); return; }
+    S.marks = [{ page: p, day: curDay, t: Date.now() }].concat(S.marks).slice(0, 50);
+    LS.set('mk_bookmarks', JSON.stringify(S.marks)); toast('حُفظت علامة عند الصفحة ' + p);
+  }
+  function dayOfPage(p) { return Math.min(DAYS, Math.floor((p - 1) / PAGES_PER_DAY) + 1); }
+  function openPage(p) { p = Math.max(1, Math.min(TOTAL_PAGES, p)); closeModal(); openReader(dayOfPage(p), p); }
+  function suraOfPage(p) {
+    if (!S.meta || !S.meta.suraPage) return '';
+    var k = 0; for (var i = 0; i < 114; i++) { if (S.meta.suraPage[i] <= p) k = i; }
+    return S.meta.suras[k + 1];
+  }
+  function showMushaf() {
+    var h = '';
+    if (S.last) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">⏩ متابعة القراءة — صفحة ' + S.last.page + ' (' + esc(suraOfPage(S.last.page)) + ')</button>';
+    h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604"><button id="goBtn">↩</button></div></div>';
+    if (S.marks.length) {
+      h += '<h4>العلامات</h4>' + S.marks.map(function (m, i) { return '<div class="arch-item"><button class="link" data-page="' + m.page + '">🔖 صفحة ' + m.page + ' — ' + esc(suraOfPage(m.page)) + '</button><button data-delmark="' + i + '">حذف</button></div>'; }).join('');
+    }
+    if (S.meta && S.meta.juzPage) {
+      h += '<h4>الأجزاء</h4><div class="grid">' + S.meta.juzPage.map(function (p, i) { return '<button class="dcell" data-page="' + p + '">' + (i + 1) + '<small>' + p + '</small></button>'; }).join('') + '</div>';
+    }
+    if (S.meta && S.meta.suraPage) {
+      h += '<h4>السور</h4><div class="suras">' + S.meta.suraPage.map(function (p, i) { return '<button class="sura-btn" data-page="' + p + '"><span>' + (i + 1) + '</span> ' + esc(S.meta.suras[i + 1]) + ' <small>ص ' + p + '</small></button>'; }).join('') + '</div>';
+    }
+    openModal('المصحف', h);
+    var b = $('mBody');
+    if ($('goLast')) $('goLast').onclick = function () { openPage(S.last.page); };
+    $('goBtn').onclick = function () { var n = parseInt($('goNum').value, 10); if (n >= 1 && n <= 604) openPage(n); else toast('أدخل رقم صفحة من 1 إلى 604', 'error'); };
+    b.querySelectorAll('[data-page]').forEach(function (x) { x.onclick = function () { openPage(parseInt(x.getAttribute('data-page'), 10)); }; });
+    b.querySelectorAll('[data-delmark]').forEach(function (x) { x.onclick = function () { S.marks.splice(parseInt(x.getAttribute('data-delmark'), 10), 1); LS.set('mk_bookmarks', JSON.stringify(S.marks)); showMushaf(); }; });
+  }
+  function showHijriAdjust() {
+    var h = hijri(new Date());
+    openModal('ضبط التاريخ الهجري', '<p class="note">إذا اختلف التاريخ المعروض عن التاريخ المعتمد في بلدك (رؤية الهلال)، عدّله بيوم أو يومين.</p>' +
+      '<div class="hijri-preview" id="hjPrev">' + h.day + ' ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ</div>' +
+      '<div class="row"><label>التعديل</label><div class="stepper"><button id="hjM">−</button><output id="hjV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="hjP">+</button></div></div>' +
+      '<button class="btn primary" style="width:100%" id="hjOk">تمّ</button>');
+    function upd(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); var x = hijri(new Date()); $('hjPrev').textContent = x.day + ' ' + HMONTHS[x.month - 1] + ' ' + x.year + ' هـ'; $('hjV').textContent = (S.offset > 0 ? '+' : '') + S.offset; renderDate(); }
+    $('hjM').onclick = function () { upd(S.offset - 1); }; $('hjP').onclick = function () { upd(S.offset + 1); }; $('hjOk').onclick = closeModal;
+  }
+  function setFont(n) { S.font = Math.max(18, Math.min(44, n)); LS.set('mk_font', String(S.font)); applyFont(); }
+
+  /* ---------- archive des khatmas ---------- */
+  function monthLabel(m) { if (typeof m === 'number' || /^\d+$/.test(String(m))) return HMONTHS[(parseInt(m, 10) - 1 + 12) % 12]; return m || ''; }
+  function archiveNow() {
+    var t = totals(); var h = hijri(new Date()) || { month: 1, year: '' };
+    function doIt() {
+      S.archive = S.archive.concat([{ id: Date.now(), month: HMONTHS[h.month - 1], year: h.year, completedPages: t.pages, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: '', manuallyAdded: false }]);
+      saveArchive();
+      S.completed = {}; saveCompleted();
+      S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart);
+      S.sel = null; render();
+      toast('تم حفظ ختمة ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ');
+    }
+    if (t.pages < TOTAL_PAGES) confirmBox('الختمة غير مكتملة (' + t.pages + '/' + TOTAL_PAGES + '). حفظها في السجل وبدء دورة جديدة؟', doIt, 'حفظ وبدء دورة');
+    else doIt();
+  }
+  function showArchive() {
+    var list = S.archive.slice().sort(function (a, b) { return (b.id || 0) - (a.id || 0); });
+    var h = list.length ? list.map(function (k) {
+      return '<div class="arch-item"><div><b>' + esc(monthLabel(k.month)) + ' ' + esc(k.year) + ' هـ</b><div class="note">' + esc(k.completedPages) + ' / ' + esc(k.totalPages || 600) + ' صفحة' + (k.notes ? ' · ' + esc(k.notes) : '') + (k.manuallyAdded ? ' · مضافة يدويا' : '') + '</div></div><button data-del="' + esc(k.id) + '">حذف</button></div>';
+    }).join('') : '<p class="note">لا توجد ختمات محفوظة بعد.</p>';
+    var opts = HMONTHS.map(function (m) { return '<option>' + m + '</option>'; }).join('');
+    var hy = (hijri(new Date()) || {}).year || '';
+    h += '<h4>إضافة ختمة سابقة يدويا</h4><select class="field" id="aMonth"><option value="">الشهر الهجري</option>' + opts + '</select><input class="field" id="aYear" type="number" inputmode="numeric" placeholder="السنة الهجرية" value="' + hy + '"><input class="field" id="aNotes" placeholder="ملاحظة (اختياري)"><button class="btn primary" style="width:100%" id="aAdd">إضافة</button>';
+    openModal('سجل الختمات (' + list.length + ')', h);
+    $('mBody').querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-del');
+        confirmBox('حذف هذه الختمة من السجل؟', function () { S.archive = S.archive.filter(function (x) { return String(x.id) !== id; }); saveArchive(); render(); showArchive(); }, 'حذف');
+      };
+    });
+    $('aAdd').onclick = function () {
+      var m = $('aMonth').value, y = parseInt($('aYear').value, 10);
+      if (!m || !y) { toast('يرجى اختيار الشهر والسنة', 'error'); return; }
+      S.archive = S.archive.concat([{ id: Date.now(), month: m, year: y, completedPages: TOTAL_PAGES, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: $('aNotes').value || '', manuallyAdded: true }]);
+      saveArchive(); render(); showArchive(); toast('تمت الإضافة');
+    };
+  }
+
+  /* ---------- sauvegarde / restauration ---------- */
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed'];
+  function exportData() {
+    var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
+    return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
+  }
+  function importData(txt) {
+    var o; try { o = JSON.parse(txt); } catch (e) { toast('ملف غير صالح', 'error'); return; }
+    if (!o || o.app !== 'MAMINA-Khatma' || !o.data || typeof o.data !== 'object') { toast('هذه ليست نسخة احتياطية من MAMINA-Khatma', 'error'); return; }
+    var d = o.data;
+    try {
+      if (d.completed_pages != null) JSON.parse(d.completed_pages);
+      if (d.archived_khatmas != null && !Array.isArray(JSON.parse(d.archived_khatmas))) throw 0;
+    } catch (e) { toast('بيانات النسخة تالفة', 'error'); return; }
+    confirmBox('استبدال البيانات الحالية بالنسخة المؤرخة ' + String(o.exportedAt || '').slice(0, 10) + '؟ (تُحفظ نسخة من البيانات الحالية قبل الاستبدال)', function () {
+      LS.set('mk_before_import', exportData());
+      KEYS.forEach(function (k) { if (d[k] != null) LS.set(k, String(d[k])); });
+      toast('تمت الاستعادة'); setTimeout(function () { location.reload(); }, 600);
+    }, 'استعادة');
+  }
+  function downloadBackup() {
+    var txt = exportData(); var name = 'MAMINA-Khatma-sauvegarde-' + localISO() + '.json';
+    var file = null;
+    try { file = new File([txt], name, { type: 'application/json' }); } catch (e) { }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'MAMINA-Khatma — نسخة احتياطية' }).catch(function () { });
+      return;
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('تم تنزيل النسخة الاحتياطية');
+  }
+
+  /* ---------- réglages ---------- */
+  function showSettings() {
+    var h = '' +
+      '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
+      '<div class="row"><label>حجم خط المصحف</label><div class="stepper"><button id="fM">−</button><output id="fV">' + S.font + '</output><button id="fP">+</button></div></div>' +
+      '<div class="row"><label>بداية الدورة الحالية</label><input class="field" style="width:auto" type="date" id="cStart" value="' + esc(S.cycleStart) + '"></div>' +
+      '<p class="note">اليوم الحالي في الدورة يُحسب من تاريخ البداية. غيّره فقط إذا أردت مطابقة الورد مع يوم معيّن.</p>' +
+      '<h4>النسخ الاحتياطي</h4>' +
+      '<p class="note">بياناتك محفوظة في هذا الجهاز فقط. احفظ نسخة احتياطية بانتظام، خاصة قبل تغيير الهاتف أو مسح بيانات المتصفح.</p>' +
+      '<button class="btn primary" style="width:100%;margin-bottom:8px" id="bExport">💾 حفظ / مشاركة نسخة احتياطية</button>' +
+      '<button class="btn ghost" id="bCopy">نسخ النسخة الاحتياطية كنص</button>' +
+      '<label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📂 استعادة من ملف<input type="file" id="bFile" accept="application/json,.json" hidden></label>' +
+      '<textarea class="field" id="bText" placeholder="أو الصق نص النسخة الاحتياطية هنا"></textarea>' +
+      '<button class="btn ghost" id="bImport">استعادة من النص الملصق</button>' +
+      '<h4>الدورة</h4><button class="btn ghost" id="bReset">بدء دورة جديدة دون حفظ في السجل</button>' +
+      '<p class="note">الإصدار ' + VERSION + ' · نص المصحف وخطه: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10).</p>';
+    openModal('الإعدادات', h);
+    function setOff(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); $('oV').textContent = (S.offset > 0 ? '+' : '') + S.offset; renderDate(); }
+    $('oM').onclick = function () { setOff(S.offset - 1); }; $('oP').onclick = function () { setOff(S.offset + 1); };
+    $('fM').onclick = function () { setFont(S.font - 2); $('fV').textContent = S.font; }; $('fP').onclick = function () { setFont(S.font + 2); $('fV').textContent = S.font; };
+    $('cStart').onchange = function (e) { if (e.target.value) { S.cycleStart = e.target.value; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('تم تحديث بداية الدورة'); } };
+    $('bExport').onclick = downloadBackup;
+    $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };
+    $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { importData(r.result); }; r.readAsText(f); };
+    $('bImport').onclick = function () { importData($('bText').value.trim()); };
+    $('bReset').onclick = function () { confirmBox('بدء دورة جديدة؟ سيُمسح تقدم الدورة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('بدأت دورة جديدة'); }, 'بدء'); };
+  }
+
+  /* ---------- événements ---------- */
+  function selectDay(d) { S.sel = d === currentDay() ? null : d; render(); $('wardCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  $('dayGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) selectDay(parseInt(b.getAttribute('data-d'), 10)); });
+  $('missedBanner').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) selectDay(parseInt(b.getAttribute('data-d'), 10)); });
+  $('btnDone').onclick = function () { toggleDay(S.sel || currentDay()); };
+  $('btnRead').onclick = function () { openReader(S.sel || currentDay()); };
+  $('btnBackToday').onclick = function () { S.sel = null; render(); };
+  $('btnResume').onclick = function () { if (S.last) openPage(S.last.page); };
+  $('btnArchive').onclick = showArchive;
+  $('btnArchiveNow').onclick = archiveNow;
+  $('btnSettings').onclick = showSettings;
+  $('btnShare').onclick = function () { window.open('https://wa.me/?text=' + encodeURIComponent('📖 MAMINA-Khatma — ختمة القرآن الكريم في 30 يوما برواية ورش\n' + APP_URL), '_blank'); };
+  $('mClose').onclick = closeModal;
+  $('modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
+  $('rClose').onclick = closeReader;
+  $('rSmaller').onclick = function () { setFont(S.font - 2); };
+  $('rBigger').onclick = function () { setFont(S.font + 2); };
+  $('rPlay').onclick = function () { if (scrollTimer) stopScroll(); else startScroll(); };
+  $('rSlower').onclick = function () { setSpeed(S.speed - 1); };
+  $('rFaster').onclick = function () { setSpeed(S.speed + 1); };
+  $('rNight').onclick = function () { S.night = !S.night; LS.set('mk_night', S.night ? '1' : '0'); applyFont(); };
+  $('rMark').onclick = addMark;
+  $('rBody').addEventListener('scroll', function () { clearTimeout(saveT); saveT = setTimeout(saveLast, 400); }, { passive: true });
+  $('rBody').addEventListener('touchstart', function () { if (scrollTimer) stopScroll(); }, { passive: true });
+  $('btnMushaf').onclick = showMushaf;
+  $('hijriBox').onclick = showHijriAdjust;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!$('modal').hidden) closeModal(); else if (!$('reader').hidden) closeReader(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { renderDate(); render(); if (!$('reader').hidden) askWake(); } else { saveLast(); } });
+
+  /* ---------- démarrage ---------- */
+  renderDate(); render();
+  Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
+    .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
+  if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
+  window.__MK = { S: S, totals: totals, currentDay: currentDay, version: VERSION };
+})();
