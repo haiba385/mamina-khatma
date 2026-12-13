@@ -1,4 +1,4 @@
-/* MAMINA-Khatma v2.3.0 — الأذكار (الصباح والمساء، الدعاء الجامع، الأدعية المأثورة) مع التلاوة الصوتية، المسبحة
+/* MAMINA-Khatma v2.4.0 — الأذكار (الصباح والمساء، الدعاء الجامع، الأدعية المأثورة) مع التلاوة الصوتية، المسبحة
    Source des textes : حصن المسلم (د. سعيد بن علي بن وهف القحطاني),
    transcription JSON Abdellah SELLAM (MIT), asellam/HisnElMuslim@872764c. */
 'use strict';
@@ -26,14 +26,15 @@
   function plural(n) { return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتان' : (n <= 10 ? n + ' مرات' : n + ' مرة'); }
 
   /* ================= navigation ================= */
-  var SUB = { ward: 'ختمة القرآن الكريم · رواية ورش عن نافع', mushaf: 'المصحف · رواية ورش عن نافع', adhkar: 'الأذكار والأدعية المأثورة', tasbih: 'المسبحة' };
+  var SUB = { ward: 'ختمة القرآن الكريم · رواية ورش عن نافع', mushaf: 'المصحف · رواية ورش عن نافع', hifz: 'الحفظ والمراجعة', adhkar: 'الأذكار والأدعية المأثورة', tasbih: 'المسبحة' };
   var current = 'ward';
   function show(tab) {
     if (tab === 'duas') { seg = 'd'; tab = 'adhkar'; }
     if (!SUB[tab]) tab = 'ward';
     current = tab;
     document.body.setAttribute('data-tab', tab);
-    ['ward', 'mushaf', 'adhkar', 'tasbih'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
+    ['ward', 'mushaf', 'hifz', 'adhkar', 'tasbih'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
+    if (tab === 'hifz' && window.__HIFZ) window.__HIFZ.render();
     document.querySelectorAll('#tabbar .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
     $('hdrSub').textContent = SUB[tab];
     window.scrollTo(0, 0);
@@ -274,7 +275,7 @@
     document.querySelectorAll('#tsbSize [data-sz]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-sz') === (T.sz || 'm')); });
     if (T.pos) {
       b.classList.add('floating');
-      var x = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, T.pos.x * innerWidth)), y = Math.max(w / 2 + 70, Math.min(innerHeight - w / 2 - 80, T.pos.y * innerHeight));
+      var x = Math.max(w / 2 + 4, Math.min(innerWidth - w / 2 - 4, T.pos.x * innerWidth)), y = Math.max(w / 2 + 8, Math.min(innerHeight - w / 2 - 72, T.pos.y * innerHeight));
       b.style.left = (x - w / 2) + 'px'; b.style.top = (y - w / 2) + 'px';
     } else { b.classList.remove('floating'); b.style.left = b.style.top = ''; }
     $('tsbTap').parentNode.classList.toggle('has-float', !!T.pos);
@@ -283,7 +284,7 @@
   $('tsbSize').addEventListener('click', function (e) { var c = e.target.closest('[data-sz]'); if (!c) return; T.sz = c.getAttribute('data-sz'); saveT(); layoutTsb(); });
   $('tsbPosReset').onclick = function () { T.pos = null; saveT(); layoutTsb(); toast('عاد الزر إلى مكانه'); };
   $('tsbMove').onclick = function () {
-    moving = !moving; $('tsbMove').classList.toggle('on', moving); $('tsbTap').classList.toggle('moving', moving);
+    moving = !moving; $('tsbMove').classList.toggle('on', moving); $('tsbTap').classList.toggle('moving', moving); document.body.classList.toggle('no-scroll', moving);
     if (moving) { if (!T.pos) { var r = $('tsbTap').getBoundingClientRect(); T.pos = { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }; layoutTsb(); } toast('اسحب الدائرة إلى المكان المناسب ثم اضغط زر التحريك مرة أخرى'); }
     else { saveT(); toast('حُفظ مكان الزر'); }
   };
@@ -292,6 +293,8 @@
     b.addEventListener('pointerdown', function (e) { if (!moving) return; e.preventDefault(); b.setPointerCapture(e.pointerId); drag = { dx: e.clientX - (T.pos.x * innerWidth), dy: e.clientY - (T.pos.y * innerHeight) }; });
     b.addEventListener('pointermove', function (e) { if (!moving || !drag) return; T.pos = { x: (e.clientX - drag.dx) / innerWidth, y: (e.clientY - drag.dy) / innerHeight }; layoutTsb(); });
     b.addEventListener('pointerup', function () { drag = null; });
+    b.addEventListener('pointercancel', function () { drag = null; });
+    b.addEventListener('touchmove', function (e) { if (moving) e.preventDefault(); }, { passive: false });
   })();
   function closeOver() { $('tsbOver').hidden = true; document.body.classList.remove('no-scroll'); }
   $('tsbFull').onclick = function () { $('tsbOver').hidden = false; document.body.classList.add('no-scroll'); updTsb(); };

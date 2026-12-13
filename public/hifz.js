@@ -1,0 +1,269 @@
+/* MAMINA-Khatma v2.4.0 — الحفظ : مقاطع يومية، قراءة، إخفاء للاختبار، تسجيل الصوت وتكراره، مراجعة.
+   Texte : KFGQPC Warsh v10 (même source que le lecteur). Enregistrements : IndexedDB, sur l'appareil seulement. */
+'use strict';
+(function () {
+  var MK = window.__MK; if (!MK) return;
+  var LS = MK.LS, esc = MK.esc, toast = MK.toast;
+  var $ = function (id) { return document.getElementById(id); };
+  var WD = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var MO = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  /* ---------- état ---------- */
+  var H = LS.json('mk_hifz', null);
+  if (!H || !Array.isArray(H.items)) H = { plan: null, items: [], fs: 30, reps: {} };
+  if (!H.reps) H.reps = {};
+  function save() { LS.set('mk_hifz', JSON.stringify(H)); }
+  function today() { return MK.localISO(); }
+  function addDays(iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return MK.localISO(d); }
+  function dLabel(iso) { var d = new Date(iso + 'T12:00:00'); return WD[d.getDay()] + ' ' + d.getDate() + ' ' + MO[d.getMonth()]; }
+
+  /* ---------- texte ---------- */
+  var rows = null, bySura = {}, count = {}, idx = {};
+  function ready() {
+    if (rows) return Promise.resolve();
+    return MK.loadAll().then(function (r) {
+      rows = r; bySura = {}; count = {};
+      r.forEach(function (a, i) { (bySura[a[1]] = bySura[a[1]] || []).push(a); count[a[1]] = Math.max(count[a[1]] || 0, a[2]); idx[a[1] + ':' + a[2]] = i; });
+    });
+  }
+  function suraName(s) { return MK.S.meta ? MK.S.meta.suras[s] : 'سورة ' + s; }
+  function rangeRows(it) {
+    var i1 = idx[it.s1 + ':' + it.a1], i2 = idx[it.s2 + ':' + it.a2];
+    if (i1 == null || i2 == null) return [];
+    var out = rows.slice(i1, i2 + 1), seen = {};
+    return out.filter(function (a) { var k = a[1] + ':' + a[2]; if (seen[k]) return false; seen[k] = 1; return true; });
+  }
+  function rangeText(it) {
+    if (it.s1 === it.s2) return 'سورة ' + suraName(it.s1) + ' · الآيات ' + it.a1 + '-' + it.a2;
+    return 'من ' + suraName(it.s1) + ' (' + it.a1 + ') إلى ' + suraName(it.s2) + ' (' + it.a2 + ')';
+  }
+  function nAyat(it) { return rows ? rangeRows(it).length : 0; }
+
+  /* ---------- plan ---------- */
+  function nextPos(s, a) { if (a < count[s]) return [s, a + 1]; if (s < 114) return [s + 1, 1]; return null; }
+  function buildPlan(p) {
+    var items = [], pos = [p.s, p.a], d = p.start;
+    for (var k = 0; k < p.days && pos; k++) {
+      var s1 = pos[0], a1 = pos[1], s2 = s1, a2 = a1, i = idx[s1 + ':' + a1];
+      if (p.mode === 'page') {
+        var pg = rows[i][0], lastPage = pg + p.n - 1, j = i;
+        while (j + 1 < rows.length && rows[j + 1][0] <= lastPage) j++;
+        s2 = rows[j][1]; a2 = rows[j][2];
+      } else {
+        for (var c = 1; c < p.n; c++) { var nx = nextPos(s2, a2); if (!nx || (p.sameSura && nx[0] !== s1)) break; s2 = nx[0]; a2 = nx[1]; }
+      }
+      items.push({ id: 'h' + Date.now().toString(36) + k, d: d, s1: s1, a1: a1, s2: s2, a2: a2, done: false });
+      pos = nextPos(s2, a2); d = addDays(d, 1);
+    }
+    return items;
+  }
+  function todayItem() {
+    var t = today(), list = H.items.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+    for (var i = 0; i < list.length; i++) if (list[i].d === t) return list[i];
+    for (i = 0; i < list.length; i++) if (!list[i].done && list[i].d < t) return list[i];
+    for (i = 0; i < list.length; i++) if (!list[i].done) return list[i];
+    return null;
+  }
+  function byId(id) { for (var i = 0; i < H.items.length; i++) if (H.items[i].id === id) return H.items[i]; return null; }
+
+  /* ---------- rendu ---------- */
+  function render() {
+    var box = $('hifzBox');
+    ready().then(function () {
+      var t = todayItem(), h = '';
+      if (t) {
+        var late = !t.done && t.d < today();
+        h += '<section class="card hz-today' + (t.done ? ' done' : '') + '"><div class="hz-lbl">' + (t.d === today() ? 'مقطع اليوم' : late ? 'مقطع متأخر' : 'المقطع القادم') + ' · ' + esc(dLabel(t.d)) + '</div>' +
+          '<div class="hz-range">' + esc(rangeText(t)) + '</div><div class="hz-meta">' + nAyat(t) + ' آيات' + (H.reps[t.id] ? ' · كرّرته ' + H.reps[t.id] + ' مرة' : '') + '</div>' +
+          '<div class="ward-actions"><button class="btn primary" data-open="' + t.id + '"><svg class="ico"><use href="#i-hifz"/></svg> ابدأ الحفظ</button>' +
+          '<button class="btn done' + (t.done ? ' on' : '') + '" data-done="' + t.id + '">' + (t.done ? '✓ محفوظ' : '✓ حفظته') + '</button></div></section>';
+      } else {
+        h += '<section class="card hz-empty"><b>ابدأ خطة الحفظ</b><p class="note">حدّد السورة والآية التي تبدأ منها، وكمية الحفظ اليومية (عدد آيات أو صفحات)، فيوزّع التطبيق المقاطع على الأيام. ويمكنك أيضا اقتطاع أي مقطع وتخصيصه ليوم معيّن.</p></section>';
+      }
+      h += '<div class="hz-acts"><button class="btn ghost sm" id="hzPlan"><svg class="ico"><use href="#i-flag"/></svg> خطة حفظ</button><button class="btn ghost sm" id="hzAdd">＋ مقطع ليوم معيّن</button></div>';
+      var done = H.items.filter(function (x) { return x.done; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+      if (done.length) {
+        var y = done[0], w = done.filter(function (x) { return x.d <= addDays(today(), -6); })[0];
+        h += '<section class="card"><h2>المراجعة</h2><div class="hz-rev">' +
+          '<button class="qcard" data-open="' + y.id + '"><svg class="ico"><use href="#i-repeat"/></svg><b>آخر ما حفظت</b><small>' + esc(rangeText(y)) + '</small></button>' +
+          (w ? '<button class="qcard" data-open="' + w.id + '"><svg class="ico"><use href="#i-repeat"/></svg><b>قبل أسبوع</b><small>' + esc(rangeText(w)) + '</small></button>' : '') +
+          '</div><p class="note">المحفوظ: ' + done.length + ' مقطعا · ' + done.reduce(function (s, x) { return s + nAyat(x); }, 0) + ' آية.</p></section>';
+      }
+      var up = H.items.filter(function (x) { return !x.done; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+      if (up.length) h += '<section class="card"><h2>المقاطع القادمة <small class="h2s">' + up.length + '</small></h2>' + up.slice(0, 40).map(rowHTML).join('') + (up.length > 40 ? '<p class="note">… و' + (up.length - 40) + ' مقطعا آخر</p>' : '') + '</section>';
+      if (done.length) h += '<details class="card hz-donelist"><summary><h2>المحفوظ <small class="h2s">' + done.length + '</small></h2></summary>' + done.map(rowHTML).join('') + '</details>';
+      box.innerHTML = h;
+    }).catch(function () { box.innerHTML = '<div class="loading">تعذّر تحميل نص المصحف. تحقق من الاتصال؛ بعد أول تحميل يعمل دون اتصال.</div>'; });
+  }
+  function rowHTML(x) {
+    var late = !x.done && x.d < today();
+    return '<div class="hz-row' + (x.done ? ' done' : '') + (late ? ' late' : '') + (x.d === today() ? ' today' : '') + '"><button class="hz-rowm" data-open="' + x.id + '"><span class="hz-d">' + esc(dLabel(x.d)) + '</span><span class="hz-r">' + esc(rangeText(x)) + '</span></button>' +
+      '<span class="hz-st">' + (x.done ? '✓' : late ? '!' : '') + '</span><button class="hz-del" data-del="' + x.id + '" aria-label="حذف">×</button></div>';
+  }
+  $('hifzBox').addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]'); if (o) { openReader(o.getAttribute('data-open')); return; }
+    var d = e.target.closest('[data-done]'); if (d) { toggleDone(d.getAttribute('data-done')); return; }
+    var x = e.target.closest('[data-del]'); if (x) { var id = x.getAttribute('data-del'); MK.confirmBox('حذف هذا المقطع؟', function () { H.items = H.items.filter(function (i) { return i.id !== id; }); save(); render(); }, 'حذف'); return; }
+    if (e.target.closest('#hzPlan')) { planModal(); return; }
+    if (e.target.closest('#hzAdd')) { addModal(); return; }
+  });
+  function toggleDone(id) {
+    var it = byId(id); if (!it) return;
+    it.done = !it.done; it.at = it.done ? new Date().toISOString() : null; save(); render();
+    if (it.done) toast('بارك الله في حفظك');
+  }
+
+  /* ---------- fenêtres : plan et ajout ---------- */
+  function suraOptions(sel) { var h = ''; for (var s = 1; s <= 114; s++) h += '<option value="' + s + '"' + (s === sel ? ' selected' : '') + '>' + s + ' · ' + esc(suraName(s)) + '</option>'; return h; }
+  function planModal() {
+    ready().then(function () {
+      var p = H.plan || { s: 1, a: 1, n: 5, mode: 'ayat', days: 30 };
+      var last = H.items.filter(function (x) { return x.done; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; })[0];
+      if (last) { var nx = nextPos(last.s2, last.a2); if (nx) { p.s = nx[0]; p.a = nx[1]; } }
+      MK.openModal('خطة الحفظ', '<div class="hz-form">' +
+        '<label>أبدأ من سورة</label><select class="field" id="pS">' + suraOptions(p.s) + '</select>' +
+        '<label>من الآية</label><input class="field" id="pA" type="number" inputmode="numeric" min="1" value="' + p.a + '">' +
+        '<label>الكمية اليومية</label><div class="hz-two"><input class="field" id="pN" type="number" inputmode="numeric" min="1" value="' + p.n + '"><select class="field" id="pM"><option value="ayat"' + (p.mode === 'ayat' ? ' selected' : '') + '>آيات</option><option value="page"' + (p.mode === 'page' ? ' selected' : '') + '>صفحات</option></select></div>' +
+        '<label class="chk"><input type="checkbox" id="pSame"' + (p.sameSura ? ' checked' : '') + '> لا يتجاوز المقطع نهاية السورة</label>' +
+        '<label>عدد الأيام</label><input class="field" id="pD" type="number" inputmode="numeric" min="1" max="400" value="' + (p.days || 30) + '">' +
+        '<label>تاريخ البداية</label><input class="field" id="pT" type="date" value="' + today() + '">' +
+        '<p class="note">تُستبدل مقاطع الخطة السابقة غير المحفوظة بالخطة الجديدة، ويبقى المحفوظ والمقاطع التي أضفتها بنفسك.</p>' +
+        '<button class="btn primary" style="width:100%" id="pOk">إنشاء الخطة</button></div>');
+      $('pOk').onclick = function () {
+        var np = { s: +$('pS').value, a: +$('pA').value || 1, n: Math.max(1, +$('pN').value || 1), mode: $('pM').value, days: Math.max(1, Math.min(400, +$('pD').value || 30)), start: $('pT').value || today(), sameSura: $('pSame').checked };
+        if (np.a > count[np.s]) { toast('سورة ' + suraName(np.s) + ' فيها ' + count[np.s] + ' آية', 'error'); return; }
+        H.plan = np; H.items = H.items.filter(function (x) { return x.done || x.m; }).concat(buildPlan(np)); save(); MK.closeModal(); render();
+        toast('أُنشئت خطة من ' + np.days + ' يوما');
+      };
+    });
+  }
+  function addModal() {
+    ready().then(function () {
+      MK.openModal('مقطع ليوم معيّن', '<div class="hz-form">' +
+        '<label>اليوم</label><input class="field" id="mD" type="date" value="' + today() + '">' +
+        '<label>من سورة</label><select class="field" id="mS1">' + suraOptions(1) + '</select>' +
+        '<label>من الآية</label><input class="field" id="mA1" type="number" inputmode="numeric" min="1" value="1">' +
+        '<label>إلى سورة</label><select class="field" id="mS2">' + suraOptions(1) + '</select>' +
+        '<label>إلى الآية</label><input class="field" id="mA2" type="number" inputmode="numeric" min="1" value="7">' +
+        '<button class="btn primary" style="width:100%" id="mOk">إضافة</button></div>');
+      $('mS1').onchange = function () { $('mS2').value = $('mS1').value; };
+      $('mOk').onclick = function () {
+        var it = { id: 'h' + Date.now().toString(36), d: $('mD').value || today(), s1: +$('mS1').value, a1: +$('mA1').value || 1, s2: +$('mS2').value, a2: +$('mA2').value || 1, done: false, m: true };
+        if (it.a1 > count[it.s1] || it.a2 > count[it.s2]) { toast('رقم الآية أكبر من عدد آيات السورة', 'error'); return; }
+        if (idx[it.s1 + ':' + it.a1] > idx[it.s2 + ':' + it.a2]) { toast('بداية المقطع بعد نهايته', 'error'); return; }
+        H.items.push(it); save(); MK.closeModal(); render(); toast('أضيف المقطع ليوم ' + dLabel(it.d));
+      };
+    });
+  }
+
+  /* ---------- lecteur de mémorisation ---------- */
+  var curIt = null, hidden = false;
+  function openReader(id) {
+    var it = byId(id); if (!it) return; curIt = it; hidden = false;
+    ready().then(function () {
+      $('hrTitle').textContent = rangeText(it); $('hrSub').textContent = dLabel(it.d) + ' · ' + nAyat(it) + ' آيات';
+      var h = '', last = null;
+      rangeRows(it).forEach(function (a) {
+        if (a[2] === 1 && a[1] !== last) h += '<div class="surah-h">سورة ' + esc(suraName(a[1])) + '</div>';
+        last = a[1];
+        h += '<div class="hz-aya" data-k="' + a[1] + ':' + a[2] + '"><span class="qtext">' + MK.ayaHTML(a[3]) + '</span></div>';
+      });
+      $('hrBody').innerHTML = h; $('hrBody').classList.remove('masked'); $('hrHide').classList.remove('on');
+      document.documentElement.style.setProperty('--hfs', (H.fs || 30) + 'px');
+      $('hReader').hidden = false; document.body.style.overflow = 'hidden';
+      renderDock();
+    });
+  }
+  function closeReader() { stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
+  $('hrClose').onclick = closeReader;
+  $('hrHide').onclick = function () { hidden = !hidden; $('hrBody').classList.toggle('masked', hidden); $('hrHide').classList.toggle('on', hidden); $('hrBody').querySelectorAll('.hz-aya.shown').forEach(function (x) { x.classList.remove('shown'); }); toast(hidden ? 'النص مخفي: سمّع من حفظك، والمس الآية لإظهارها' : 'النص ظاهر'); };
+  $('hrBody').addEventListener('click', function (e) { var a = e.target.closest('.hz-aya'); if (a && hidden) a.classList.toggle('shown'); });
+
+  function renderDock() {
+    var n = H.reps[curIt.id] || 0;
+    $('hrDock').innerHTML =
+      '<div class="hd-row"><span class="hd-lbl">التكرار</span><button class="hd-rep" id="hdRep"><b>' + n + '</b><small>اضغط بعد كل قراءة</small></button><button class="btn ghost sm" id="hdRep0">تصفير</button>' +
+      '<span class="hd-fs"><button class="icon-btn" id="hdFm">ا-</button><button class="icon-btn" id="hdFp">ا+</button></span></div>' +
+      '<div class="hd-row"><button class="btn primary sm" id="hdRec"><svg class="ico"><use href="#i-mic"/></svg> سجّل بصوتك</button><span class="hd-lbl">كرّر التسجيل</span><select class="field hd-sel" id="hdTimes"><option value="1">مرة</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="10" selected>10 مرات</option><option value="0">بلا توقف</option></select></div>' +
+      '<div id="hdRecs" class="hd-recs"></div>' +
+      '<button class="btn done' + (curIt.done ? ' on' : '') + '" id="hdDone" style="width:100%">' + (curIt.done ? '✓ هذا المقطع محفوظ' : '✓ حفظت هذا المقطع') + '</button>';
+    $('hdRep').onclick = function () { H.reps[curIt.id] = (H.reps[curIt.id] || 0) + 1; save(); $('hdRep').querySelector('b').textContent = H.reps[curIt.id]; try { navigator.vibrate && navigator.vibrate(15); } catch (e) { } };
+    $('hdRep0').onclick = function () { H.reps[curIt.id] = 0; save(); $('hdRep').querySelector('b').textContent = 0; };
+    $('hdFm').onclick = function () { H.fs = Math.max(20, (H.fs || 30) - 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
+    $('hdFp').onclick = function () { H.fs = Math.min(48, (H.fs || 30) + 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
+    $('hdRec').onclick = function () { if (rec) stopRec(); else startRec(); };
+    $('hdDone').onclick = function () { toggleDone(curIt.id); $('hdDone').classList.toggle('on', curIt.done); $('hdDone').textContent = curIt.done ? '✓ هذا المقطع محفوظ' : '✓ حفظت هذا المقطع'; };
+    listRecs();
+  }
+
+  /* ---------- enregistrement (IndexedDB) ---------- */
+  var dbP = null;
+  function db() {
+    if (!dbP) dbP = new Promise(function (res, rej) {
+      var r = indexedDB.open('mk_hifz_db', 1);
+      r.onupgradeneeded = function () { var s = r.result.createObjectStore('rec', { keyPath: 'id' }); s.createIndex('item', 'item'); };
+      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+    });
+    return dbP;
+  }
+  function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', mode), st = t.objectStore('rec'), out = fn(st); t.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); }; t.onerror = function () { rej(t.error); }; }); }); }
+  var rec = null, chunks = [], recStart = 0, recTimer = null;
+  function startRec() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) { toast('التسجيل غير مدعوم في هذا المتصفح', 'error'); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      chunks = []; rec = new MediaRecorder(stream); recStart = Date.now();
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        var discard = rec && rec._discard; rec = null; clearInterval(recTimer);
+        if (discard || !chunks.length) { renderRecBtn(); return; }
+        var blob = new Blob(chunks, { type: chunks[0].type || 'audio/mp4' });
+        var r = { id: 'r' + Date.now().toString(36), item: curIt.id, at: Date.now(), dur: Math.round((Date.now() - recStart) / 1000), blob: blob };
+        tx('readwrite', function (st) { st.put(r); }).then(function () { toast('حُفظ التسجيل'); listRecs(); renderRecBtn(); }, function () { toast('تعذّر حفظ التسجيل', 'error'); renderRecBtn(); });
+      };
+      rec.start(); renderRecBtn();
+      recTimer = setInterval(renderRecBtn, 1000);
+    }).catch(function () { toast('لم يُسمح باستخدام الميكروفون', 'error'); });
+  }
+  function stopRec(discard) { if (rec) { rec._discard = !!discard; try { rec.stop(); } catch (e) { } } }
+  function renderRecBtn() {
+    var b = $('hdRec'); if (!b) return;
+    if (rec) { b.classList.add('rec'); b.innerHTML = '■ إيقاف التسجيل ' + Math.round((Date.now() - recStart) / 1000) + 'ث'; }
+    else { b.classList.remove('rec'); b.innerHTML = '<svg class="ico"><use href="#i-mic"/></svg> سجّل بصوتك'; }
+  }
+  function listRecs() {
+    if (!curIt) return;
+    tx('readonly', function (st) { return st.index('item').getAll(curIt.id); }).then(function (list) {
+      list = (list || []).sort(function (a, b) { return b.at - a.at; });
+      $('hdRecs').innerHTML = list.length ? list.map(function (r, i) {
+        var d = new Date(r.at);
+        return '<div class="hd-rec"><button class="dk-play" data-rplay="' + r.id + '" aria-label="تشغيل"><svg class="ico"><use href="#i-play"/></svg></button><span>تسجيل ' + (list.length - i) + ' · ' + d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' · ' + r.dur + 'ث</span><button class="hz-del" data-rdel="' + r.id + '">×</button></div>';
+      }).join('') : '<p class="note">سجّل المقطع بصوتك أو بصوت شيخك، ثم استمع إليه مكررا حتى تحفظه. التسجيلات تبقى في هذا الهاتف فقط.</p>';
+    }).catch(function () { $('hdRecs').innerHTML = '<p class="note">التخزين المحلي للتسجيلات غير متاح في هذا المتصفح.</p>'; });
+  }
+  var player = new Audio(), playLeft = 0, playUrl = null, playing = null;
+  function stopPlay() { player.pause(); playLeft = 0; if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; } if (playing) { playing.classList.remove('on'); playing = null; } }
+  player.addEventListener('ended', function () {
+    if (playLeft === Infinity || --playLeft > 0) setTimeout(function () { if (playUrl) player.play(); }, 800);
+    else stopPlay();
+  });
+  $('hrDock').addEventListener('click', function (e) {
+    var p = e.target.closest('[data-rplay]');
+    if (p) {
+      var id = p.getAttribute('data-rplay');
+      if (playing === p) { stopPlay(); return; }
+      stopPlay();
+      tx('readonly', function (st) { return st.get(id); }).then(function (r) {
+        if (!r) return; playUrl = URL.createObjectURL(r.blob); player.src = playUrl;
+        var n = +$('hdTimes').value; playLeft = n === 0 ? Infinity : n;
+        playing = p; p.classList.add('on'); player.play().catch(function () { toast('تعذّر التشغيل', 'error'); stopPlay(); });
+      });
+      return;
+    }
+    var d = e.target.closest('[data-rdel]');
+    if (d) { var rid = d.getAttribute('data-rdel'); MK.confirmBox('حذف هذا التسجيل؟', function () { stopPlay(); tx('readwrite', function (st) { st.delete(rid); }).then(listRecs); }, 'حذف'); }
+  });
+
+  window.__HIFZ = { render: render, openReader: openReader };
+  if (document.body.getAttribute('data-tab') === 'hifz') render();
+})();
