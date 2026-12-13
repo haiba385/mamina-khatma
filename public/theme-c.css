@@ -314,3 +314,13 @@ html[data-qf="s"] .ano,html[data-qf="a"] .ano{display:inline-grid;place-items:ce
 .tl-hist{display:grid;gap:4px;max-height:50vh;overflow:auto}
 .tl-hist div{display:flex;justify-content:space-between;background:#fffaf0;border:1px solid #efe3c3;border-radius:10px;padding:6px 10px}
 .hd-rate-row{flex-wrap:wrap;gap:6px}.hd-rate .chip{min-width:46px;padding:4px 8px}
+
+/* v2.13.0 — أذكار خاصة + تاريخ بدء الختمة */
+.dk.dk-own{border-inline-start:4px solid var(--gold)}
+.dk-tag{font-size:11px;font-weight:700;color:#8a6a1c;background:#f7ecd0;border-radius:99px;padding:3px 9px}
+.dk-edit{margin-inline-start:auto;border:1px solid var(--line);background:#fbf8f0;color:var(--em);border-radius:10px;min-width:36px;min-height:32px;font-size:15px}
+.dk-edit + .dk-undo{margin-inline-start:6px}
+.add-own{width:100%;display:block;font-weight:700;color:var(--em);font-size:14px;text-align:center;border:1.5px dashed var(--gold);background:#fffaf0}
+.own-x{min-height:110px;font-family:inherit;font-size:18px;line-height:1.9}
+#cQuick{margin:6px 0 8px;flex-wrap:wrap}
+.ks-info{font-weight:700;color:var(--em)}

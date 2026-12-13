@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.12.1 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.13.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.12.1';
+  var VERSION = '2.13.0';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -59,11 +59,22 @@
   function saveArchive() { LS.set('archived_khatmas', JSON.stringify(S.archive)); }
 
   /* ---------- calculs ---------- */
-  function currentDay() { // formule identique à la v1
-    var g = new Date(S.cycleStart);
-    if (isNaN(g)) return 1;
-    var diff = Math.floor((new Date() - g) / (1000 * 60 * 60 * 24));
-    return ((diff % DAYS) + DAYS) % DAYS + 1;
+  /* v2.13.0 : la ختمة ne boucle plus tous les 30 jours. Jour écoulé = (aujourd'hui − date de début) + 1, en dates locales.
+     Au-delà de 30, la ختمة est en dépassement : les 30 jours sont dus, et l'on se place sur le premier ورد inachevé. */
+  function isoDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function elapsedDays() {
+    var g = isoDate(S.cycleStart); if (!g) return 1;
+    var t = new Date(); t = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    return Math.round((t - g) / 864e5) + 1;
+  }
+  function overdueDays() { return Math.max(0, elapsedDays() - DAYS); }
+  function todayDay() { var e = elapsedDays(); return e >= 1 && e <= DAYS ? e : 0; }
+  function currentDay() {
+    var e = elapsedDays();
+    if (e < 1) return 1;
+    if (e <= DAYS) return e;
+    for (var i = 1; i <= DAYS; i++) if (!isDone(i)) return i;
+    return DAYS;
   }
   function dayRange(d) { return { start: (d - 1) * PAGES_PER_DAY + 1, end: d === DAYS ? TOTAL_PAGES : d * PAGES_PER_DAY }; }
   function dayPages(d) { var r = dayRange(d); return r.end - r.start + 1; }
@@ -165,8 +176,8 @@
     LS.set('mk_wseg', k);
   }
   function render() {
-    var cur = currentDay(); var d = S.sel || cur; var r = dayRange(d);
-    $('wardLabel').textContent = d === cur ? 'ورد اليوم' : 'ورد يوم مختار';
+    var cur = currentDay(); var d = S.sel || cur; var r = dayRange(d); var el = elapsedDays(), tdy = todayDay();
+    $('wardLabel').textContent = d !== cur ? 'ورد يوم مختار' : tdy ? 'ورد اليوم' : el < 1 ? 'أول ورد في الختمة' : 'الورد التالي للاستدراك';
     $('wardDay').textContent = 'اليوم ' + d + ' / ' + DAYS;
     $('wardPages').innerHTML = 'ص ' + r.start + ' ← ' + r.end + '<small>' + dayPages(d) + ' صفحة</small>';
     $('wardRange').textContent = rangeText(d);
@@ -189,13 +200,13 @@
     var missed = [];
     for (var i = 1; i <= DAYS; i++) {
       var c = 'dcell';
-      if (isDone(i)) c += ' done'; else if (isPartial(i)) c += ' part'; else if (i < cur) { c += ' missed'; }
-      if (!isDone(i) && i < cur) missed.push(i);
-      if (i === cur) c += ' today';
+      if (isDone(i)) c += ' done'; else if (isPartial(i)) c += ' part'; else if (i < el) { c += ' missed'; }
+      if (!isDone(i) && i < el) missed.push(i);
+      if (i === tdy) c += ' today';
       if (i === d) c += ' sel';
-      var dr = dayRange(i), st = isDone(i) ? '✓' : (isPartial(i) ? '\u2066' + Math.round(pagesRead(i) / dayPages(i) * 100) + '%\u2069' : (i < cur ? '!' : (i === cur ? '•' : ''))), pr = isDone(i) ? 100 : Math.round(pagesRead(i) / dayPages(i) * 100);
+      var dr = dayRange(i), st = isDone(i) ? '✓' : (isPartial(i) ? '\u2066' + Math.round(pagesRead(i) / dayPages(i) * 100) + '%\u2069' : (i < el ? '!' : (i === tdy ? '•' : ''))), pr = isDone(i) ? 100 : Math.round(pagesRead(i) / dayPages(i) * 100);
       var fs = S.meta && S.meta.days && S.meta.days[i - 1] ? S.meta.suras[S.meta.days[i - 1].from[0]] : '';
-      g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-n">' + i + '</span><span class="dc-p">ص ' + dr.start + '-' + dr.end + '</span><span class="dc-s">' + esc(fs) + '</span>' + (st ? '<span class="dc-st">' + st + '</span>' : '') + (i === cur ? '<span class="dc-today">اليوم</span>' : '') + '<span class="dc-bar"><i style="width:' + pr + '%"></i></span></button>';
+      g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-n">' + i + '</span><span class="dc-p">ص ' + dr.start + '-' + dr.end + '</span><span class="dc-s">' + esc(fs) + '</span>' + (st ? '<span class="dc-st">' + st + '</span>' : '') + (i === tdy ? '<span class="dc-today">اليوم</span>' : '') + '<span class="dc-bar"><i style="width:' + pr + '%"></i></span></button>';
     }
     $('dayGrid').innerHTML = g;
     if ($('wPie')) {
@@ -206,25 +217,26 @@
     var mb = $('missedBanner');
     if (missed.length) {
       mb.hidden = false;
-      mb.innerHTML = 'أيام فائتة في هذه الدورة (' + missed.length + '): ' + missed.map(function (x) { return '<button data-d="' + x + '">' + x + '</button>'; }).join('،');
+      mb.innerHTML = 'أيام فائتة في هذه الختمة (' + missed.length + '): ' + missed.map(function (x) { return '<button data-d="' + x + '">' + x + '</button>'; }).join('،');
     } else mb.hidden = true;
     var b = $('archBadge'); b.hidden = !S.archive.length; b.textContent = S.archive.length;
   }
 
   /* مؤشر الالتزام بالخطة : التأخر محسوب على الأيام الماضية (قبل اليوم) بالصفحات المقروءة فعلا */
+  function daysGen(n) { return n === 2 ? 'يومين' : daysAr(n); }
   function daysAr(n) { if (n === 1) return 'يوم واحد'; if (n === 2) return 'يومان'; if (n >= 3 && n <= 10) return n + ' أيام'; return n + ' يوما'; }
   function renderLag(cur) {
     if (!$('wBarBox')) return;
-    var lag = 0, lagPages = 0, due = 0, got = 0, first = 0;
-    for (var i = 1; i <= cur && i <= DAYS; i++) {
+    var lag = 0, lagPages = 0, first = 0, el = elapsedDays(), od = overdueDays();
+    for (var i = 1; i <= DAYS && i < el; i++) {
       var tp = dayPages(i), rp = isDone(i) ? tp : Math.min(tp, pagesRead(i));
-      due += tp; got += rp;
-      if (i < cur && rp < tp) { lag += 1 - rp / tp; lagPages += tp - rp; if (!first) first = i; }
+      if (rp < tp) { lag += 1 - rp / tp; lagPages += tp - rp; if (!first) first = i; }
     }
     var lv = lag < 0.05 ? 0 : lag <= 1 ? 1 : lag <= 3 ? 2 : 3;
     var dd = Math.round(lag * 10) / 10, txt;
-    if (lv === 0) txt = isDone(cur) ? '✓ في الموعد — ورد اليوم مكتمل' : '✓ في الموعد';
-    else txt = (lv === 3 ? '⚠ ' : '') + 'تأخر ' + (dd === Math.round(dd) ? daysAr(dd) : dd + ' يوم') + ' · ' + lagPages + ' صفحة';
+    if (el < 1) txt = 'تبدأ الختمة بعد ' + daysGen(1 - el);
+    else if (lv === 0) txt = od ? '✓ اكتملت الختمة' : isDone(cur) ? '✓ في الموعد — ورد اليوم مكتمل' : '✓ في الموعد';
+    else txt = (lv === 3 ? '⚠ ' : '') + 'تأخر ' + (dd === Math.round(dd) ? daysAr(dd) : dd + ' يوم') + ' · ' + lagPages + ' صفحة' + (od ? ' · انتهت مدة الختمة منذ ' + daysGen(od) : '');
     var box = $('wBarBox'); box.className = 'wbar lag' + lv;
     /* lv0 : barre pleine verte (à jour) ; sinon la longueur mesure le retard (15 jours ou plus = barre pleine) */
     $('wBar').style.width = (lv === 0 ? 100 : Math.max(8, Math.min(100, Math.round(lag / 15 * 100)))) + '%'; $('wBarT').textContent = txt;
@@ -239,7 +251,7 @@
     S.log[localISO()] = d; LS.set('mk_log', JSON.stringify(S.log));
     render();
     if (totals().days === DAYS) {
-      confirmBox('اكتملت الختمة بحمد الله. هل تريد حفظها في السجل وبدء دورة جديدة؟', archiveNow, 'حفظ الختمة');
+      confirmBox('اكتملت الختمة بحمد الله. هل تريد حفظها في السجل وبدء ختمة جديدة؟', archiveNow, 'حفظ الختمة');
     } else toast('تقبّل الله — تمّ ورد اليوم ' + d);
   }
 
@@ -434,16 +446,16 @@
   /* ---------- archive des khatmas ---------- */
   function monthLabel(m) { if (typeof m === 'number' || /^\d+$/.test(String(m))) return HMONTHS[(parseInt(m, 10) - 1 + 12) % 12]; return m || ''; }
   function archiveNow() {
-    var t = totals(); var h = hijri(new Date()) || { month: 1, year: '' };
+    var t = totals(); var h = hijri(isoDate(S.cycleStart) || new Date()) || { month: 1, year: '' };
     function doIt() {
-      S.archive = S.archive.concat([{ id: Date.now(), month: HMONTHS[h.month - 1], year: h.year, completedPages: t.pages, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: '', manuallyAdded: false }]);
+      S.archive = S.archive.concat([{ id: Date.now(), month: HMONTHS[h.month - 1], year: h.year, startDate: S.cycleStart, completedPages: t.pages, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: '', manuallyAdded: false }]);
       saveArchive();
       S.completed = {}; saveCompleted(); clearRead();
-      S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart);
+      S.cycleStart = localISO(); LS.set('cycle_start', S.cycleStart);
       S.sel = null; render();
       toast('تم حفظ ختمة ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ');
     }
-    if (t.pages < TOTAL_PAGES) confirmBox('الختمة غير مكتملة (' + t.pages + '/' + TOTAL_PAGES + '). حفظها في السجل وبدء دورة جديدة؟', doIt, 'حفظ وبدء دورة');
+    if (t.pages < TOTAL_PAGES) confirmBox('الختمة غير مكتملة (' + t.pages + '/' + TOTAL_PAGES + '). حفظها في السجل وبدء ختمة جديدة؟', doIt, 'حفظ وبدء ختمة');
     else doIt();
   }
   function showArchive() {
@@ -470,7 +482,7 @@
   }
 
   /* ---------- sauvegarde / restauration ---------- */
-  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read'];
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont'];
   function exportData() {
     var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
@@ -515,7 +527,7 @@
     var L = window.__LOCK, box = $('lkSet'); if (!L || !box) return;
     var on = !!L.get();
     var idle = on && typeof L.get().idle === 'number' ? L.get().idle : 60000;
-    box.innerHTML = '<p class="note">' + (on ? '🔒 التطبيق محمي برمز: يُطلب عند فتحه، وعند كل إجراء حساس (إلغاء ورد مكتمل، بدء دورة، حفظ الختمة، حذف علامة أو ختمة، استعادة نسخة، تغيير بداية الدورة).' : 'احمِ بياناتك من عبث الأطفال: رمز من 4 أحرف أو أرقام على الأقل يُطلب عند فتح التطبيق وعند كل إجراء حساس.') + '</p>' +
+    box.innerHTML = '<p class="note">' + (on ? '🔒 التطبيق محمي برمز: يُطلب عند فتحه، وعند كل إجراء حساس (إلغاء ورد مكتمل، بدء ختمة جديدة، حفظ الختمة، حذف علامة أو ختمة، استعادة نسخة، تغيير تاريخ بدء الختمة).' : 'احمِ بياناتك من عبث الأطفال: رمز من 4 أحرف أو أرقام على الأقل يُطلب عند فتح التطبيق وعند كل إجراء حساس.') + '</p>' +
       (on ? '<div class="row"><label>القفل بعد الخروج</label><div class="chips" id="lkIdle">' + [[0, 'فورا'], [60000, 'دقيقة'], [300000, '5 دقائق']].map(function (x) { return '<button class="chip' + (idle === x[0] ? ' on' : '') + '" data-idle="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' : '') +
       (on ? '<div class="reader-nav"><button class="btn ghost" id="lkChg">تغيير الرمز</button><button class="btn ghost" id="lkOff">إلغاء القفل</button></div><button class="btn ghost" style="width:100%" id="lkNow">قفل الآن</button>'
         : '<button class="btn primary" style="width:100%" id="lkNew">🔒 إنشاء رمز الدخول</button>');
@@ -554,11 +566,13 @@
         '<div class="row"><label>سرعة التلاوة في الحفظ</label><div class="chips" id="rtChips">' + (window.__HIFZSET ? window.__HIFZSET.rates.map(function (r) { return '<button class="chip' + (window.__HIFZSET.rate() === r ? ' on' : '') + '" data-rt="' + r + '">' + r + '×</button>'; }).join('') : '') + '</div></div>' +
         '<div class="row"><label>الوضع الليلي للقارئ</label><div class="chips" id="ngChips"><button class="chip' + (!S.night ? ' on' : '') + '" data-ng="0">نهاري</button><button class="chip' + (S.night ? ' on' : '') + '" data-ng="1">ليلي</button></div></div>') +
       sec('📿', 'المسبحة', '<div id="setTsb"></div>') +
-      sec('🌙', 'التاريخ والدورة',
+      sec('🌙', 'التاريخ والختمة',
         '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
-        '<div class="row"><label>بداية الدورة الحالية</label><input class="field" style="width:auto" type="date" id="cStart" value="' + esc(S.cycleStart) + '"></div>' +
-        '<p class="note">اليوم الحالي في الدورة يُحسب من تاريخ البداية. غيّره فقط إذا أردت مطابقة الورد مع يوم معيّن.</p>' +
-        '<button class="btn ghost" id="bReset">بدء دورة جديدة دون حفظ في السجل</button>') +
+        '<div class="row"><label>تاريخ بدء الختمة الحالية</label><input class="field" style="width:auto" type="date" id="cStart" value="' + esc(S.cycleStart) + '"></div>' +
+        '<p class="note ks-info" id="cInfo"></p>' +
+        '<div class="chips" id="cQuick"><button class="chip" data-cq="hm">أول الشهر الهجري الحالي</button><button class="chip" data-cq="hp">أول الشهر الهجري الماضي</button><button class="chip" data-cq="td">اليوم</button></div>' +
+        '<p class="note">اليوم الأول للختمة هو تاريخ البدء، والختمة 30 يوما. إن تجاوزتَ المدة لا تبدأ ختمة جديدة تلقائيا: يبقى ما فاتك دَينا تستدركه، ويُبيَّن كم مضى على انتهاء المدة. تغيير التاريخ لا يمسح شيئا من تقدّمك.</p>' +
+        '<button class="btn ghost" id="bReset">بدء ختمة جديدة دون حفظ في السجل</button>') +
       sec('🔒', 'قفل التطبيق', '<div id="lkSet"></div>') +
       sec('💾', 'النسخ الاحتياطي',
         '<p class="note">بياناتك محفوظة في هذا الجهاز فقط. احفظ نسخة احتياطية بانتظام، خاصة قبل تغيير الهاتف أو مسح بيانات المتصفح.</p>' +
@@ -572,7 +586,21 @@
     function setOff(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); $('oV').textContent = (S.offset > 0 ? '+' : '') + S.offset; renderDate(); }
     $('oM').onclick = function () { setOff(S.offset - 1); }; $('oP').onclick = function () { setOff(S.offset + 1); };
     $('fM').onclick = function () { setFont(S.font - 2); $('fV').textContent = S.font; }; $('fP').onclick = function () { setFont(S.font + 2); $('fV').textContent = S.font; };
-    $('cStart').onchange = function (e) { var v = e.target.value; if (v) guard(function () { S.cycleStart = v; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('تم تحديث بداية الدورة'); }, function () { showSettings(); }); };
+    function cInfo() {
+      var g = isoDate(S.cycleStart); if (!g || !$('cInfo')) return;
+      var h = hijri(g), e = elapsedDays(), od = overdueDays();
+      var w = WEEKDAYS[g.getDay()] + ' ' + h.day + ' ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ';
+      $('cInfo').textContent = 'البداية: ' + w + ' · ' + (e < 1 ? 'تبدأ بعد ' + daysGen(1 - e) : od ? 'مضت المدة كاملة، وانتهت منذ ' + daysGen(od) : 'اليوم هو اليوم ' + e + ' من ' + DAYS);
+    }
+    function setStart(v) { guard(function () { S.cycleStart = v; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); $('cStart').value = v; cInfo(); toast('تم تحديث تاريخ بدء الختمة'); }, function () { showSettings(); }); }
+    cInfo();
+    $('cStart').onchange = function (e) { var v = e.target.value; if (v) setStart(v); };
+    $('cQuick').onclick = function (e) {
+      var c = e.target.closest('[data-cq]'); if (!c) return; var k = c.getAttribute('data-cq');
+      var t = new Date(); t = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+      if (k !== 'td') { t.setDate(t.getDate() - (hijri(t).day - 1)); if (k === 'hp') { t.setDate(t.getDate() - 1); t.setDate(t.getDate() - (hijri(t).day - 1)); } }
+      setStart(localISO(t));
+    };
     lockSettings();
     if (window.__TSBSET) window.__TSBSET.mount($('setTsb'));
     $('hsM').onclick = function () { if (window.__HIFZSET) $('hsV').textContent = window.__HIFZSET.setFs(+$('hsV').textContent - 2); };
@@ -584,7 +612,7 @@
     $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };
     $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { var txt = r.result; guard(function () { importData(txt); }); }; r.readAsText(f); };
     $('bImport').onclick = function () { var txt = $('bText').value.trim(); guard(function () { importData(txt); }); };
-    $('bReset').onclick = function () { guard(function () { confirmBox('بدء دورة جديدة؟ سيُمسح تقدم الدورة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); clearRead(); S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('بدأت دورة جديدة'); }, 'بدء'); }); };
+    $('bReset').onclick = function () { guard(function () { confirmBox('بدء ختمة جديدة؟ سيُمسح تقدم الختمة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); clearRead(); S.cycleStart = localISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('بدأت ختمة جديدة'); }, 'بدء'); }); };
   }
 
   /* ---------- événements ---------- */

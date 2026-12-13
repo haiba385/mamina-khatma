@@ -104,13 +104,22 @@
   window.__ASR = asrTime;
   var seg = null;
   var jamiCh = null;
+  /* v2.13.0 — أذكار خاصة يضيفها المستخدم : {id, x, c, pos, seg: m | e | me | j}. يُحفظ تقدّم كل ذكر بمفتاح ثابت
+     (رقمه في حصن المسلم، أو u+id للذكر الخاص) حتى لا يختلّ العدّ إذا أُضيف ذكر أو حُذف. */
+  var own = LS.json('mk_adk_custom', []); if (!Array.isArray(own)) own = [];
+  function saveOwn() { LS.set('mk_adk_custom', JSON.stringify(own)); }
+  function ownFor(s) { return own.filter(function (o) { return o.seg === s || (o.seg === 'me' && (s === 'm' || s === 'e')); }).sort(function (a, b) { return (a.pos - b.pos) || (a.id - b.id); }); }
   function chapterOf(s) {
-    if (s === 'j') { if (!jamiCh) jamiCh = { t: 'دعاء جامع', i: data.jami.map(function (r) { var it = data.chapters[r[0]].i[r[1]]; return { x: it.x, c: 1, r: it.r, a: it.a }; }) }; return jamiCh; }
-    return data.chapters[s === 'm' ? MORNING : EVENING];
+    var base;
+    if (s === 'j') { if (!jamiCh) jamiCh = { t: 'دعاء جامع', i: data.jami.map(function (r) { var it = data.chapters[r[0]].i[r[1]]; return { x: it.x, c: 1, r: it.r, a: it.a }; }) }; base = jamiCh; }
+    else base = data.chapters[s === 'm' ? MORNING : EVENING];
+    var list = base.i.map(function (it, k) { return { x: it.x, c: it.c, r: it.r, a: it.a, key: k }; });
+    ownFor(s).forEach(function (o) { var at = Math.max(0, Math.min(list.length, (parseInt(o.pos, 10) || list.length + 1) - 1)); list.splice(at, 0, { x: o.x, c: Math.max(1, parseInt(o.c, 10) || 1), r: '', a: null, key: 'u' + o.id, own: o.id }); });
+    return { t: base.t, i: list };
   }
   function adkProgress(s) {
     var st = adkState()[s], ch = chapterOf(s), done = 0;
-    ch.i.forEach(function (it, k) { if ((st[k] || 0) >= it.c) done++; });
+    ch.i.forEach(function (it) { if ((st[it.key] || 0) >= it.c) done++; });
     return { done: done, total: ch.i.length };
   }
   function renderAdhkar() {
@@ -123,9 +132,10 @@
       var ch = chapterOf(seg), st = adkState()[seg];
       var h = '';
       ch.i.forEach(function (it, k) {
-        var n = Math.min(st[k] || 0, it.c), done = n >= it.c;
-        h += '<article class="dk' + (done ? ' done' : '') + '" data-k="' + k + '">' +
-          '<div class="dk-top"><span class="dk-no">' + (k + 1) + '</span>' + (seg === 'j' ? '' : '<span class="dk-cnt">' + plural(it.c) + '</span>') +
+        var n = Math.min(st[it.key] || 0, it.c), done = n >= it.c;
+        h += '<article class="dk' + (done ? ' done' : '') + (it.own ? ' dk-own' : '') + '" data-k="' + k + '">' +
+          '<div class="dk-top"><span class="dk-no">' + (k + 1) + '</span>' + (seg === 'j' && !it.own ? '' : '<span class="dk-cnt">' + plural(it.c) + '</span>') +
+          (it.own ? '<span class="dk-tag">ذكر خاص</span><button class="dk-edit" data-edit="' + it.own + '" aria-label="تعديل">✎</button>' : '') +
           (it.a ? '<button class="dk-play" data-play="' + k + '" aria-label="استماع"><svg class="ico"><use href="#i-play"/></svg></button>' : '') +
           (n > 0 && !done ? '<button class="dk-undo" data-undo="' + k + '" aria-label="تراجع">↶</button>' : '') + '</div>' +
           '<div class="dk-text">' + textHTML(it.x) + '</div>' +
@@ -133,6 +143,7 @@
           (it.r ? '<details class="dk-ref"><summary>المصدر</summary>' + textHTML(it.r) + '</details>' : '') + '</div>' +
           '</article>';
       });
+      h += '<button class="card add-own" id="adkAdd">＋ إضافة ذكر خاص إلى ' + (seg === 'm' ? 'أذكار الصباح' : seg === 'e' ? 'أذكار المساء' : 'الدعاء الجامع') + '</button>';
       $('adkList').innerHTML = h;
       updAdkHead();
     }).catch(function () { $('adkList').innerHTML = '<div class="loading">تعذّر تحميل الأذكار. تحقق من الاتصال؛ بعد أول تحميل تعمل دون اتصال.</div>'; });
@@ -148,9 +159,9 @@
   }
   function tapDhikr(k, delta) {
     var ch = chapterOf(seg), it = ch.i[k], st = adkState()[seg];
-    var n = Math.max(0, Math.min(it.c, (st[k] || 0) + delta));
-    if (n === (st[k] || 0)) return;
-    st[k] = n; saveAdk();
+    var n = Math.max(0, Math.min(it.c, (st[it.key] || 0) + delta));
+    if (n === (st[it.key] || 0)) return;
+    st[it.key] = n; saveAdk();
     var el = $('adkList').querySelector('.dk[data-k="' + k + '"]');
     var done = n >= it.c;
     el.classList.toggle('done', done);
@@ -171,10 +182,37 @@
   }
   $('adkList').addEventListener('click', function (e) {
     if (e.target.closest('details')) return;
+    if (e.target.closest('#adkAdd')) { ownModal(null); return; }
+    var ed = e.target.closest('[data-edit]'); if (ed) { ownModal(+ed.getAttribute('data-edit')); return; }
     var pl = e.target.closest('[data-play]'); if (pl) { playAdk(parseInt(pl.getAttribute('data-play'), 10), false); return; }
     var u = e.target.closest('[data-undo]'); if (u) { tapDhikr(parseInt(u.getAttribute('data-undo'), 10), -1); return; }
     var c = e.target.closest('.dk'); if (c && !c.classList.contains('done')) tapDhikr(parseInt(c.getAttribute('data-k'), 10), 1);
   });
+  function ownModal(id) {
+    var o = null; own.forEach(function (x) { if (x.id === id) o = x; });
+    var tg = o ? o.seg : seg, ch = chapterOf(seg), max = ch.i.length + (o ? 0 : 1);
+    var pos = 0; if (o) ch.i.forEach(function (it, k) { if (it.own === o.id) pos = k + 1; }); else pos = max;
+    var T = [['m', 'الصباح'], ['e', 'المساء'], ['me', 'الصباح والمساء'], ['j', 'الدعاء الجامع']];
+    MK.openModal(o ? 'تعديل ذكر خاص' : 'إضافة ذكر خاص',
+      '<label class="note">نص الذكر</label><textarea class="field own-x" id="owX" placeholder="اكتب الذكر كما تريد أن يظهر">' + esc(o ? o.x : '') + '</textarea>' +
+      '<div class="row"><label>عدد التكرار</label><input class="field" style="width:110px" type="number" min="1" max="100000" inputmode="numeric" id="owC" value="' + (o ? o.c : 1) + '"></div>' +
+      '<div class="row"><label>ترتيبه في القائمة</label><input class="field" style="width:110px" type="number" min="1" max="' + max + '" inputmode="numeric" id="owP" value="' + pos + '"></div>' +
+      '<p class="note">1 = أول ذكر، 2 = الثاني… والحد الأقصى ' + max + ' (آخر القائمة).</p>' +
+      '<div class="row"><label>يظهر في</label><div class="chips" id="owT">' + T.map(function (t) { return '<button class="chip' + (tg === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="reader-nav">' + (o ? '<button class="btn ghost" id="owDel">حذف</button>' : '<button class="btn ghost" id="owNo">إلغاء</button>') + '<button class="btn primary" id="owOk">حفظ</button></div>');
+    $('owT').onclick = function (e) { var c = e.target.closest('[data-t]'); if (!c) return; tg = c.getAttribute('data-t'); $('owT').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
+    if ($('owNo')) $('owNo').onclick = MK.closeModal;
+    if ($('owDel')) $('owDel').onclick = function () { MK.guard(function () { MK.confirmBox('حذف هذا الذكر الخاص؟', function () { own = own.filter(function (x) { return x.id !== o.id; }); saveOwn(); renderAdhkar(); toast('حُذف الذكر'); }, 'حذف'); }); };
+    $('owOk').onclick = function () {
+      var x = $('owX').value.trim(), c = Math.max(1, Math.min(100000, parseInt($('owC').value, 10) || 1)), p = Math.max(1, parseInt($('owP').value, 10) || max);
+      if (!x) { toast('اكتب نص الذكر', 'error'); return; }
+      /* le rang est relatif à la liste où il s'affiche : on le convertit en rang dans la liste de حصن المسلم + أذكار خاصة سابقة */
+      if (o) { o.x = x; o.c = c; o.seg = tg; o.pos = p; } else { o = { id: Date.now(), x: x, c: c, pos: p, seg: tg }; own.push(o); }
+      /* place exacte : les autres أذكار خاصة au même rang passent après celui-ci */
+      own.forEach(function (y) { if (y !== o && y.seg === o.seg && y.pos >= p) y.pos = y.pos + 1; });
+      saveOwn(); MK.closeModal(); if (tg !== seg && !(tg === 'me' && (seg === 'm' || seg === 'e'))) seg = tg === 'me' ? 'm' : tg; renderAdhkar(); toast('حُفظ الذكر');
+    };
+  }
   document.querySelectorAll('[data-adk]').forEach(function (b) { b.onclick = function () { seg = b.getAttribute('data-adk'); renderAdhkar(); }; });
   $('adkReset').onclick = function () { MK.confirmBox('إعادة ' + (seg === 'm' ? 'أذكار الصباح' : seg === 'e' ? 'أذكار المساء' : 'الدعاء الجامع') + ' من البداية؟', function () { adkState()[seg] = {}; saveAdk(); renderAdhkar(); }, 'إعادة'); };
 
@@ -426,7 +464,7 @@
     markPlaying(typeof q.el === 'function' ? q.el() : q.el);
     $('aPlayer').hidden = false; $('apTitle').textContent = q.t + (queue.length > 1 ? ' (' + (qi + 1) + '/' + queue.length + ')' : '');
     try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: q.t, artist: 'حمد الدريهم', album: 'MAMINA-Khatma — الأذكار' }); } catch (e) { }
-    au.play().then(function () { setIcon(true); }).catch(function () { toast('تعذّر تشغيل الصوت — تحقق من الاتصال بالإنترنت', 'error'); stopAudio(); });
+    au.play().then(function () { setIcon(true); }).catch(function (e) { if (e && e.name === 'AbortError') return; toast(navigator.onLine === false ? 'تعذّر تشغيل الصوت — لا يوجد اتصال بالإنترنت' : 'تعذّر تشغيل هذا التسجيل من مصدره', 'error'); stopAudio(); });
   }
   function playList(list, i) { if (!list.length) { toast('لا يوجد تسجيل صوتي لهذا الذكر', 'error'); return; } queue = list; qi = i || 0; playCur(); }
   function stopAudio() { au.pause(); queue = []; markPlaying(null); $('aPlayer').hidden = true; setIcon(false); }
@@ -448,7 +486,7 @@
     if (queue.length > 1 && !au.paused) { au.pause(); setIcon(false); return; }
     if (queue.length > 1 && au.paused && au.src) { au.play().then(function () { setIcon(true); }); return; }
     var list = adkQueue(), st = adkState()[seg], ch = chapterOf(seg), start = 0;
-    for (var j = 0; j < list.length; j++) { var k = list[j].k; if ((st[k] || 0) < ch.i[k].c) { start = j; break; } }
+    for (var j = 0; j < list.length; j++) { var k = list[j].k; if ((st[ch.i[k].key] || 0) < ch.i[k].c) { start = j; break; } }
     playList(list, start);
   };
   document.addEventListener('click', function (e) { var t = e.target.closest('[data-adk]'); if (t) stopAudio(); }, true);

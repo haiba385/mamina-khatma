@@ -84,3 +84,11 @@ Pr Ahmed El Heiba Mamina
 - v2.11.1 : الإعدادات regroupées en 5 sections (المصحف والقراءة : police, taille du mushaf et du hifz, mode nuit ; المسبحة : taille, position, alertes ; التاريخ والدورة ; القفل ; النسخ الاحتياطي) ; carte de réglages retirée de la page de la misbaha et bouton « خط » retiré du lecteur ; hifz : compteur cumulatif par segment (aujourd'hui, total, séances, écoutes complètes du récitateur, date de début, annulation), badge 🔁 dans la liste, alerte à 100 répétitions sans mémorisation.
 - v2.12.0 : hifz — chaque reprise complète du segment par le récitateur s'ajoute automatiquement au total cumulé (progression « اكتملت k من n » pendant l'écoute ; saisie manuelle « قرأته بنفسي » secondaire) ; misbaha — « المجموع التراكمي » par dhikr : objectif lointain (1 000 à 1 000 000 ou libre), barre de progression, reste, moyenne quotidienne, durée estimée, ajout manuel daté (et retrait protégé par le code), journal quotidien.
 - v2.12.1 : le compteur cumulatif du hifz compte aussi chaque écoute complète d'un enregistrement (tilawa sauvegardée ou voix de l'utilisateur) — cause du défaut signalé (17:47) : seules les reprises du récitateur en ligne étaient comptées ; progression « اكتملت k من n » pour les enregistrements ; vitesse de lecture 0,5× à 2× (récitateur et enregistrements, hauteur de voix conservée), dans le dock et dans الإعدادات ; correction d'une variable masquée dans renderCnt.
+
+## v2.13.0 — 13/12/2026
+- الختمة لا تعود إلى اليوم 1 تلقائيا كل 30 يوما. اليوم الأول هو تاريخ البدء. بعد 30 يوما تبقى الأيام غير المقروءة تأخرا، ويُعرض «انتهت مدة الختمة منذ N يوما».
+- «الدورة» صارت «الختمة» في الواجهة.
+- في الإعدادات: يظهر التاريخ الهجري لبداية الختمة، ومعه أزرار «أول الشهر الهجري الحالي/الماضي».
+- الختمة المحفوظة في السجل تُسمّى بشهر بدايتها.
+- الأذكار الصوتية: كانت الرموز تحمل «3» زائدة (من «.mp3»)، مثلا 753 بدل 75، فأُصلحت 280 رمزا. وأُزيل رمز لم يُتحقق منه (تلقين المحتضر).
+- أذكار خاصة يضيفها المستخدم إلى الصباح أو المساء أو كليهما أو الدعاء الجامع: النص، وعدد التكرار، والترتيب. تُحفظ في mk_adk_custom وتُضمّ إلى النسخة الاحتياطية.
