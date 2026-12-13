@@ -161,7 +161,7 @@
     var body = $('hrBody');
     A.res.forEach(function (r, x) {
       if (r.t === 'ok') return;
-      var ref = refList[x], el = body && body.querySelector('.hz-aya[data-k="' + ref.k + '"] .w[data-i="' + ref.i + '"]');
+      var ref = refList[x], el = body && body.querySelector('[data-k="' + ref.k + '"] .w[data-i="' + ref.i + '"]');
       if (el) el.classList.add(r.t === 'miss' ? 't-miss' : 't-sub');
       (r.t === 'miss' ? miss : sub).push(ref.w);
     });

@@ -4,6 +4,15 @@ Application web de khatma du Coran en 30 jours (rawaya Warsh 'an Nafi', mushaf K
 
 Production : https://mamina-khatma.vercel.app
 
+## v2.18.0 — 13/12/2026
+- En-tête : l'image (minaret, palmier) descend avec la barre d'état (application installée sur iPhone) ; sur écran étroit, les icônes restent dans l'espace entre le palmier et le minaret.
+- Carte de la date : plus d'action au toucher. Carte « التقويم الهجري » : prochaine occasion seule, complète, sans troncature. Réglage de la date conservé dans les paramètres.
+- Carte des horaires de prière : en-tête sur deux lignes (« … بعد » et réveil du Fajr entiers).
+- Contrôle automatique : aucun texte tronqué ni débordement sur la page d'accueil de 320 à 1280 px, avec et sans barre d'état simulée.
+- Mushaf : lecture continue (📜 متصلة) en plein écran, bouton de bord pour les réglages.
+- Adhkar et doua : lecture continue sans source ni séparateurs ; le nombre de répétitions reste en petit.
+- Hifz : segment affiché dans sa page de 15 lignes (début et fin de chaque âya sur leurs lignes KFGQPC ; coupures internes estimées par programmation dynamique sur la largeur des mots). Âya récitée surlignée, plein écran, bouton de bord. Mode test : âyas voilées, révélées au passage du doigt. Contrôle : 604 pages composées, 114 titres, 113 basmalas.
+
 ## v2.17.0 — 13/12/2026
 - Nouvelle icône (emblème hexagonal vert et or, livre ouvert, croissant) ; nom sur l'écran d'accueil : « ختمة مامين ». Anciennes icônes archivées hors dépôt.
 - Mushaf : en-tête de chaque page (sourate, juz, hizb avec quart) — table `data/pagemeta.json` générée depuis quran-meta 7.1.0 (MIT, Warsh), contrôlée contre KFGQPC warshData_v10 : 0 écart de page, 0 écart de juz.

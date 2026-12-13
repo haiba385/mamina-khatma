@@ -122,6 +122,32 @@
     ch.i.forEach(function (it) { if ((st[it.key] || 0) >= it.c) done++; });
     return { done: done, total: ch.i.length };
   }
+  /* v2.18.0 — قراءة متتالية : الأذكار أو أدعية الباب نصا متصلا بملء الشاشة، بلا مصدر ولا عدّاد ولا أزرار ؛
+     يبقى عدد التكرار صغيرا بعد الذكر، وبين الذكرين زخرفة خفيفة ؛ زر الحافة يُظهر الشريط (العنوان، حجم الخط، الإغلاق) */
+  var CNT = { 2: 'مرتين', 3: 'ثلاثا', 4: 'أربعا', 5: 'خمسا', 6: 'ستا', 7: 'سبعا', 8: 'ثماني مرات', 9: 'تسعا', 10: 'عشرا', 100: 'مائة مرة' };
+  function cntWord(c) { return c > 1 ? (CNT[c] || c + ' مرة') : ''; }
+  var crFs = parseInt(LS.get('mk_crfs'), 10) || 22;
+  function contOpen(title, items) {
+    var el = $('cRead');
+    if (!el) {
+      el = document.createElement('div'); el.className = 'creader'; el.id = 'cRead'; el.hidden = true;
+      el.innerHTML = '<div class="cr-bar" id="crBar"><button class="icon-btn dark" id="crX" aria-label="إغلاق">✕</button><b id="crT"></b><button class="icon-btn dark" id="crS" aria-label="تصغير الخط">ا-</button><button class="icon-btn dark" id="crB" aria-label="تكبير الخط">ا+</button></div>' +
+        '<div class="cr-body" id="crBody"></div><button class="fs-edge" id="crEdge" aria-label="إظهار الشريط"><span>⚙</span></button>';
+      document.body.appendChild(el);
+      var size = function (d) { crFs = Math.max(16, Math.min(40, crFs + d)); LS.set('mk_crfs', String(crFs)); $('crBody').style.fontSize = crFs + 'px'; };
+      $('crX').onclick = function () { el.hidden = true; document.body.style.overflow = ''; if (crWake) { try { crWake.release(); } catch (e) { } crWake = null; } };
+      $('crS').onclick = function () { size(-2); }; $('crB').onclick = function () { size(2); };
+      $('crEdge').onclick = function () { var o = el.classList.toggle('crb'); $('crEdge').classList.toggle('open', o); };
+    }
+    $('crT').textContent = title;
+    $('crBody').style.fontSize = crFs + 'px';
+    $('crBody').innerHTML = items.map(function (it) { var w = cntWord(it.c); return '<p class="cr-p">' + textHTML(it.x) + (w ? ' <span class="cr-n">(' + w + ')</span>' : '') + '</p>'; }).join('<div class="cr-orn" aria-hidden="true">۞</div>');
+    el.classList.remove('crb'); $('crEdge').classList.remove('open');
+    el.hidden = false; el.scrollTop = 0; $('crBody').scrollTop = 0; document.body.style.overflow = 'hidden';
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { crWake = w; }, function () { }); } catch (e) { }
+  }
+  var crWake = null;
+  window.__CONT = { open: contOpen, word: cntWord };
   function renderAdhkar() {
     if (!seg) seg = autoSeg();
     document.querySelectorAll('[data-adk]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-adk') === seg); });
@@ -213,6 +239,7 @@
       saveOwn(); MK.closeModal(); if (tg !== seg && !(tg === 'me' && (seg === 'm' || seg === 'e'))) seg = tg === 'me' ? 'm' : tg; renderAdhkar(); toast('حُفظ الذكر');
     };
   }
+  $('adkCont').onclick = function () { loadData().then(function () { var ch = chapterOf(seg); contOpen(seg === 'm' ? 'أذكار الصباح' : seg === 'e' ? 'أذكار المساء' : (ch.t || 'الدعاء الجامع'), ch.i); }); };
   document.querySelectorAll('[data-adk]').forEach(function (b) { b.onclick = function () { seg = b.getAttribute('data-adk'); renderAdhkar(); }; });
   $('adkReset').onclick = function () { MK.confirmBox('إعادة ' + (seg === 'm' ? 'أذكار الصباح' : seg === 'e' ? 'أذكار المساء' : 'الدعاء الجامع') + ' من البداية؟', function () { adkState()[seg] = {}; saveAdk(); renderAdhkar(); }, 'إعادة'); };
 
@@ -244,6 +271,7 @@
         shown++;
         var open = !!q || duaChip === '*fav';
         h += '<details class="card dua-ch" data-ci="' + ci + '"' + (open ? ' open' : '') + '><summary><span>' + esc(ch.t) + '</span><small>' + items.length + '</small></summary>' +
+          (items.length > 1 ? '<button class="pill-btn cr-open" data-cont="' + ci + '" data-items="' + items.join(',') + '">📜 قراءة متتالية</button>' : '') +
           items.map(function (ii) { return duaItem(ci, ii); }).join('') + '</details>';
       });
       if (!shown) h += '<p class="note center">' + (duaChip === '*fav' ? 'لا توجد أدعية في المفضلة بعد. اضغط ☆ بجانب أي دعاء لإضافته.' : 'لا نتائج.') + '</p>';
@@ -262,6 +290,7 @@
   $('duaSearch').addEventListener('input', function (e) { duaFilter = e.target.value; clearTimeout(this._t); this._t = setTimeout(renderDuas, 180); });
   $('duaChips').addEventListener('click', function (e) { var c = e.target.closest('[data-chip]'); if (!c) return; var v = c.getAttribute('data-chip'); duaChip = duaChip === v ? '' : v; renderDuas(); });
   $('duaList').addEventListener('click', function (e) {
+    var cr = e.target.closest('[data-cont]'); if (cr) { var c = data.chapters[+cr.getAttribute('data-cont')]; contOpen(c.t, cr.getAttribute('data-items').split(',').map(function (ii) { return c.i[+ii]; })); return; }
     var dp = e.target.closest('[data-dplay]'); if (dp) { var pp = dp.getAttribute('data-dplay').split(':'), di = data.chapters[+pp[0]].i[+pp[1]]; playList([{ a: di.a, t: data.chapters[+pp[0]].t, el: dp.closest('.dua') }], 0); return; }
     var g = e.target.closest('[data-go2]'); if (g) { seg = g.getAttribute('data-go2') === 'j' ? 'j' : autoSeg(); show('adhkar'); return; }
     var o = e.target.closest('[data-open]'); if (o) { var d = $('duaList').querySelector('.dua-ch[data-ci="' + o.getAttribute('data-open') + '"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }

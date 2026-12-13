@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.17.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.18.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.17.0';
+  var VERSION = '2.18.0';
   var VERSION_DATE = '13/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -361,7 +361,8 @@
     if (!allPromise) {
       allPromise = fetch(CDN + 'data/warshData_v10.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (j) {
-          allRows = j.map(function (x) { return [parseInt(String(x.page).split('-')[0], 10), x.sura_no, x.aya_no, String(x.aya_text).trim()]; });
+          /* [صفحة، سورة، آية، نص، سطر البداية، سطر النهاية، الصفحة كما في المصدر (مثل 85-86 للآية الممتدة على صفحتين)] */
+          allRows = j.map(function (x) { return [parseInt(String(x.page).split('-')[0], 10), x.sura_no, x.aya_no, String(x.aya_text).trim(), x.line_start, x.line_end, String(x.page)]; });
           return allRows;
         })
         .catch(function (e) { allPromise = null; throw e; });
@@ -382,7 +383,7 @@
     $('rTitle').textContent = 'اليوم ' + d + ' · ص ' + r.start + '–' + r.end;
     $('rBody').innerHTML = '<div class="loading">جارٍ تحميل الورد…</div>';
     $('reader').hidden = false; document.body.style.overflow = 'hidden';
-    applyFont(); askWake(); $('rSpeed').textContent = S.speed; $('rPage').textContent = '';
+    applyFont(); askWake(); $('rSpeed').textContent = S.speed; $('rPage').textContent = ''; $('rEdgeP').textContent = ''; applyCont();
     loadDay(d).then(function (rows) {
       var html = '', page = null, buf = '', psura = null;
       /* v2.17.0 — رأس كل صفحة : السورة والجزء والحزب (جدول quran-meta لورش، مطابق لترقيم مجمع الملك فهد صفحةً صفحة) */
@@ -437,7 +438,21 @@
     if (curDay == null || $('reader').hidden) return;
     var p = pageInView(); if (!p) return;
     S.last = { day: curDay, page: p, t: Date.now() }; LS.set('mk_last', JSON.stringify(S.last));
-    $('rPage').textContent = 'ص ' + p;
+    $('rPage').textContent = 'ص ' + p; $('rEdgeP').textContent = arNum(p);
+  }
+  /* v2.18.0 — قراءة متصلة : الصفحات تتوالى نصا واحدا بلا إطار ولا رقم ولا رأس، بملء الشاشة ؛
+     زر صغير على الحافة اليسرى يُظهر الإعدادات ويخفيها */
+  S.cont = LS.get('mk_cont') === '1';
+  function applyCont() {
+    $('rBody').classList.toggle('cont', S.cont);
+    $('reader').classList.toggle('fs', S.cont);
+    $('rEdge').hidden = !S.cont; $('rEdge').classList.remove('open');
+    $('rCont').classList.toggle('on', S.cont);
+  }
+  function setCont(on) {
+    var p = pageInView(); S.cont = on; LS.set('mk_cont', on ? '1' : '0'); applyCont();
+    if (p) setTimeout(function () { scrollToPage(p); }, 30);
+    toast(on ? 'قراءة متصلة — المس الزر على الحافة اليسرى لإظهار الإعدادات' : 'عرض الصفحات');
   }
   function scrollToPage(p) {
     var el = $('rBody').querySelector('.qpage[data-p="' + p + '"]');
@@ -615,8 +630,9 @@
   function renderNextOcc() {
     if (!$('qCal')) return;
     var o = upcoming()[0]; if (!o) return;
-    $('qCalS').textContent = o.n + ' · ' + o.h.day + ' ' + HMONTHS[o.h.month - 1];
+    $('qCalN').textContent = o.n;
     $('qCalIn').textContent = inDays(o.in);
+    $('qCalD').textContent = o.h.day + ' ' + HMONTHS[o.h.month - 1] + ' ' + o.h.year + ' هـ · ' + o.d.getDate() + ' ' + GMONTHS[o.d.getMonth()];
   }
   function upcomingCalc() {
     var t0 = new Date(); t0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()); var out = [], seen = {};
@@ -681,7 +697,7 @@
   }
 
   /* ---------- sauvegarde / restauration ---------- */
-  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin', 'mk_fajr'];
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin', 'mk_fajr', 'mk_cont', 'mk_crfs'];
   function exportData() {
     var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
@@ -848,6 +864,8 @@
   $('mClose').onclick = closeModal;
   $('modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
   $('rClose').onclick = closeReader;
+  $('rCont').onclick = function () { setCont(!S.cont); };
+  $('rEdge').onclick = function () { var open = $('reader').classList.toggle('fs'); $('rEdge').classList.toggle('open', !open); };
   $('rSmaller').onclick = function () { setFont(S.font - 2); };
   $('rBigger').onclick = function () { setFont(S.font + 2); };
   $('rPlay').onclick = function () { if (scrollTimer) stopScroll(); else startScroll(); };
@@ -915,7 +933,7 @@
   setInterval(trackRead, 1000);
   $('rBody').addEventListener('touchstart', function () { if (scrollTimer) stopScroll(); }, { passive: true });
   $('btnMushaf').onclick = showMushaf;
-  $('hijriBox').onclick = showHijriAdjust;
+  /* v2.18.0 — بطاقة التاريخ لا تفتح شيئا ؛ مدخل التقويم والمواعيد هو بطاقة «التقويم الهجري» وزر الإعدادات */
   if ($('qCal')) $('qCal').onclick = showHijriAdjust;
   try { renderNextOcc(); } catch (e) { }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!$('modal').hidden) closeModal(); else if (!$('reader').hidden) closeReader(); } });
@@ -937,5 +955,5 @@
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
   if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
-  window.__MK = { addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate };
+  window.__MK = { basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate };
 })();

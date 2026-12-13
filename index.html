@@ -10,14 +10,14 @@
 <meta name="apple-mobile-web-app-title" content="ختمة مامين">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
 <title>ختمة مامين</title>
-<link rel="manifest" href="/manifest.json?v=2.17.0">
-<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.17.0">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.17.0">
+<link rel="manifest" href="/manifest.json?v=2.18.0">
+<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.18.0">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.18.0">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="/style.css?v=2.0.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.17.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.17.0">
+<link rel="stylesheet" href="/theme.css?v=2.18.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.18.0">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -77,7 +77,7 @@
       </div>
     </div>
 
-    <section class="hijri" id="hijriBox" role="button" tabindex="0" aria-label="التاريخ الهجري — اضغط للضبط">
+    <section class="hijri" id="hijriBox">
       <div class="hijri-weekday" id="hWeekday"></div>
       <div class="hijri-main"><span id="hDay" class="hijri-day"></span> <span id="hMonth" class="hijri-month"></span></div>
       <div class="hijri-year" id="hYear"></div>
@@ -116,7 +116,7 @@
       <section class="quick" id="quickCards">
         <button class="qcard" data-go="adhkar" id="qAdhkar"><svg class="ico"><use href="#i-sun"/></svg><b id="qAdhkarT">أذكار الصباح</b><small id="qAdhkarS"></small></button>
         <button class="qcard" data-go="tasbih"><svg class="ico"><use href="#i-beads"/></svg><b>المسبحة</b><small id="qTasbihS"></small></button>
-        <button class="qcard qcal" id="qCal"><svg class="ico"><use href="#i-cal"/></svg><span class="qcal-t"><b>التقويم الهجري</b><small id="qCalS">المواعيد القادمة</small></span><span class="qcal-in" id="qCalIn"></span></button>
+        <button class="qcard qcal" id="qCal" aria-label="التقويم الهجري والمواعيد القادمة"><svg class="ico"><use href="#i-cal"/></svg><span class="qcal-t"><small class="qcal-lbl">التقويم الهجري · الموعد القادم</small><b id="qCalN">—</b><span class="qcal-when"><span class="qcal-in" id="qCalIn"></span><small id="qCalD"></small></span></span><span class="qcal-chev" aria-hidden="true">‹</span></button>
       </section>
 
       <div class="seg3" id="wSeg" role="tablist"><button data-wseg="days" class="on">الأيام</button><button data-wseg="juz">الأجزاء</button><button data-wseg="stats">الإحصاء</button></div>
@@ -158,7 +158,7 @@
       <div id="adkPane">
       <div class="adk-head card">
         <div class="adk-prog"><div class="adk-bar" id="adkBar"></div></div>
-        <div class="adk-meta"><span id="adkCount"></span><span class="adk-btns"><button class="pill-btn" id="adkPlayAll"><svg class="ico"><use href="#i-play"/></svg> استماع للكل</button><button class="link sm" id="adkReset">إعادة البدء</button></span></div>
+        <div class="adk-meta"><span id="adkCount"></span><span class="adk-btns"><button class="pill-btn" id="adkCont">📜 قراءة متتالية</button><button class="pill-btn" id="adkPlayAll"><svg class="ico"><use href="#i-play"/></svg> استماع للكل</button><button class="link sm" id="adkReset">إعادة البدء</button></span></div>
         <p class="note" id="adkNote"></p>
       </div>
       <div id="adkList"></div>
@@ -230,9 +230,13 @@
   <div class="reader-bar">
     <button class="icon-btn dark" id="hrClose" aria-label="إغلاق">✕</button>
     <div class="reader-title"><span id="hrTitle"></span><small id="hrSub"></small></div>
-    <button class="icon-btn dark" id="hrHide" aria-label="إخفاء النص للاختبار"><svg class="ico"><use href="#i-eye"/></svg></button>
+    <button class="icon-btn dark" id="hrView" aria-label="عرض الآيات متفرقة">☰</button>
+    <button class="icon-btn dark" id="hrFs" aria-label="ملء الشاشة">⛶</button>
+    <button class="icon-btn dark" id="hrHide" aria-label="اختبار الحفظ: إخفاء الآيات"><svg class="ico"><use href="#i-eye"/></svg></button>
   </div>
   <div class="hr-body" id="hrBody"></div>
+  <button class="fs-edge" id="hrEdge" aria-label="إظهار الإعدادات" hidden><span>⚙</span></button>
+  <button class="rehide" id="hrReHide" hidden>↺ إخفاء من جديد</button>
   <div class="hr-dock" id="hrDock"></div>
 </div>
 
@@ -249,8 +253,10 @@
   <div class="reader-tools2">
     <div class="grp"><button class="icon-btn dark" id="rSmaller" aria-label="تصغير الخط">ا-</button><button class="icon-btn dark" id="rBigger" aria-label="تكبير الخط">ا+</button></div>
     <div class="grp"><button class="icon-btn dark" id="rSlower" aria-label="إبطاء التمرير">−</button><button class="icon-btn dark play" id="rPlay" aria-label="التمرير التلقائي">▶</button><span class="spd">السرعة <b id="rSpeed">3</b></span><button class="icon-btn dark" id="rFaster" aria-label="تسريع التمرير">+</button></div>
+    <div class="grp"><button class="icon-btn dark cont-btn" id="rCont" aria-label="قراءة متصلة بملء الشاشة">📜<span>متصلة</span></button></div>
   </div>
   <div class="reader-body" id="rBody"></div>
+  <button class="fs-edge" id="rEdge" aria-label="إظهار الإعدادات" hidden><span>⚙</span><small id="rEdgeP"></small></button>
   <div class="pin-go" id="rPinBox" hidden><button id="rPinGo"></button><button id="rPinX" aria-label="إزالة العلامة السريعة">✕</button></div>
 </div>
 
@@ -264,16 +270,16 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.17.0"></script>
-<script src="/app.js?v=2.17.0"></script>
-<script src="/adhkar.js?v=2.17.0"></script>
-<script src="/hifz.js?v=2.17.0"></script>
-<script src="/tajweed.js?v=2.17.0"></script>
-<script src="/ayah.js?v=2.17.0"></script>
-<script src="/tasmee.js?v=2.17.0"></script>
+<script src="/lock.js?v=2.18.0"></script>
+<script src="/app.js?v=2.18.0"></script>
+<script src="/adhkar.js?v=2.18.0"></script>
+<script src="/hifz.js?v=2.18.0"></script>
+<script src="/tajweed.js?v=2.18.0"></script>
+<script src="/ayah.js?v=2.18.0"></script>
+<script src="/tasmee.js?v=2.18.0"></script>
 <script src="/vendor/adhan-4.4.6.min.js"></script>
-<script src="/prayer.js?v=2.17.0"></script>
-<script src="/fajr.js?v=2.17.0"></script>
-<script src="/about.js?v=2.17.0"></script>
+<script src="/prayer.js?v=2.18.0"></script>
+<script src="/fajr.js?v=2.18.0"></script>
+<script src="/about.js?v=2.18.0"></script>
 </body>
 </html>

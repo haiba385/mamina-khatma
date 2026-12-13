@@ -81,7 +81,9 @@
   function renderCard() {
     var box = $('ptCard'); if (!box) return;
     var n = next(), t = n.t;
-    box.innerHTML = '<div class="pt-h"><b>🕌 أوقات الصلاة</b><small>' + esc(C.place || '') + '</small>' + (function () { var F = window.__FAJR, na = F && F.cfg().on ? F.next() : null; return na ? '<span class="pt-alarm">⏰ ' + hm(na.at) + '</span>' : ''; })() + '<span class="pt-next">' + NAMES[n.k] + ' بعد ' + left(n.at - new Date()) + '</span></div>' +
+    /* v2.18.0 — الرأس على سطرين : العنوان والمكان، ثم «… بعد» وشارة المنبه، فلا يُقطع شيء */
+    box.innerHTML = '<div class="pt-h"><b>🕌 أوقات الصلاة</b><small>' + esc(C.place || '') + '</small></div>' +
+      '<div class="pt-sub"><span class="pt-next">' + NAMES[n.k] + ' بعد ' + left(n.at - new Date()) + '</span>' + (function () { var F = window.__FAJR, na = F && F.cfg().on ? F.next() : null; return na ? '<span class="pt-alarm">⏰ منبه الفجر ' + hm(na.at) + '</span>' : ''; })() + '</div>' +
       '<div class="pt-row">' + ORDER.map(function (k) { return '<div class="pt-c' + (k === n.k && !n.tomorrow ? ' on' : '') + (k === 'sunrise' ? ' sr' : '') + '"><small>' + NAMES[k] + '</small><b>' + hm(t[k]) + '</b></div>'; }).join('') + '</div>';
   }
   /* ---- détail ---- */
