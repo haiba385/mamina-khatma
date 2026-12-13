@@ -19,7 +19,29 @@
   function idb(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('f', mode), o = fn(t.objectStore('f')); t.oncomplete = function () { res(o && o.result); }; t.onerror = function () { rej(t.error); }; }); }); }
   var AU = new Audio(); AU.preload = 'auto'; var auUrl = null, auName = LS.get('mk_adhan_name') || '';
   function loadFile() { return idb('readonly', function (st) { return st.get('adhan'); }).then(function (b) { if (b) { if (auUrl) URL.revokeObjectURL(auUrl); auUrl = URL.createObjectURL(b); AU.src = auUrl; } return !!b; }).catch(function () { return false; }); }
-  loadFile();
+  /* أذان مدمج : المسجد النبوي — enregistrement ejaz215 (Freesound) publié sur Wikimedia Commons sous CC BY 3.0 ; copie MP3 de Commons
+     (lisible sur iPhone). Téléchargé une seule fois puis gardé dans IndexedDB : fonctionne ensuite sans connexion. */
+  var NB = { url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7c/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg.mp3', name: 'أذان المسجد النبوي' };
+  window.__NB_CREDIT = 'أذان المسجد النبوي: تسجيل ejaz215 على Freesound، منشور في Wikimedia Commons برخصة المشاع الإبداعي CC BY 3.0';
+  if (!C.al.src) C.al.src = auName ? 'file' : 'nb';
+  var nbBusy = false;
+  function fetchNB() {
+    if (nbBusy) return Promise.resolve(false); nbBusy = true;
+    return fetch(NB.url, { mode: 'cors' }).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+      .then(function (b) { if (b.size < 1e5) throw 0; return idb('readwrite', function (st) { return st.put(b, 'nb'); }).then(function () { nbBusy = false; if (C.al.src === 'nb') setSrc(); return true; }); })
+      .catch(function () { nbBusy = false; return false; });
+  }
+  function setSrc() {
+    unlocked = false;
+    if (C.al.src === 'file') return loadFile();
+    if (C.al.src === 'tone') { AU.removeAttribute('src'); return Promise.resolve(false); }
+    return idb('readonly', function (st) { return st.get('nb'); }).then(function (b) {
+      if (b) { if (auUrl) URL.revokeObjectURL(auUrl); auUrl = URL.createObjectURL(b); AU.src = auUrl; return true; }
+      AU.src = NB.url; if (navigator.onLine !== false) setTimeout(fetchNB, 6000); return false;
+    }).catch(function () { AU.src = NB.url; return false; });
+  }
+  function srcName() { return C.al.src === 'file' ? (auName || 'ملفي') : C.al.src === 'tone' ? 'نغمة قصيرة' : NB.name; }
+  setTimeout(setSrc, 0);
   /* iPhone : un élément audio « déverrouillé » par un premier toucher peut ensuite jouer seul tant que l'application est ouverte */
   var unlocked = false;
   function unlock() { if (unlocked || !AU.src) return; var v = AU.volume; AU.muted = true; AU.play().then(function () { AU.pause(); AU.currentTime = 0; AU.muted = false; AU.volume = v; unlocked = true; }, function () { AU.muted = false; }); }
@@ -72,21 +94,23 @@
       '<div class="chips"><button class="chip" id="ptGeo">📍 استعمال موقعي الحالي</button><button class="chip" id="ptNkc">نواكشوط</button></div>' +
       '<h4>الأذان عند دخول الوقت</h4>' + chips('ptAlOn', [[1, 'مفعّل'], [0, 'متوقف']], C.al.on) +
       '<div class="chips" id="ptAlP">' + ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(function (k) { return '<button class="chip' + (C.al.p[k] ? ' on' : '') + '" data-k="' + k + '">' + NAMES[k] + '</button>'; }).join('') + '</div>' +
-      '<div class="row"><label>الأذان الحالي</label><span class="note" id="ptAuN">' + (auName ? esc(auName) : 'لم يُختر ملف بعد — نغمة قصيرة') + '</span></div>' +
+      '<div class="row"><label>صوت الأذان</label><span class="note" id="ptAuN">' + esc(srcName()) + '</span></div>' +
+      chips('ptSrc', [['nb', '🕌 أذان المسجد النبوي'], ['file', '📂 ملف من هاتفي'], ['tone', 'نغمة قصيرة']], C.al.src) +
       '<div class="chips"><label class="chip">📂 اختر أذانا من ملفاتك<input type="file" accept="audio/*" id="ptAuF" hidden></label><button class="chip" id="ptAuT">▶ تجربة</button>' + (auName ? '<button class="chip" id="ptAuD">حذف الملف</button>' : '') + '</div>' +
-      '<p class="note">اختر تسجيل الأذان الموريتاني من ملفات هاتفك؛ يُحفظ في هاتفك فقط. يُرفع الأذان عند دخول الوقت <b>ما دام التطبيق مفتوحا على الشاشة</b>؛ تطبيقات الويب لا تستطيع الرنين وهي مغلقة أو والهاتف مقفل.</p>';
+      '<p class="note">أذان المسجد النبوي مدمج في التطبيق (يُنزَّل مرة واحدة ثم يعمل دون اتصال). ويمكنك اختيار تسجيل آخر من ملفات هاتفك، كالأذان الموريتاني؛ يُحفظ في هاتفك فقط. يُرفع الأذان عند دخول الوقت <b>ما دام التطبيق مفتوحا على الشاشة</b>؛ تطبيقات الويب لا تستطيع الرنين وهي مغلقة أو والهاتف مقفل.</p>';
   }
   function bindSettings(after) {
-    function pick(id, fn) { $(id).onclick = function (e) { var c = e.target.closest('[data-v]'); if (!c) return; fn(c.getAttribute('data-v')); $(id).querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); save(); renderCard(); if (after) after(); }; }
+    function pick(id, fn) { $(id).onclick = function (e) { var c = e.target.closest('[data-v]'); if (!c) return; if (fn(c.getAttribute('data-v')) === false) return; $(id).querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); save(); renderCard(); if (after) after(); }; }
+    pick('ptSrc', function (v) { if (v === 'file' && !auName) { toast('اختر الملف أولا من زر «اختر أذانا من ملفاتك»', 'error'); return false; } C.al.src = v; setSrc(); $('ptAuN').textContent = srcName(); });
     pick('ptM', function (v) { C.m = v; }); pick('ptH', function (v) { C.h = +v; }); pick('ptAlOn', function (v) { C.al.on = +v; });
     $('ptAlP').onclick = function (e) { var c = e.target.closest('[data-k]'); if (!c) return; var k = c.getAttribute('data-k'); C.al.p[k] = C.al.p[k] ? 0 : 1; c.classList.toggle('on', !!C.al.p[k]); save(); };
     $('ptAuT').onclick = function () { if (AU.src) { AU.currentTime = 0; AU.play().then(function () { setTimeout(function () { AU.pause(); }, 15000); }, chime); } else chime(); };
     $('ptAuF').onchange = function (e) {
       var f = e.target.files[0]; if (!f) return;
       if (f.size > 15e6) { toast('الملف كبير جدا (أكثر من 15 ميغابايت)', 'error'); return; }
-      idb('readwrite', function (st) { return st.put(f, 'adhan'); }).then(function () { auName = f.name; LS.set('mk_adhan_name', auName); unlocked = false; return loadFile(); }).then(function () { $('ptAuN').textContent = auName; toast('حُفظ الأذان في هاتفك'); }, function () { toast('تعذّر حفظ الملف', 'error'); });
+      idb('readwrite', function (st) { return st.put(f, 'adhan'); }).then(function () { auName = f.name; LS.set('mk_adhan_name', auName); C.al.src = 'file'; save(); return setSrc(); }).then(function () { $('ptAuN').textContent = srcName(); $('ptSrc').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === 'file'); }); toast('حُفظ الأذان في هاتفك'); }, function () { toast('تعذّر حفظ الملف', 'error'); });
     };
-    if ($('ptAuD')) $('ptAuD').onclick = function () { idb('readwrite', function (st) { return st.delete('adhan'); }).then(function () { auName = ''; LS.set('mk_adhan_name', ''); AU.removeAttribute('src'); if (auUrl) URL.revokeObjectURL(auUrl); auUrl = null; $('ptAuN').textContent = 'لم يُختر ملف بعد — نغمة قصيرة'; toast('حُذف الملف'); }); };
+    if ($('ptAuD')) $('ptAuD').onclick = function () { idb('readwrite', function (st) { return st.delete('adhan'); }).then(function () { auName = ''; LS.set('mk_adhan_name', ''); if (C.al.src === 'file') { C.al.src = 'nb'; save(); setSrc(); } $('ptAuN').textContent = srcName(); toast('حُذف الملف'); }); };
     $('ptNkc').onclick = function () { C.lat = 18.0880; C.lng = -15.9861; C.place = 'نواكشوط'; save(); renderCard(); if (after) after(); else MK.showSettings && MK.showSettings(); };
     $('ptGeo').onclick = function () {
       if (!navigator.geolocation) { toast('الموقع غير متاح في هذا المتصفح', 'error'); return; }

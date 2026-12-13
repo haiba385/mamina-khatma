@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.15.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.16.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.15.0';
+  var VERSION = '2.16.0';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -467,6 +467,31 @@
     });
   }
   function addMark() { var p = pageInView(); if (p) addMarkAt(p, null); }
+  /* v2.16.0 — علامة الصلاة السريعة : لمسة واحدة تحفظ الآية التي عند سطر القراءة، ولمسة واحدة تعيدك إليها (في الركعة التالية) */
+  var PIN = LS.json('mk_pin', null);
+  function pinLabel() { return PIN ? (PIN.k ? 'آية ' + PIN.k.split(':')[1] + ' · ' : '') + 'ص ' + PIN.p : ''; }
+  function renderPin() {
+    var on = !!PIN;
+    if ($('rPinBox')) { $('rPinBox').hidden = !on; if (on) $('rPinGo').textContent = '↩ الموضع المحفوظ · ' + pinLabel(); }
+    if ($('btnPin')) { $('btnPin').hidden = !on; if (on) $('btnPin').textContent = '📍 العودة إلى موضع الصلاة · ' + pinLabel(); }
+  }
+  function pinSave() {
+    var body = $('rBody'), line = body.getBoundingClientRect().top + 90, el = null, ay = body.querySelectorAll('.aya');
+    for (var i = 0; i < ay.length; i++) { var r = ay[i].getBoundingClientRect(); if (r.top <= line) el = ay[i]; else break; }
+    if (!el && ay.length) el = ay[0];
+    var p = el ? +el.getAttribute('data-p') : pageInView(); if (!p) return;
+    PIN = { k: el ? el.getAttribute('data-k') : null, p: p, off: el ? el.offsetTop - body.scrollTop : 80, t: Date.now() };
+    LS.set('mk_pin', JSON.stringify(PIN)); renderPin();
+    try { if (window.__HAP) window.__HAP(20); } catch (e) { }
+    if (el) { el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 1200); }
+    toast('📍 حُفظ موضعك · ' + pinLabel());
+  }
+  function pinGo() {
+    if (!PIN) return;
+    var el = !$('reader').hidden && PIN.k ? $('rBody').querySelector('.aya[data-k="' + PIN.k + '"]') : null;
+    if (el) { stopScroll(); $('rBody').scrollTop = el.offsetTop - (PIN.off != null ? PIN.off : 80); el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 1200); return; }
+    if (PIN.k) pendingAya = PIN.k; openPage(PIN.p);
+  }
   function goMark(m) { if (m.k) pendingAya = m.k; openPage(m.page); }
   function dayOfPage(p) {
     if (DAYS === 30) return Math.min(DAYS, Math.floor((p - 1) / PAGES_PER_DAY) + 1);
@@ -503,14 +528,29 @@
     b.querySelectorAll('[data-renmark]').forEach(function (x) { x.onclick = function () { editMark(+x.getAttribute('data-renmark'), function () { showMushaf(target); }); }; });
 
   }
+  /* v2.16.0 — التقويم الهجري : تعديل −2…+2 ومواعيد قادمة (بحث يوما بيوم في 400 يوم بالتقويم نفسه مع التعديل) */
+  var OCC = [[9, 1, 'أول رمضان'], [10, 1, 'عيد الفطر'], [12, 9, 'يوم عرفة'], [12, 10, 'عيد الأضحى'], [1, 1, 'رأس السنة الهجرية'], [1, 10, 'يوم عاشوراء']];
+  function upcoming() {
+    var t0 = new Date(); t0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()); var out = [], seen = {};
+    for (var i = 0; i <= 400 && out.length < OCC.length; i++) {
+      var d = new Date(t0); d.setDate(d.getDate() + i); var h = hijri(d);
+      OCC.forEach(function (o, k) { if (!seen[k] && h.month === o[0] && h.day === o[1]) { seen[k] = 1; out.push({ n: o[2], h: h, d: d, in: i }); } });
+    }
+    return out.sort(function (a, b) { return a.in - b.in; });
+  }
+  function inDays(n) { return n === 0 ? 'اليوم' : n === 1 ? 'غدا' : n === 2 ? 'بعد يومين' : 'بعد ' + daysAr(n); }
   function showHijriAdjust() {
     var h = hijri(new Date());
-    openModal('ضبط التاريخ الهجري', '<p class="note">إذا اختلف التاريخ المعروض عن التاريخ المعتمد في بلدك (رؤية الهلال)، عدّله بيوم أو يومين.</p>' +
-      '<div class="hijri-preview" id="hjPrev">' + h.day + ' ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ</div>' +
-      '<div class="row"><label>التعديل</label><div class="stepper"><button id="hjM">−</button><output id="hjV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="hjP">+</button></div></div>' +
+    function occHTML() { return upcoming().map(function (o) { return '<div class="occ"><div><b>' + o.n + '</b><small>' + o.h.day + ' ' + HMONTHS[o.h.month - 1] + ' ' + o.h.year + ' هـ · ' + o.d.getDate() + '/' + (o.d.getMonth() + 1) + '/' + o.d.getFullYear() + '</small></div><span class="occ-in">' + inDays(o.in) + '</span></div>'; }).join(''); }
+    openModal('التقويم الهجري',
+      '<div class="hijri-preview" id="hjPrev">' + WEEKDAYS[new Date().getDay()] + ' ' + h.day + ' ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ</div>' +
+      '<h4>تعديل التاريخ الهجري</h4><div class="seg5" id="hjSeg">' + [2, 1, 0, -1, -2].map(function (n) { return '<button data-o="' + n + '"' + (S.offset === n ? ' class="on"' : '') + '>' + (n > 0 ? '+' : '') + n + '</button>'; }).join('') + '</div>' +
+      '<p class="note">التاريخ هنا محسوب بتقويم أم القرى، أما دخول الشهر فيثبت برؤية الهلال؛ فإذا خالف ما أُعلن في بلدك فعدّله بيوم أو يومين.</p>' +
+      '<h4>مواعيد قادمة</h4><div class="occ-list" id="hjOcc">' + occHTML() + '</div>' +
       '<button class="btn primary" style="width:100%" id="hjOk">تمّ</button>');
-    function upd(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); var x = hijri(new Date()); $('hjPrev').textContent = x.day + ' ' + HMONTHS[x.month - 1] + ' ' + x.year + ' هـ'; $('hjV').textContent = (S.offset > 0 ? '+' : '') + S.offset; renderDate(); }
-    $('hjM').onclick = function () { upd(S.offset - 1); }; $('hjP').onclick = function () { upd(S.offset + 1); }; $('hjOk').onclick = closeModal;
+    function upd(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); var x = hijri(new Date()); $('hjPrev').textContent = WEEKDAYS[new Date().getDay()] + ' ' + x.day + ' ' + HMONTHS[x.month - 1] + ' ' + x.year + ' هـ'; $('hjSeg').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-o') === S.offset); }); $('hjOcc').innerHTML = occHTML(); renderDate(); }
+    $('hjSeg').onclick = function (e) { var b = e.target.closest('[data-o]'); if (b) upd(+b.getAttribute('data-o')); };
+    $('hjOk').onclick = closeModal;
   }
   function setFont(n) { S.font = Math.max(18, Math.min(44, n)); LS.set('mk_font', String(S.font)); applyFont(); }
 
@@ -553,7 +593,7 @@
   }
 
   /* ---------- sauvegarde / restauration ---------- */
-  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt'];
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin'];
   function exportData() {
     var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
@@ -640,6 +680,7 @@
       sec('📿', 'المسبحة', '<div id="setTsb"></div>') +
       sec('🌙', 'التاريخ والختمة',
         '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
+        '<button class="btn ghost" id="bHijri" style="width:100%">📅 التقويم الهجري والمواعيد القادمة</button>' +
         '<div class="kh-set"><div class="kh-cur"><b>' + esc(KH.name) + '</b><small>' + DAYS + ' يوما · نحو ' + Math.round(TOTAL_PAGES / DAYS * 10) / 10 + ' صفحة في اليوم</small><button class="link sm" id="khEdit">تعديل</button></div>' +
         KHS.map(function (k) { return '<div class="kh-row"><span>' + esc(k.name) + ' <small>' + k.days + ' يوما</small></span><span><button class="link sm" data-khgo="' + esc(k.id) + '">فتح</button> <button class="link sm" data-khdel="' + esc(k.id) + '">حذف</button></span></div>'; }).join('') +
         '<button class="btn ghost" id="khAdd">＋ إضافة ختمة أخرى (تدبر، مراجعة…)</button></div>' +
@@ -670,6 +711,7 @@
     function setStart(v) { guard(function () { S.cycleStart = v; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); $('cStart').value = v; cInfo(); toast('تم تحديث تاريخ بدء الختمة'); }, function () { showSettings(); }); }
     cInfo();
     $('khEdit').onclick = function () { khForm(true); };
+    $('bHijri').onclick = showHijriAdjust;
     $('khAdd').onclick = function () { khForm(false); };
     $('mBody').querySelectorAll('[data-khgo]').forEach(function (b) { b.onclick = function () { switchKh(b.getAttribute('data-khgo')); showSettings(); }; });
     $('mBody').querySelectorAll('[data-khdel]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-khdel'), k = null; KHS.forEach(function (x) { if (String(x.id) === id) k = x; }); if (!k) return; guard(function () { confirmBox('حذف «' + k.name + '» وتقدّمها؟ لا يمكن التراجع (احفظ نسخة احتياطية أولا).', function () { KHS = KHS.filter(function (x) { return x !== k; }); saveKH(); render(); showSettings(); }, 'حذف'); }); }; });
@@ -705,6 +747,9 @@
   $('btnRead').onclick = function () { openReader(S.sel || currentDay()); };
   $('btnBackToday').onclick = function () { S.sel = null; render(); };
   $('btnResume').onclick = function () { if (S.last) openPage(S.last.page); };
+  $('rPin').onclick = pinSave; $('rPinGo').onclick = pinGo; $('btnPin').onclick = pinGo;
+  $('rPinX').onclick = function () { PIN = null; LS.set('mk_pin', 'null'); renderPin(); toast('أُزيلت العلامة السريعة'); };
+  renderPin();
   $('btnArchive').onclick = showArchive;
   $('btnArchiveNow').onclick = function () { guard(archiveNow); };
   if ($('khBar')) $('khBar').addEventListener('click', function (e) { var c = e.target.closest('[data-kh]'); if (c) switchKh(c.getAttribute('data-kh')); });

@@ -75,7 +75,10 @@
     '<li>التفاسير: مشروع tafsir_api المفتوح (المأخوذ من quran.com)، تُعرض نصوصها كما هي.</li>' +
     '<li>الأذكار والأدعية: «حصن المسلم» للقحطاني، وصوتها من hisnmuslim.com.</li>' +
     '<li>تلاوات الحفظ: everyayah.com. جدول عدّ الآي: مشروع qiraat-ayah-map (CC BY 4.0).</li>' +
-    '<li>الخطوط: Scheherazade New وأميري وتجوال (رخصة OFL).</li></ul></details>' +
+    '<li>أوقات الصلاة والقبلة: مكتبة adhan من Batoul Apps (رخصة MIT)، بطريقة رابطة العالم الإسلامي افتراضيا.</li>' +
+    '<li>' + (window.__NB_CREDIT || 'أذان المسجد النبوي: تسجيل ejaz215 على Freesound، منشور في Wikimedia Commons برخصة CC BY 3.0') + '.</li>' +
+    '<li>التاريخ الهجري: تقويم أم القرى كما يوفّره الهاتف، مع تعديل يدوي.</li>' +
+    '<li>الخطوط: خط مجمع الملك فهد لورش، وScheherazade New وأميري قرآن وأميري وتجوال (رخصة OFL).</li></ul></details>' +
 
     '<h3 class="ab-h">شارك التطبيق</h3><div class="share-box" id="abText"></div>' +
     '<div class="reader-nav"><button class="btn ghost" id="abCopy">نسخ النص</button><button class="btn primary" id="abShare">مشاركة</button></div>' +
