@@ -330,14 +330,24 @@
     var o = [['hap', 'اهتزاز عند الهدف'], ['snd', 'صوت عند الهدف'], ['tick', 'نقرة خفيفة مع كل تسبيحة']];
     box.innerHTML = o.map(function (x) { return '<button class="chip' + (T[x[0]] !== false ? ' on' : '') + '" data-al="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '<button class="chip" data-al="test">تجربة ▶</button>';
   }
-  if ($('tsbAlert')) $('tsbAlert').addEventListener('click', function (e) {
-    var c = e.target.closest('[data-al]'); if (!c) return; var k = c.getAttribute('data-al');
-    if (k === 'test') { if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime(); return; }
-    T[k] = T[k] === false; saveT(); renderAlert(); if (k !== 'snd' && T[k] !== false) vib(30);
-  });
-  renderAlert();
-  $('tsbSize').addEventListener('click', function (e) { var c = e.target.closest('[data-sz]'); if (!c) return; T.sz = c.getAttribute('data-sz'); saveT(); layoutTsb(); });
-  $('tsbPosReset').onclick = function () { T.pos = null; saveT(); layoutTsb(); toast('عاد الزر إلى مكانه'); };
+  /* réglages de la misbaha : affichés dans « الإعدادات » (regroupement demandé par Pr Ahmed) */
+  function mountSettings(box) {
+    if (!box) return;
+    box.innerHTML = '<div class="row"><label>حجم زر العدّ</label><div class="chips" id="tsbSize"><button class="chip" data-sz="s">صغير</button><button class="chip" data-sz="m">متوسط</button><button class="chip" data-sz="l">كبير</button></div></div>' +
+      '<div class="row tsb-alert-row"><label>التنبيه</label><div class="chips" id="tsbAlert"></div></div>' +
+      '<div class="row"><label>مكان الزر</label><button class="link sm" id="tsbPosReset">إرجاعه إلى مكانه</button></div>' +
+      '<p class="note">لتحريك الزر: اضغط زر التحريك ✥ في المسبحة ثم اسحب الدائرة إلى المكان الذي يناسب إصبعك.</p>';
+    renderAlert(); layoutTsb();
+    $('tsbAlert').addEventListener('click', function (e) {
+      var c = e.target.closest('[data-al]'); if (!c) return; var k = c.getAttribute('data-al');
+      if (k === 'test') { if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime(); return; }
+      T[k] = T[k] === false; saveT(); renderAlert(); if (k !== 'snd' && T[k] !== false) vib(30);
+    });
+    $('tsbSize').addEventListener('click', function (e) { var c = e.target.closest('[data-sz]'); if (!c) return; T.sz = c.getAttribute('data-sz'); saveT(); layoutTsb(); });
+    $('tsbPosReset').onclick = function () { T.pos = null; saveT(); layoutTsb(); toast('عاد الزر إلى مكانه'); };
+  }
+  window.__TSBSET = { mount: mountSettings };
+  window.__HAP = vib;
   $('tsbMove').onclick = function () {
     moving = !moving; $('tsbMove').classList.toggle('on', moving); $('tsbTap').classList.toggle('moving', moving); document.body.classList.toggle('no-scroll', moving);
     if (moving) { if (!T.pos) { var r = $('tsbTap').getBoundingClientRect(); T.pos = { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }; layoutTsb(); } toast('اسحب الدائرة إلى المكان المناسب ثم اضغط زر التحريك مرة أخرى'); }

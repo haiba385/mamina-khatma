@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.11.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.11.1 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.11.0';
+  var VERSION = '2.11.1';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -543,29 +543,40 @@
     };
   }
   function showSettings() {
+    function sec(ic, t, body) { return '<section class="set-sec"><h4><span class="set-ic">' + ic + '</span>' + t + '</h4>' + body + '</section>'; }
+    var hfs = window.__HIFZSET ? window.__HIFZSET.fs() : 32;
     var h = '' +
-      '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
-      '<div class="row qf-row"><label>خط المصحف</label><div class="chips" id="qfChips">' + ['s', 'a', 'k'].map(function (k) { return '<button class="chip' + (S.qf === k ? ' on' : '') + '" data-qf="' + k + '">' + QFONTS[k] + '</button>'; }).join('') + '</div></div>' +
-      '<p class="note qf-sample" id="qfSample">بِسْمِ اِ۬للَّهِ اِ۬لرَّحْمَٰنِ اِ۬لرَّحِيمِ</p>' +
-      '<div class="row"><label>حجم خط المصحف</label><div class="stepper"><button id="fM">−</button><output id="fV">' + S.font + '</output><button id="fP">+</button></div></div>' +
-      '<div class="row"><label>بداية الدورة الحالية</label><input class="field" style="width:auto" type="date" id="cStart" value="' + esc(S.cycleStart) + '"></div>' +
-      '<p class="note">اليوم الحالي في الدورة يُحسب من تاريخ البداية. غيّره فقط إذا أردت مطابقة الورد مع يوم معيّن.</p>' +
-      '<h4>النسخ الاحتياطي</h4>' +
-      '<p class="note">بياناتك محفوظة في هذا الجهاز فقط. احفظ نسخة احتياطية بانتظام، خاصة قبل تغيير الهاتف أو مسح بيانات المتصفح.</p>' +
-      '<button class="btn primary" style="width:100%;margin-bottom:8px" id="bExport">💾 حفظ / مشاركة نسخة احتياطية</button>' +
-      '<button class="btn ghost" id="bCopy">نسخ النسخة الاحتياطية كنص</button>' +
-      '<label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📂 استعادة من ملف<input type="file" id="bFile" hidden></label>' +
-      '<textarea class="field" id="bText" placeholder="أو الصق نص النسخة الاحتياطية هنا"></textarea>' +
-      '<button class="btn ghost" id="bImport">استعادة من النص الملصق</button>' +
-      '<h4>قفل التطبيق</h4><div id="lkSet"></div>' +
-      '<h4>الدورة</h4><button class="btn ghost" id="bReset">بدء دورة جديدة دون حفظ في السجل</button>' +
-      '<p class="note">الإصدار ' + VERSION + ' · نص المصحف وخطه: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10). الأذكار والأدعية: حصن المسلم للدكتور سعيد بن علي بن وهف القحطاني، نسخة Abdellah SELLAM (رخصة MIT). الخطان: أميري وتجوال (رخصة OFL).</p>';
+      sec('📖', 'المصحف والقراءة',
+        '<div class="row qf-row"><label>خط المصحف</label><div class="chips" id="qfChips">' + ['s', 'a', 'k'].map(function (k) { return '<button class="chip' + (S.qf === k ? ' on' : '') + '" data-qf="' + k + '">' + QFONTS[k] + '</button>'; }).join('') + '</div></div>' +
+        '<p class="note qf-sample" id="qfSample">بِسْمِ اِ۬للَّهِ اِ۬لرَّحْمَٰنِ اِ۬لرَّحِيمِ</p>' +
+        '<div class="row"><label>حجم خط المصحف</label><div class="stepper"><button id="fM">−</button><output id="fV">' + S.font + '</output><button id="fP">+</button></div></div>' +
+        '<div class="row"><label>حجم خط الحفظ</label><div class="stepper"><button id="hsM">−</button><output id="hsV">' + hfs + '</output><button id="hsP">+</button></div></div>' +
+        '<div class="row"><label>الوضع الليلي للقارئ</label><div class="chips" id="ngChips"><button class="chip' + (!S.night ? ' on' : '') + '" data-ng="0">نهاري</button><button class="chip' + (S.night ? ' on' : '') + '" data-ng="1">ليلي</button></div></div>') +
+      sec('📿', 'المسبحة', '<div id="setTsb"></div>') +
+      sec('🌙', 'التاريخ والدورة',
+        '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
+        '<div class="row"><label>بداية الدورة الحالية</label><input class="field" style="width:auto" type="date" id="cStart" value="' + esc(S.cycleStart) + '"></div>' +
+        '<p class="note">اليوم الحالي في الدورة يُحسب من تاريخ البداية. غيّره فقط إذا أردت مطابقة الورد مع يوم معيّن.</p>' +
+        '<button class="btn ghost" id="bReset">بدء دورة جديدة دون حفظ في السجل</button>') +
+      sec('🔒', 'قفل التطبيق', '<div id="lkSet"></div>') +
+      sec('💾', 'النسخ الاحتياطي',
+        '<p class="note">بياناتك محفوظة في هذا الجهاز فقط. احفظ نسخة احتياطية بانتظام، خاصة قبل تغيير الهاتف أو مسح بيانات المتصفح.</p>' +
+        '<button class="btn primary" style="width:100%;margin-bottom:8px" id="bExport">💾 حفظ / مشاركة نسخة احتياطية</button>' +
+        '<button class="btn ghost" id="bCopy">نسخ النسخة الاحتياطية كنص</button>' +
+        '<label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📂 استعادة من ملف<input type="file" id="bFile" hidden></label>' +
+        '<textarea class="field" id="bText" placeholder="أو الصق نص النسخة الاحتياطية هنا"></textarea>' +
+        '<button class="btn ghost" id="bImport">استعادة من النص الملصق</button>') +
+      '<p class="note">الإصدار ' + VERSION + ' · نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10). الأذكار والأدعية: حصن المسلم للدكتور سعيد بن علي بن وهف القحطاني، نسخة Abdellah SELLAM (رخصة MIT). الخطوط: خط مجمع الملك فهد لورش، وشهرزاد وأميري قرآن وأميري وتجوال (رخصة OFL).</p>';
     openModal('الإعدادات', h);
     function setOff(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); $('oV').textContent = (S.offset > 0 ? '+' : '') + S.offset; renderDate(); }
     $('oM').onclick = function () { setOff(S.offset - 1); }; $('oP').onclick = function () { setOff(S.offset + 1); };
     $('fM').onclick = function () { setFont(S.font - 2); $('fV').textContent = S.font; }; $('fP').onclick = function () { setFont(S.font + 2); $('fV').textContent = S.font; };
     $('cStart').onchange = function (e) { var v = e.target.value; if (v) guard(function () { S.cycleStart = v; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('تم تحديث بداية الدورة'); }, function () { showSettings(); }); };
     lockSettings();
+    if (window.__TSBSET) window.__TSBSET.mount($('setTsb'));
+    $('hsM').onclick = function () { if (window.__HIFZSET) $('hsV').textContent = window.__HIFZSET.setFs(+$('hsV').textContent - 2); };
+    $('hsP').onclick = function () { if (window.__HIFZSET) $('hsV').textContent = window.__HIFZSET.setFs(+$('hsV').textContent + 2); };
+    $('ngChips').onclick = function (e) { var c = e.target.closest('[data-ng]'); if (!c) return; S.night = c.getAttribute('data-ng') === '1'; LS.set('mk_night', S.night ? '1' : '0'); applyFont(); $('ngChips').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
     $('qfChips').onclick = function (e) { var c = e.target.closest('[data-qf]'); if (!c) return; setQFont(c.getAttribute('data-qf')); $('qfChips').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
     $('bExport').onclick = downloadBackup;
     $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };

@@ -12,6 +12,16 @@
   var H = LS.json('mk_hifz', null);
   if (!H || !Array.isArray(H.items)) H = { plan: null, items: [], fs: 30, reps: {} };
   if (!H.reps) H.reps = {};
+  /* compteur cumulatif par segment : t = total de mes répétitions, d = {date: n}, l = écoutes complètes du récitateur */
+  if (!H.st) H.st = {};
+  function st(id) { var o = H.st[id]; if (!o) { o = H.st[id] = { t: H.reps[id] || 0, d: {}, l: 0 }; } return o; }
+  function addRep(id, n) { var o = st(id), t = today(); o.t = Math.max(0, o.t + n); o.d[t] = Math.max(0, (o.d[t] || 0) + n); if (!o.d[t]) delete o.d[t]; if (!o.f && n > 0) o.f = t; H.reps[id] = o.t; save(); }
+  function sessions(o) { return Object.keys(o.d).length; }
+  function repWarn(o, done) {
+    if (done || o.t < 100) return '';
+    var n = sessions(o), js = n === 1 ? 'جلسة واحدة' : n === 2 ? 'جلستين' : n <= 10 ? n + ' جلسات' : n + ' جلسة';
+    return '<p class="hd-warn">⚠ كررت هذا المقطع ' + o.t + ' مرة في ' + js + ' ولم تعلّمه محفوظا بعد. قد يعينك: تقسيمه إلى مقطع أصغر، أو الحفظ في وقت أصفى ذهنا (بعد الفجر مثلا)، أو الاستماع إليه ثم تسميعه، أو ربطه بالمعنى بقراءة تفسيره.</p>';
+  }
   function save() { LS.set('mk_hifz', JSON.stringify(H)); }
   function today() { return MK.localISO(); }
   function addDays(iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return MK.localISO(d); }
@@ -98,7 +108,7 @@
   function rowHTML(x) {
     var late = !x.done && x.d < today();
     return '<div class="hz-row' + (x.done ? ' done' : '') + (late ? ' late' : '') + (x.d === today() ? ' today' : '') + '"><button class="hz-rowm" data-open="' + x.id + '"><span class="hz-d">' + esc(dLabel(x.d)) + '</span><span class="hz-r">' + esc(rangeText(x)) + '</span></button>' +
-      '<span class="hz-st">' + (x.done ? '✓' : late ? '!' : '') + '</span><button class="hz-del" data-del="' + x.id + '" aria-label="حذف">×</button></div>';
+      '<span class="hz-st">' + (x.done ? '✓' : late ? '!' : '') + '</span>' + ((H.st[x.id] && H.st[x.id].t) || H.reps[x.id] ? '<span class="hz-cnt" title="مجموع التكرار">🔁 ' + ((H.st[x.id] && H.st[x.id].t) || H.reps[x.id]) + '</span>' : '') + '<button class="hz-del" data-del="' + x.id + '" aria-label="حذف">×</button></div>';
   }
   $('hifzBox').addEventListener('click', function (e) {
     var o = e.target.closest('[data-open]'); if (o) { openReader(o.getAttribute('data-open')); return; }
@@ -208,11 +218,17 @@
     var w = e.target.closest('.w'); if (w && a) tajSheet(a.getAttribute('data-k'), +w.getAttribute('data-i'));
   });
 
+  function renderCnt() {
+    var o = st(curIt.id), td = o.d[today()] || 0, box = $('hdCnt'); if (!box) return;
+    box.innerHTML = '<button class="hd-rep" id="hdRep"><span class="hd-rep-n">' + td + '</span><span class="hd-rep-l">تكرار اليوم<br><small>اضغط بعد كل قراءة للمقطع</small></span></button>' +
+      '<div class="hd-tot"><div><b>' + o.t + '</b><span>مجموع تكراري</span></div><div><b>' + sessions(o) + '</b><span>جلسات</span></div><div><b>' + (o.l || 0) + '</b><span>استماع كامل</span></div></div>' +
+      '<div class="hd-cnt-act"><button class="link sm" id="hdRepU">↶ تراجع عن تكرار</button>' + (o.f ? '<span class="note">منذ ' + esc(dLabel(o.f)) + '</span>' : '') + '</div>' + repWarn(o, curIt.done);
+    $('hdRep').onclick = function () { addRep(curIt.id, 1); renderCnt(); try { if (window.__HAP) window.__HAP(12); else if (navigator.vibrate) navigator.vibrate(15); } catch (e) { } var b = $('hdRep'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); };
+    $('hdRepU').onclick = function () { if ((st(curIt.id).d[today()] || 0) > 0) { addRep(curIt.id, -1); renderCnt(); } };
+  }
   function renderDock() {
-    var n = H.reps[curIt.id] || 0;
     $('hrDock').innerHTML =
-      '<div class="hd-row"><span class="hd-lbl">التكرار</span><button class="hd-rep" id="hdRep"><b>' + n + '</b><small>اضغط بعد كل قراءة</small></button><button class="btn ghost sm" id="hdRep0">تصفير</button>' +
-      '<span class="hd-fs"><button class="icon-btn" id="hdFm">ا-</button><button class="icon-btn" id="hdFp">ا+</button></span></div>' +
+      '<div class="hd-cnt" id="hdCnt"></div>' +
       '<div class="hd-sec">تلاوة القارئ (ورش)</div>' +
       '<div class="hd-row hd-qari"><button class="btn primary sm" id="hdQari"><svg class="ico"><use href="#i-play"/></svg> استمع للمقطع</button><select class="field hd-sel" id="hdQ">' + Object.keys(QARI).map(function (k) { return '<option value="' + k + '"' + (k === (H.qr || 'jz') ? ' selected' : '') + '>' + QARI[k].n + '</option>'; }).join('') + '</select></div>' +
       '<div class="hd-row hd-reps"><label><span class="hd-lbl">تكرار كل آية</span><select class="field hd-sel" id="hdAr">' + [1, 2, 3, 5, 10].map(function (n) { return '<option value="' + n + '"' + (n === (H.ar || 3) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label><label><span class="hd-lbl">تكرار المقطع كاملا</span><select class="field hd-sel" id="hdSr">' + [1, 2, 3, 5, 10, 0].map(function (n) { return '<option value="' + n + '"' + (n === (H.sr === undefined ? 1 : H.sr) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label></div>' +
@@ -224,10 +240,7 @@
       '<div class="hd-row"><button class="btn primary sm" id="hdRec"><svg class="ico"><use href="#i-mic"/></svg> سجّل بصوتك</button><span class="hd-lbl">تكرار التسجيل</span><select class="field hd-sel" id="hdTimes"><option value="1">مرة</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="10" selected>10 مرات</option><option value="0">بلا توقف</option></select></div>' +
       '<div id="hdRecs" class="hd-recs"></div>' +
       '<button class="btn done' + (curIt.done ? ' on' : '') + '" id="hdDone" style="width:100%">' + (curIt.done ? '✓ هذا المقطع محفوظ' : '✓ حفظت هذا المقطع') + '</button>';
-    $('hdRep').onclick = function () { H.reps[curIt.id] = (H.reps[curIt.id] || 0) + 1; save(); $('hdRep').querySelector('b').textContent = H.reps[curIt.id]; try { navigator.vibrate && navigator.vibrate(15); } catch (e) { } };
-    $('hdRep0').onclick = function () { H.reps[curIt.id] = 0; save(); $('hdRep').querySelector('b').textContent = 0; };
-    $('hdFm').onclick = function () { H.fs = Math.max(20, (H.fs || 32) - 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
-    $('hdFp').onclick = function () { H.fs = Math.min(48, (H.fs || 32) + 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
+    renderCnt();
     $('hdRec').onclick = function () { if (rec) stopRec(); else startRec(); };
     $('hdTs').onclick = function () { if (window.__TASMEE) window.__TASMEE.toggle(); };
     if (window.__TASMEE) window.__TASMEE.refresh(); else $('hdTs').hidden = true;
@@ -375,7 +388,7 @@
     if (Q.list[Q.i + 1] && Q.list[Q.i + 1].k === cur.k) { Q.i++; return setTimeout(qStep, 150); } /* verset en deux fichiers */
     if (++Q.rep < per) { while (Q.i > 0 && Q.list[Q.i - 1].k === cur.k) Q.i--; return setTimeout(qStep, 500); }
     Q.rep = 0; Q.i++;
-    if (Q.i >= Q.list.length) { if (--Q.loops > 0) { Q.i = 0; return setTimeout(qStep, 1200); } return stopQari(); }
+    if (Q.i >= Q.list.length) { if (Q.all && curIt) { var so = st(curIt.id); so.l = (so.l || 0) + 1; save(); renderCnt(); } if (--Q.loops > 0) { Q.i = 0; return setTimeout(qStep, 1200); } return stopQari(); }
     setTimeout(qStep, 350);
   });
   qp.addEventListener('error', function () {
@@ -386,4 +399,5 @@
 
   window.__HIFZ = { render: render, openReader: openReader, ayaWords: ayaWords, rowOf: rowOf, cur: function () { return curIt ? rangeRows(curIt) : []; }, setHidden: function (v) { if (v !== hidden) $('hrHide').click(); } };
   if (document.body.getAttribute('data-tab') === 'hifz') render();
+  window.__HIFZSET = { fs: function () { return H.fs || 32; }, setFs: function (v) { H.fs = Math.max(20, Math.min(48, v)); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); return H.fs; } };
 })();
