@@ -539,3 +539,8 @@ body[data-tab="ward"] .hdr::after{top:calc(78px + var(--sat))}
   font-family:"Tajawal",sans-serif;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(180deg,#1f7a55,#0f5a3a);box-shadow:0 6px 16px rgba(11,77,49,.35)}
 .hreader:not(.fs) .rehide{bottom:auto;top:calc(env(safe-area-inset-top) + 66px)}
 .reader.night .pl-page{background:#1f2937}
+/* v2.18.0 — شارة حالة اليوم (✓ ! ٪) فوق زاوية البطاقة، خارج النص، فلا تغطي «ص 381-400» */
+.dgrid .dcell{overflow:visible!important}
+.dgrid .dcell .dc-st{top:-9px!important;bottom:auto!important;inset-inline-end:-7px!important;z-index:2;box-shadow:0 0 0 2.5px #fff,0 2px 5px rgba(0,0,0,.18)}
+.dgrid .dcell.part .dc-st{box-shadow:0 0 0 2px #fff,0 2px 5px rgba(0,0,0,.12)}
+.dgrid{row-gap:16px!important}
