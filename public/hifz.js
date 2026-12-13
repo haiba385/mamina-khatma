@@ -178,8 +178,10 @@
     var h = '<div class="tj-word">' + esc(ws[i]) + '</div>' +
       (R.length ? '<ul class="tj-list">' + R.map(function (r) { return '<li><b>' + esc(r.n) + '</b><span>' + esc(r.d) + '</span></li>'; }).join('') + '</ul>'
         : '<p class="note">لم يظهر في هذه الكلمة حكم من الأحكام التي يتتبعها التطبيق (لا يُذكر المد الطبيعي ولا التفخيم والترقيق العامّان).</p>') +
+      '<div class="reader-nav"><button class="btn ghost sm" id="tjTafsir">📖 تفسير الآية</button></div>' +
       '<p class="note tj-src">تجريبي. يُستخرج الحكم آليا من علامات الضبط في مصحف المدينة برواية ورش (مجمع الملك فهد)، ومن أصول ورش من طريق الأزرق. ما أشكل فاعرضه على شيخك.</p>';
     MK.openModal('التجويد · ' + suraName(+p[0]) + ' ' + p[1], h);
+    $('tjTafsir').onclick = function () { if (window.__AYAH) window.__AYAH.open(+p[0], +p[1], a[0]); };
   }
   function openReader(id) {
     var it = byId(id); if (!it) return; curIt = it; hidden = false;

@@ -53,3 +53,8 @@ Pr Ahmed El Heiba Mamina
 - Tasmee' : rééchantillonnage en JavaScript (sans OfflineAudioContext), étapes affichées, contrôle de l'enregistrement (vide, trop court, silencieux), délai de garde avec message explicite, un seul fil wasm, message si aucune parole reconnue.
 - Hifz : « تكرار كل آية » et « تكرار المقطع كاملا » séparés ; « تكرار التسجيل » propre aux enregistrements.
 - Hifz : enregistrement de la récitation du récitateur pour le passage (fichier unique, chaque verset répété) dans le téléphone, lisible hors connexion et en boucle.
+
+## v2.8.0 (13/12/2026, aperçu)
+- Signets nommés, liés à un verset (toucher un verset dans le lecteur), retour exact au verset (surbrillance) ; suppression déplacée dans « ✎ » et protégée par la saisie du mot « حذف ».
+- Fiche du verset : tafsir au choix (al-Qurtubi par défaut, Ibn Juzay, Ibn Achour, al-Tabari, Ibn Kathir, al-Baghawi, al-Sa'di, al-Muyassar), source spa5k/tafsir_api figée au commit 311a038, correspondance Warsh→koufi.
+- Import de sauvegarde tolérant (v2.7.1).

@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.7.1 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.8.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.7.1';
+  var VERSION = '2.8.0';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -220,7 +220,7 @@
         if (a[2] === 1) {
           buf += '</div><div class="surah-h">سورة ' + esc(S.meta ? S.meta.suras[a[1]] : a[1]) + '</div>' + (a[1] !== 9 ? '<div class="basmala">' + BASMALA + '</div>' : '') + '<div class="qtext">';
         }
-        buf += '<span class="aya">' + ayaHTML(a[3]) + '</span> ';
+        buf += '<span class="aya" data-k="' + a[1] + ':' + a[2] + '" data-p="' + a[0] + '">' + ayaHTML(a[3]) + '</span> ';
       });
       flush();
       var done = isDone(d);
@@ -231,6 +231,7 @@
       $('rBody').innerHTML = html.replace(/<div class="qtext"><\/div>/g, '');
       $('rBody').scrollTop = 0;
       if (gotoPage) scrollToPage(gotoPage);
+      if (pendingAya) { var ak = pendingAya; pendingAya = null; var el = $('rBody').querySelector('.aya[data-k="' + ak + '"]'); if (el) { $('rBody').scrollTop = el.offsetTop - 80; el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 2600); } }
       saveLast();
       $('rDone').onclick = function () { if (!isDone(d)) { toggleDay(d); closeReader(); } };
       $('rPrev').onclick = function () { if (d > 1) { openReader(d - 1); } };
@@ -274,12 +275,34 @@
   function setSpeed(n) { S.speed = Math.max(1, Math.min(10, n)); LS.set('mk_speed', String(S.speed)); $('rSpeed').textContent = S.speed; }
   function askWake() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () { }); } catch (e) { } }
   function releaseWake() { try { if (wake) wake.release(); } catch (e) { } wake = null; }
-  function addMark() {
-    var p = pageInView(); if (!p) return;
-    if (S.marks.some(function (m) { return m.page === p; })) { toast('هذه الصفحة محفوظة سابقا في العلامات'); return; }
-    S.marks = [{ page: p, day: curDay, t: Date.now() }].concat(S.marks).slice(0, 50);
-    LS.set('mk_bookmarks', JSON.stringify(S.marks)); toast('حُفظت علامة عند الصفحة ' + p);
+  var pendingAya = null;
+  function markLabel(m) { return m.name || ((m.k ? 'آية ' + m.k.split(':')[1] + ' — ' : 'صفحة ' + m.page + ' — ') + suraOfPage(m.page)); }
+  function saveMarks() { LS.set('mk_bookmarks', JSON.stringify(S.marks)); }
+  function nameMark(m, done) {
+    openModal('تسمية العلامة', '<input class="field" id="mkName" maxlength="60" placeholder="مثال: موضع المراجعة، آية الكرسي…" value="' + esc(m.name || '') + '"><div class="reader-nav"><button class="btn ghost" id="mkNo">تخطّ</button><button class="btn primary" id="mkOk">حفظ الاسم</button></div>');
+    setTimeout(function () { try { $('mkName').focus(); } catch (e) { } }, 50);
+    $('mkOk').onclick = function () { m.name = $('mkName').value.trim(); saveMarks(); closeModal(); toast('حُفظت العلامة'); if (done) done(); };
+    $('mkNo').onclick = function () { closeModal(); if (done) done(); };
   }
+  /* تعديل العلامة؛ الحذف مخفي هنا ويتطلب كتابة كلمة «حذف» للتأكيد */
+  function editMark(i, done) {
+    var m = S.marks[i]; if (!m) return;
+    openModal('تعديل العلامة', '<label class="hd-lbl">اسم العلامة</label><input class="field" id="mkName" maxlength="60" value="' + esc(m.name || '') + '" placeholder="' + esc(markLabel(m)) + '">' +
+      '<div class="reader-nav"><button class="btn ghost" id="mkGo">اذهب إليها</button><button class="btn primary" id="mkOk">حفظ الاسم</button></div>' +
+      '<details class="mk-danger"><summary>حذف هذه العلامة…</summary><p class="note">للحذف اكتب كلمة <b>حذف</b> في الخانة ثم اضغط الزر. لا يمكن التراجع.</p><input class="field" id="mkDelTxt" autocomplete="off" placeholder="اكتب: حذف"><button class="btn mk-delbtn" id="mkDel" disabled>حذف العلامة نهائيا</button></details>');
+    $('mkOk').onclick = function () { m.name = $('mkName').value.trim(); saveMarks(); closeModal(); toast('حُفظ الاسم'); if (done) done(); };
+    $('mkGo').onclick = function () { closeModal(); goMark(m); };
+    $('mkDelTxt').oninput = function () { $('mkDel').disabled = this.value.trim() !== 'حذف'; };
+    $('mkDel').onclick = function () { if ($('mkDelTxt').value.trim() !== 'حذف') return; S.marks.splice(i, 1); saveMarks(); closeModal(); toast('حُذفت العلامة'); if (done) done(); };
+  }
+  function addMarkAt(p, k) {
+    if (S.marks.some(function (m) { return k ? m.k === k : (!m.k && m.page === p); })) { toast('هذا الموضع محفوظ سابقا في العلامات'); return; }
+    var m = { page: p, day: dayOfPage(p), t: Date.now() }; if (k) m.k = k;
+    S.marks = [m].concat(S.marks).slice(0, 100); saveMarks();
+    nameMark(m);
+  }
+  function addMark() { var p = pageInView(); if (p) addMarkAt(p, null); }
+  function goMark(m) { if (m.k) pendingAya = m.k; openPage(m.page); }
   function dayOfPage(p) { return Math.min(DAYS, Math.floor((p - 1) / PAGES_PER_DAY) + 1); }
   function openPage(p) { p = Math.max(1, Math.min(TOTAL_PAGES, p)); closeModal(); openReader(dayOfPage(p), p); }
   function suraOfPage(p) {
@@ -292,7 +315,7 @@
     if (S.last) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">⏩ متابعة القراءة — صفحة ' + S.last.page + ' (' + esc(suraOfPage(S.last.page)) + ')</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604"><button id="goBtn">↩</button></div></div>';
     if (S.marks.length) {
-      h += '<h4>العلامات</h4>' + S.marks.map(function (m, i) { return '<div class="arch-item"><button class="link" data-page="' + m.page + '">🔖 صفحة ' + m.page + ' — ' + esc(suraOfPage(m.page)) + '</button><button data-delmark="' + i + '">حذف</button></div>'; }).join('');
+      h += '<h4>العلامات</h4>' + S.marks.map(function (m, i) { var d = new Date(m.t || 0); return '<div class="mk-item"><button class="mk-go" data-gomark="' + i + '"><b>🔖 ' + esc(markLabel(m)) + '</b><small>' + (m.k ? 'سورة ' + esc(S.meta ? S.meta.suras[+m.k.split(':')[0]] : m.k.split(':')[0]) + ' · آية ' + m.k.split(':')[1] + ' · ' : '') + 'صفحة ' + m.page + (m.t ? ' · ' + d.getDate() + '/' + (d.getMonth() + 1) : '') + '</small></button><button class="mk-btn" data-renmark="' + i + '" aria-label="تعديل العلامة">✎</button></div>'; }).join('');
     }
     if (S.meta && S.meta.juzPage) {
       h += '<h4>الأجزاء</h4><div class="grid">' + S.meta.juzPage.map(function (p, i) { return '<button class="dcell" data-page="' + p + '">' + (i + 1) + '<small>' + p + '</small></button>'; }).join('') + '</div>';
@@ -307,7 +330,9 @@
     if (q('goLast')) q('goLast').onclick = function () { openPage(S.last.page); };
     q('goBtn').onclick = function () { var n = parseInt(q('goNum').value, 10); if (n >= 1 && n <= 604) openPage(n); else toast('أدخل رقم صفحة من 1 إلى 604', 'error'); };
     b.querySelectorAll('[data-page]').forEach(function (x) { x.onclick = function () { openPage(parseInt(x.getAttribute('data-page'), 10)); }; });
-    b.querySelectorAll('[data-delmark]').forEach(function (x) { x.onclick = function () { S.marks.splice(parseInt(x.getAttribute('data-delmark'), 10), 1); LS.set('mk_bookmarks', JSON.stringify(S.marks)); showMushaf(target); }; });
+    b.querySelectorAll('[data-gomark]').forEach(function (x) { x.onclick = function () { goMark(S.marks[+x.getAttribute('data-gomark')]); }; });
+    b.querySelectorAll('[data-renmark]').forEach(function (x) { x.onclick = function () { editMark(+x.getAttribute('data-renmark'), function () { showMushaf(target); }); }; });
+
   }
   function showHijriAdjust() {
     var h = hijri(new Date());
@@ -448,6 +473,10 @@
   $('rFaster').onclick = function () { setSpeed(S.speed + 1); };
   $('rNight').onclick = function () { S.night = !S.night; LS.set('mk_night', S.night ? '1' : '0'); applyFont(); };
   $('rMark').onclick = addMark;
+  $('rBody').addEventListener('click', function (e) {
+    var a = e.target.closest('.aya[data-k]'); if (!a || !window.__AYAH) return;
+    var k = a.getAttribute('data-k').split(':'); window.__AYAH.open(+k[0], +k[1], +a.getAttribute('data-p'));
+  });
   $('rBody').addEventListener('scroll', function () { clearTimeout(saveT); saveT = setTimeout(saveLast, 400); }, { passive: true });
   $('rBody').addEventListener('touchstart', function () { if (scrollTimer) stopScroll(); }, { passive: true });
   $('btnMushaf').onclick = showMushaf;
@@ -460,5 +489,5 @@
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
   if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
-  window.__MK = { loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render };
+  window.__MK = { addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render };
 })();
