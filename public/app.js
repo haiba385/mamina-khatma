@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.2.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.3.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.2.0';
+  var VERSION = '2.3.0';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -147,7 +147,7 @@
 
     var t = totals();
     $('sPages').textContent = t.pages; $('sDays').textContent = t.days; $('sStreak').textContent = streak();
-    $('sBar').style.width = t.pct + '%'; $('sPct').textContent = 'الإنجاز ' + t.pct + '% · ' + t.pages + ' / ' + TOTAL_PAGES + ' صفحة';
+    $('sBar').style.width = t.pct + '%'; if ($('sRing')) { var C = 2 * Math.PI * 42; $('sRing').style.strokeDasharray = C; $('sRing').style.strokeDashoffset = C * (1 - t.pct / 100); $('sRingPct').textContent = t.pct + '%'; } $('sPct').textContent = 'الإنجاز ' + t.pct + '% · ' + t.pages + ' / ' + TOTAL_PAGES + ' صفحة';
 
     var g = '';
     var missed = [];
@@ -157,7 +157,8 @@
       if (!isDone(i) && i < cur) missed.push(i);
       if (i === cur) c += ' today';
       if (i === d) c += ' sel';
-      g += '<button class="' + c + '" data-d="' + i + '">' + i + '<small>' + dayRange(i).start + '</small></button>';
+      var dr = dayRange(i), st = isDone(i) ? '✓' : (parts(i) > 0 ? '◐' : (i < cur ? '!' : ''));
+      g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-st">' + st + '</span><b>' + i + '</b><small>ص ' + dr.start + '–' + dr.end + '</small></button>';
     }
     $('dayGrid').innerHTML = g;
     var mb = $('missedBanner');
@@ -286,7 +287,7 @@
     var k = 0; for (var i = 0; i < 114; i++) { if (S.meta.suraPage[i] <= p) k = i; }
     return S.meta.suras[k + 1];
   }
-  function showMushaf() {
+  function showMushaf(target) {
     var h = '';
     if (S.last) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">⏩ متابعة القراءة — صفحة ' + S.last.page + ' (' + esc(suraOfPage(S.last.page)) + ')</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604"><button id="goBtn">↩</button></div></div>';
@@ -299,12 +300,14 @@
     if (S.meta && S.meta.suraPage) {
       h += '<h4>السور</h4><div class="suras">' + S.meta.suraPage.map(function (p, i) { return '<button class="sura-btn" data-page="' + p + '"><span>' + (i + 1) + '</span> ' + esc(S.meta.suras[i + 1]) + ' <small>ص ' + p + '</small></button>'; }).join('') + '</div>';
     }
-    openModal('المصحف', h);
-    var b = $('mBody');
-    if ($('goLast')) $('goLast').onclick = function () { openPage(S.last.page); };
-    $('goBtn').onclick = function () { var n = parseInt($('goNum').value, 10); if (n >= 1 && n <= 604) openPage(n); else toast('أدخل رقم صفحة من 1 إلى 604', 'error'); };
+    var b;
+    if (target) { target.innerHTML = '<div class="card mushaf-card">' + h + '</div>'; b = target; }
+    else { openModal('المصحف', h); b = $('mBody'); }
+    var q = function (id) { return b.querySelector('#' + id); };
+    if (q('goLast')) q('goLast').onclick = function () { openPage(S.last.page); };
+    q('goBtn').onclick = function () { var n = parseInt(q('goNum').value, 10); if (n >= 1 && n <= 604) openPage(n); else toast('أدخل رقم صفحة من 1 إلى 604', 'error'); };
     b.querySelectorAll('[data-page]').forEach(function (x) { x.onclick = function () { openPage(parseInt(x.getAttribute('data-page'), 10)); }; });
-    b.querySelectorAll('[data-delmark]').forEach(function (x) { x.onclick = function () { S.marks.splice(parseInt(x.getAttribute('data-delmark'), 10), 1); LS.set('mk_bookmarks', JSON.stringify(S.marks)); showMushaf(); }; });
+    b.querySelectorAll('[data-delmark]').forEach(function (x) { x.onclick = function () { S.marks.splice(parseInt(x.getAttribute('data-delmark'), 10), 1); LS.set('mk_bookmarks', JSON.stringify(S.marks)); showMushaf(target); }; });
   }
   function showHijriAdjust() {
     var h = hijri(new Date());
@@ -450,5 +453,5 @@
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
   if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
-  window.__MK = { S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render };
+  window.__MK = { showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render };
 })();

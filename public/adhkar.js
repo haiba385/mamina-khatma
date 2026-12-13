@@ -1,4 +1,4 @@
-/* MAMINA-Khatma v2.2.0 — أذكار الصباح والمساء، الأدعية المأثورة، المسبحة
+/* MAMINA-Khatma v2.3.0 — الأذكار (الصباح والمساء، الدعاء الجامع، الأدعية المأثورة) مع التلاوة الصوتية، المسبحة
    Source des textes : حصن المسلم (د. سعيد بن علي بن وهف القحطاني),
    transcription JSON Abdellah SELLAM (MIT), asellam/HisnElMuslim@872764c. */
 'use strict';
@@ -26,19 +26,21 @@
   function plural(n) { return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتان' : (n <= 10 ? n + ' مرات' : n + ' مرة'); }
 
   /* ================= navigation ================= */
-  var SUB = { ward: 'ختمة القرآن الكريم · رواية ورش عن نافع', adhkar: 'أذكار الصباح والمساء', duas: 'الأدعية والأذكار المأثورة', tasbih: 'المسبحة' };
+  var SUB = { ward: 'ختمة القرآن الكريم · رواية ورش عن نافع', mushaf: 'المصحف · رواية ورش عن نافع', adhkar: 'الأذكار والأدعية المأثورة', tasbih: 'المسبحة' };
   var current = 'ward';
   function show(tab) {
+    if (tab === 'duas') { seg = 'd'; tab = 'adhkar'; }
     if (!SUB[tab]) tab = 'ward';
     current = tab;
     document.body.setAttribute('data-tab', tab);
-    ['ward', 'adhkar', 'duas', 'tasbih'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
+    ['ward', 'mushaf', 'adhkar', 'tasbih'].forEach(function (t) { $('v-' + t).hidden = t !== tab; });
     document.querySelectorAll('#tabbar .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
     $('hdrSub').textContent = SUB[tab];
     window.scrollTo(0, 0);
     if (tab === 'adhkar') renderAdhkar();
-    if (tab === 'duas') renderDuas();
+    if (tab === 'mushaf') MK.showMushaf($('mushafBox'));
     if (tab === 'tasbih') renderTasbih();
+    if (tab !== 'tasbih') closeOver();
     if (tab === 'ward') renderQuick();
     try { history.replaceState(null, '', tab === 'ward' ? location.pathname : '#' + tab); } catch (e) { }
   }
@@ -58,7 +60,7 @@
   var seg = null;
   var jamiCh = null;
   function chapterOf(s) {
-    if (s === 'j') { if (!jamiCh) jamiCh = { t: 'دعاء جامع', i: data.jami.map(function (r) { var it = data.chapters[r[0]].i[r[1]]; return { x: it.x, c: 1, r: it.r }; }) }; return jamiCh; }
+    if (s === 'j') { if (!jamiCh) jamiCh = { t: 'دعاء جامع', i: data.jami.map(function (r) { var it = data.chapters[r[0]].i[r[1]]; return { x: it.x, c: 1, r: it.r, a: it.a }; }) }; return jamiCh; }
     return data.chapters[s === 'm' ? MORNING : EVENING];
   }
   function adkProgress(s) {
@@ -69,6 +71,8 @@
   function renderAdhkar() {
     if (!seg) seg = autoSeg();
     document.querySelectorAll('[data-adk]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-adk') === seg); });
+    $('adkPane').hidden = seg === 'd'; $('duaPane').hidden = seg !== 'd';
+    if (seg === 'd') { renderDuas(); return; }
     $('adkNote').textContent = seg === 'j' ? 'دعاء جامع مؤلَّف من أدعية نبوية ثابتة، مرتبة فقرة بعد فقرة، ومصدر كل فقرة تحتها (من «حصن المسلم»). المس الفقرة بعد قراءتها ليُحفظ موضعك.' : 'المس بطاقة الذكر لعدّه. يُحفظ موضعك تلقائيا، ويبدأ العدّ من جديد كل يوم.';
     loadData().then(function () {
       var ch = chapterOf(seg), st = adkState()[seg];
@@ -77,6 +81,7 @@
         var n = Math.min(st[k] || 0, it.c), done = n >= it.c;
         h += '<article class="dk' + (done ? ' done' : '') + '" data-k="' + k + '">' +
           '<div class="dk-top"><span class="dk-no">' + (k + 1) + '</span>' + (seg === 'j' ? '' : '<span class="dk-cnt">' + plural(it.c) + '</span>') +
+          (it.a ? '<button class="dk-play" data-play="' + k + '" aria-label="استماع"><svg class="ico"><use href="#i-play"/></svg></button>' : '') +
           (n > 0 && !done ? '<button class="dk-undo" data-undo="' + k + '" aria-label="تراجع">↶</button>' : '') + '</div>' +
           '<div class="dk-text">' + textHTML(it.x) + '</div>' +
           '<div class="dk-foot"><div class="dk-pills">' + pills(n, it.c) + '</div>' +
@@ -121,6 +126,7 @@
   }
   $('adkList').addEventListener('click', function (e) {
     if (e.target.closest('details')) return;
+    var pl = e.target.closest('[data-play]'); if (pl) { playAdk(parseInt(pl.getAttribute('data-play'), 10), false); return; }
     var u = e.target.closest('[data-undo]'); if (u) { tapDhikr(parseInt(u.getAttribute('data-undo'), 10), -1); return; }
     var c = e.target.closest('.dk'); if (c && !c.classList.contains('done')) tapDhikr(parseInt(c.getAttribute('data-k'), 10), 1);
   });
@@ -167,12 +173,13 @@
     return '<div class="dua">' +
       '<div class="dk-text">' + textHTML(it.x) + '</div>' +
       '<div class="dua-foot">' + (it.c > 1 ? '<span class="dk-cnt">' + plural(it.c) + '</span>' : '<span></span>') +
-      '<span class="dua-act"><button data-copy="' + key + '" aria-label="نسخ">نسخ</button><button class="star' + (f ? ' on' : '') + '" data-fav="' + key + '" aria-label="المفضلة">' + (f ? '★' : '☆') + '</button></span></div>' +
+      '<span class="dua-act">' + (it.a ? '<button data-dplay="' + key + '" aria-label="استماع"><svg class="ico"><use href="#i-play"/></svg></button>' : '') + '<button data-copy="' + key + '" aria-label="نسخ">نسخ</button><button class="star' + (f ? ' on' : '') + '" data-fav="' + key + '" aria-label="المفضلة">' + (f ? '★' : '☆') + '</button></span></div>' +
       (it.r ? '<details class="dk-ref"><summary>المصدر</summary>' + textHTML(it.r) + '</details>' : '') + '</div>';
   }
   $('duaSearch').addEventListener('input', function (e) { duaFilter = e.target.value; clearTimeout(this._t); this._t = setTimeout(renderDuas, 180); });
   $('duaChips').addEventListener('click', function (e) { var c = e.target.closest('[data-chip]'); if (!c) return; var v = c.getAttribute('data-chip'); duaChip = duaChip === v ? '' : v; renderDuas(); });
   $('duaList').addEventListener('click', function (e) {
+    var dp = e.target.closest('[data-dplay]'); if (dp) { var pp = dp.getAttribute('data-dplay').split(':'), di = data.chapters[+pp[0]].i[+pp[1]]; playList([{ a: di.a, t: data.chapters[+pp[0]].t, el: dp.closest('.dua') }], 0); return; }
     var g = e.target.closest('[data-go2]'); if (g) { seg = g.getAttribute('data-go2') === 'j' ? 'j' : autoSeg(); show('adhkar'); return; }
     var o = e.target.closest('[data-open]'); if (o) { var d = $('duaList').querySelector('.dua-ch[data-ci="' + o.getAttribute('data-open') + '"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
     var fb = e.target.closest('[data-fav]'); if (fb) {
@@ -210,7 +217,8 @@
   var CIRC = 2 * Math.PI * 96;
   function renderTasbih() {
     var it = curItem(), n = T.n[it.id] || 0;
-    $('tsbDhikrs').innerHTML = T.list.map(function (x) { return '<button class="chip' + (x.id === T.cur ? ' on' : '') + '" data-dh="' + esc(x.id) + '">' + esc(x.t.split('،')[0]) + '</button>'; }).join('');
+    layoutTsb();
+    $('tsbDhikrs').innerHTML = T.list.map(function (x) { return '<button class="chip' + (x.id === T.cur ? ' on' : '') + '" data-dh="' + esc(x.id) + '">' + esc(x.t.split('،')[0]) + ((T.n[x.id] || 0) ? ' <small>' + T.n[x.id] + '</small>' : '') + '</button>'; }).join('');
     $('tsbText').textContent = it.t;
     updTsb();
     var on = $('tsbDhikrs').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -224,9 +232,12 @@
     $('tsbRing').style.strokeDashoffset = CIRC * (1 - frac);
     $('tsbTap').classList.toggle('full', g > 0 && n > 0 && n % g === 0);
     $('tsbStats').innerHTML = '<span>اليوم: <b>' + today().n + '</b></span><span>مجموع هذا الذكر: <b>' + (T.tot[it.id] || 0) + '</b></span>';
+    var chip = $('tsbDhikrs').querySelector('[data-dh="' + it.id + '"]'); if (chip) chip.innerHTML = esc(it.t.split('،')[0]) + (n ? ' <small>' + n + '</small>' : '');
+    if (!$('tsbOver').hidden) { $('tsoNum').textContent = n; $('tsoOf').textContent = $('tsbOf').textContent; $('tsoText').textContent = it.t; }
     renderQuick();
   }
   function tap() {
+    if (moving) return;
     var it = curItem(), g = it.g || 0;
     T.n[it.id] = (T.n[it.id] || 0) + 1; T.tot[it.id] = (T.tot[it.id] || 0) + 1; today().n++;
     saveT(); updTsb();
@@ -255,6 +266,78 @@
     };
   };
 
+  /* ---- المسبحة : الحجم، التحريك، وضع ملء الشاشة ---- */
+  var moving = false, SZ = { s: 180, m: 240, l: 300 };
+  function layoutTsb() {
+    var b = $('tsbTap'), w = SZ[T.sz || 'm'];
+    b.style.width = w + 'px';
+    document.querySelectorAll('#tsbSize [data-sz]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-sz') === (T.sz || 'm')); });
+    if (T.pos) {
+      b.classList.add('floating');
+      var x = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, T.pos.x * innerWidth)), y = Math.max(w / 2 + 70, Math.min(innerHeight - w / 2 - 80, T.pos.y * innerHeight));
+      b.style.left = (x - w / 2) + 'px'; b.style.top = (y - w / 2) + 'px';
+    } else { b.classList.remove('floating'); b.style.left = b.style.top = ''; }
+    $('tsbTap').parentNode.classList.toggle('has-float', !!T.pos);
+  }
+  window.addEventListener('resize', function () { if (current === 'tasbih') layoutTsb(); });
+  $('tsbSize').addEventListener('click', function (e) { var c = e.target.closest('[data-sz]'); if (!c) return; T.sz = c.getAttribute('data-sz'); saveT(); layoutTsb(); });
+  $('tsbPosReset').onclick = function () { T.pos = null; saveT(); layoutTsb(); toast('عاد الزر إلى مكانه'); };
+  $('tsbMove').onclick = function () {
+    moving = !moving; $('tsbMove').classList.toggle('on', moving); $('tsbTap').classList.toggle('moving', moving);
+    if (moving) { if (!T.pos) { var r = $('tsbTap').getBoundingClientRect(); T.pos = { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }; layoutTsb(); } toast('اسحب الدائرة إلى المكان المناسب ثم اضغط زر التحريك مرة أخرى'); }
+    else { saveT(); toast('حُفظ مكان الزر'); }
+  };
+  (function () {
+    var b = $('tsbTap'), drag = null;
+    b.addEventListener('pointerdown', function (e) { if (!moving) return; e.preventDefault(); b.setPointerCapture(e.pointerId); drag = { dx: e.clientX - (T.pos.x * innerWidth), dy: e.clientY - (T.pos.y * innerHeight) }; });
+    b.addEventListener('pointermove', function (e) { if (!moving || !drag) return; T.pos = { x: (e.clientX - drag.dx) / innerWidth, y: (e.clientY - drag.dy) / innerHeight }; layoutTsb(); });
+    b.addEventListener('pointerup', function () { drag = null; });
+  })();
+  function closeOver() { $('tsbOver').hidden = true; document.body.classList.remove('no-scroll'); }
+  $('tsbFull').onclick = function () { $('tsbOver').hidden = false; document.body.classList.add('no-scroll'); updTsb(); };
+  $('tsoClose').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  $('tsoClose').onclick = function (e) { e.stopPropagation(); closeOver(); };
+  $('tsbOver').addEventListener('pointerdown', function (e) { if (e.target.closest('#tsoClose')) return; e.preventDefault(); tap(); var o = $('tsbOver'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); });
+
+  /* ---- التلاوة الصوتية (hisnmuslim.com — حمد الدريهم) ---- */
+  var au = new Audio(); au.preload = 'none';
+  var queue = [], qi = 0, curEl = null;
+  function markPlaying(el) { if (curEl) curEl.classList.remove('playing'); curEl = el || null; if (curEl) { curEl.classList.add('playing'); curEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+  function setIcon(p) { $('apToggle').querySelector('use').setAttribute('href', p ? '#i-pause' : '#i-play'); $('adkPlayAll').querySelector('use').setAttribute('href', p && queue.length > 1 ? '#i-pause' : '#i-play'); }
+  function playCur() {
+    if (qi >= queue.length) { stopAudio(); toast('انتهت التلاوة'); return; }
+    var q = queue[qi];
+    au.src = data.audio.base + q.a + '.mp3';
+    markPlaying(typeof q.el === 'function' ? q.el() : q.el);
+    $('aPlayer').hidden = false; $('apTitle').textContent = q.t + (queue.length > 1 ? ' (' + (qi + 1) + '/' + queue.length + ')' : '');
+    try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: q.t, artist: 'حمد الدريهم', album: 'MAMINA-Khatma — الأذكار' }); } catch (e) { }
+    au.play().then(function () { setIcon(true); }).catch(function () { toast('تعذّر تشغيل الصوت — تحقق من الاتصال بالإنترنت', 'error'); stopAudio(); });
+  }
+  function playList(list, i) { if (!list.length) { toast('لا يوجد تسجيل صوتي لهذا الذكر', 'error'); return; } queue = list; qi = i || 0; playCur(); }
+  function stopAudio() { au.pause(); queue = []; markPlaying(null); $('aPlayer').hidden = true; setIcon(false); }
+  au.addEventListener('ended', function () { qi++; playCur(); });
+  au.addEventListener('error', function () { if (queue.length) { toast('تعذّر تحميل التسجيل', 'error'); qi++; playCur(); } });
+  $('apToggle').onclick = function () { if (au.paused) au.play().then(function () { setIcon(true); }); else { au.pause(); setIcon(false); } };
+  $('apStop').onclick = stopAudio;
+  function adkQueue() {
+    var ch = chapterOf(seg), list = [], s = seg;
+    ch.i.forEach(function (it, k) { if (it.a) list.push({ a: it.a, k: k, t: (s === 'm' ? 'أذكار الصباح' : s === 'e' ? 'أذكار المساء' : 'الدعاء الجامع') + ' — ' + (k + 1), el: function () { return $('adkList').querySelector('.dk[data-k="' + k + '"]'); } }); });
+    return list;
+  }
+  function playAdk(k, all) {
+    var list = adkQueue(), i = 0;
+    for (var j = 0; j < list.length; j++) if (list[j].k === k) i = j;
+    playList(all ? list : [list[i]], all ? i : 0);
+  }
+  $('adkPlayAll').onclick = function () {
+    if (queue.length > 1 && !au.paused) { au.pause(); setIcon(false); return; }
+    if (queue.length > 1 && au.paused && au.src) { au.play().then(function () { setIcon(true); }); return; }
+    var list = adkQueue(), st = adkState()[seg], ch = chapterOf(seg), start = 0;
+    for (var j = 0; j < list.length; j++) { var k = list[j].k; if ((st[k] || 0) < ch.i[k].c) { start = j; break; } }
+    playList(list, start);
+  };
+  document.addEventListener('click', function (e) { var t = e.target.closest('[data-adk]'); if (t) stopAudio(); }, true);
+
   /* ================= accueil : raccourcis ================= */
   function renderQuick() {
     var s = autoSeg();
@@ -265,6 +348,8 @@
     var it = curItem(); $('qTasbihS').textContent = it.t.split('،')[0] + ' · ' + (T.n[it.id] || 0);
   }
   $('qAdhkar').onclick = function () { seg = autoSeg(); show('adhkar'); };
+
+  $('btnMushaf').onclick = function () { show('mushaf'); };
 
   /* ================= démarrage ================= */
   loadData().then(renderQuick).catch(function () { });

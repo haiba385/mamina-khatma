@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="/style.css?v=2.0.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.2.0">
+<link rel="stylesheet" href="/theme.css?v=2.3.0">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -32,6 +32,10 @@
     <symbol id="i-lantern" viewBox="0 0 24 24"><path d="M12 2v2.5M9 4.5h6M8 7.5h8l1.5 3v6L16 20H8l-1.5-3.5v-6L8 7.5Z"/><path d="M12 10.5c1.2 1.3 1.2 3.2 0 4.5-1.2-1.3-1.2-3.2 0-4.5Z"/><path d="M9 22h6"/></symbol>
     <symbol id="i-beads" viewBox="0 0 24 24"><circle cx="12" cy="4" r="1.6"/><circle cx="17.7" cy="6.3" r="1.6"/><circle cx="20" cy="12" r="1.6"/><circle cx="17.7" cy="17.7" r="1.6"/><circle cx="6.3" cy="6.3" r="1.6"/><circle cx="4" cy="12" r="1.6"/><circle cx="6.3" cy="17.7" r="1.6"/><path d="M12 18v4M10.5 21.5h3"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5-10-6.5Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-quran" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M12 6.5l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.3 1-2Z"/></symbol>
   </defs>
 </svg>
 
@@ -90,6 +94,7 @@
       </section>
 
       <section class="card stats">
+        <div class="ring-box"><svg viewBox="0 0 100 100" class="ring"><circle cx="50" cy="50" r="42" class="rbg"/><circle cx="50" cy="50" r="42" class="rfg" id="sRing"/></svg><b id="sRingPct">0%</b><small>من الختمة</small></div>
         <div class="stat"><b id="sPages">0</b><span>صفحة مقروءة</span></div>
         <div class="stat"><b id="sDays">0</b><span>يوم مكتمل / 30</span></div>
         <div class="stat"><b id="sStreak">0</b><span>أيام متتالية</span></div>
@@ -98,7 +103,7 @@
       </section>
 
       <section class="card">
-        <h2>أيام الدورة</h2>
+        <h2>أيام الدورة <small class="h2s">اضغط على يوم لعرض ورده</small></h2>
         <div class="legend"><span class="lg done"></span>مكتمل <span class="lg today"></span>اليوم <span class="lg missed"></span>فائت <span class="lg part"></span>جزئي</div>
         <div class="grid" id="dayGrid"></div>
       </section>
@@ -111,27 +116,31 @@
 
     <!-- ===== الأذكار ===== -->
     <div class="view" id="v-adhkar" hidden>
-      <div class="seg" role="tablist">
-        <button class="seg-b" data-adk="m" role="tab"><svg class="ico"><use href="#i-sun"/></svg> الصباح</button>
-        <button class="seg-b" data-adk="e" role="tab"><svg class="ico"><use href="#i-moon"/></svg> المساء</button>
-        <button class="seg-b" data-adk="j" role="tab"><svg class="ico"><use href="#i-lantern"/></svg> دعاء جامع</button>
+      <div class="seg seg4" role="tablist">
+        <button class="seg-b" data-adk="m" role="tab"><svg class="ico"><use href="#i-sun"/></svg><span>الصباح</span></button>
+        <button class="seg-b" data-adk="e" role="tab"><svg class="ico"><use href="#i-moon"/></svg><span>المساء</span></button>
+        <button class="seg-b" data-adk="j" role="tab"><svg class="ico"><use href="#i-lantern"/></svg><span>دعاء جامع</span></button>
+        <button class="seg-b" data-adk="d" role="tab"><svg class="ico"><use href="#i-book"/></svg><span>الأدعية</span></button>
       </div>
+      <div id="adkPane">
       <div class="adk-head card">
         <div class="adk-prog"><div class="adk-bar" id="adkBar"></div></div>
-        <div class="adk-meta"><span id="adkCount"></span><button class="link sm" id="adkReset">إعادة البدء</button></div>
+        <div class="adk-meta"><span id="adkCount"></span><span class="adk-btns"><button class="pill-btn" id="adkPlayAll"><svg class="ico"><use href="#i-play"/></svg> استماع للكل</button><button class="link sm" id="adkReset">إعادة البدء</button></span></div>
         <p class="note" id="adkNote"></p>
       </div>
       <div id="adkList"></div>
-    </div>
-
-    <!-- ===== الأدعية ===== -->
-    <div class="view" id="v-duas" hidden>
+      </div>
+      <div id="duaPane" hidden>
       <div class="card search-card">
         <input class="field" id="duaSearch" type="search" placeholder="ابحث في الأبواب والأدعية…" autocomplete="off">
         <div class="chips" id="duaChips"></div>
       </div>
       <div id="duaList"></div>
+      </div>
     </div>
+
+    <!-- ===== المصحف ===== -->
+    <div class="view" id="v-mushaf" hidden><div id="mushafBox"></div></div>
 
     <!-- ===== المسبحة ===== -->
     <div class="view" id="v-tasbih" hidden>
@@ -144,11 +153,18 @@
           <span class="tsb-of" id="tsbOf"></span>
         </button>
         <div class="tsb-tools">
+          <button class="btn ghost sm" id="tsbMove" aria-label="تحريك الزر"><svg class="ico"><use href="#i-move"/></svg></button>
+          <button class="btn ghost sm" id="tsbFull" aria-label="اللمس في أي مكان"><svg class="ico"><use href="#i-expand"/></svg></button>
           <button class="btn ghost sm" id="tsbUndo">↶ تراجع</button>
           <button class="btn ghost sm" id="tsbReset">تصفير</button>
           <button class="btn ghost sm" id="tsbTarget">الهدف</button>
         </div>
         <div class="tsb-stats" id="tsbStats"></div>
+      </div>
+      <div class="card tsb-set">
+        <div class="row"><label>حجم زر العدّ</label><div class="chips" id="tsbSize"><button class="chip" data-sz="s">صغير</button><button class="chip" data-sz="m">متوسط</button><button class="chip" data-sz="l">كبير</button></div></div>
+        <div class="row"><label>مكان الزر</label><button class="link sm" id="tsbPosReset">إرجاعه إلى مكانه</button></div>
+        <p class="note">اضغط زر التحريك ثم اسحب الدائرة إلى المكان الذي يناسب إصبعك. ولكل ذكر عدده المحفوظ: انتقل بين الأذكار وارجع فتجد العدد حيث تركته.</p>
       </div>
       <button class="btn ghost" id="tsbAdd">＋ إضافة ذكر خاص</button>
     </div>
@@ -159,10 +175,21 @@
 
   <nav class="tabbar" id="tabbar" aria-label="الأقسام">
     <button class="tab" data-tab="ward"><svg class="ico"><use href="#i-book"/></svg><span>الورد</span></button>
-    <button class="tab" data-tab="adhkar"><svg class="ico"><use href="#i-sun"/></svg><span>الأذكار</span></button>
-    <button class="tab" data-tab="duas"><svg class="ico"><use href="#i-lantern"/></svg><span>الأدعية</span></button>
+    <button class="tab" data-tab="mushaf"><svg class="ico"><use href="#i-quran"/></svg><span>المصحف</span></button>
+    <button class="tab" data-tab="adhkar"><svg class="ico"><use href="#i-lantern"/></svg><span>الأذكار</span></button>
     <button class="tab" data-tab="tasbih"><svg class="ico"><use href="#i-beads"/></svg><span>المسبحة</span></button>
   </nav>
+</div>
+
+<div class="tsb-over" id="tsbOver" hidden>
+  <div class="tso-top"><span id="tsoText"></span><button class="icon-btn" id="tsoClose" aria-label="خروج">✕</button></div>
+  <div class="tso-num" id="tsoNum">0</div><div class="tso-of" id="tsoOf"></div>
+  <div class="tso-hint">المس أي مكان للعدّ</div>
+</div>
+<div class="aplayer" id="aPlayer" hidden>
+  <button class="icon-btn" id="apToggle" aria-label="تشغيل/إيقاف"><svg class="ico"><use href="#i-pause"/></svg></button>
+  <div class="ap-txt"><b id="apTitle"></b><small>بصوت حمد الدريهم · hisnmuslim.com</small></div>
+  <button class="icon-btn" id="apStop" aria-label="إغلاق">✕</button>
 </div>
 
 <!-- Reader -->
@@ -190,7 +217,7 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/app.js?v=2.2.0"></script>
-<script src="/adhkar.js?v=2.2.0"></script>
+<script src="/app.js?v=2.3.0"></script>
+<script src="/adhkar.js?v=2.3.0"></script>
 </body>
 </html>
