@@ -1,9 +1,39 @@
-/* MAMINA-Khatma v2.16.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.17.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.16.0';
+  var VERSION = '2.17.0';
+  var VERSION_DATE = '13/12/2026';
+  /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
+  function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+  function vnewer(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
+  function checkUpdate(cb) {
+    fetch('/sw.js?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = /mk-v([0-9.]+)/.exec(t); var live = m ? m[1] : null;
+      cb({ live: live, newer: !!(live && vnewer(live, VERSION)) });
+    }).catch(function () { cb({ err: 1 }); });
+  }
+  function applyUpdate() {
+    toast('جارٍ التحديث…');
+    var go = function () { location.reload(); };
+    try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update().then(function () { setTimeout(go, 1500); }, go); else go(); }, go); else go(); } catch (e) { go(); }
+  }
+  function versionBox(id) {
+    return '<div class="ver-box" id="' + id + '"><span class="ver-tag">الإصدار <b>' + VERSION + '</b></span><small>' + VERSION_DATE + '</small><button class="link sm" data-vchk="1">التحقق من التحديث</button><span class="ver-res"></span></div>';
+  }
+  function bindVersion(root) {
+    (root || document).querySelectorAll('[data-vchk]').forEach(function (b) {
+      b.onclick = function () {
+        var res = b.parentNode.querySelector('.ver-res'); res.textContent = 'جارٍ التحقق…';
+        checkUpdate(function (r) {
+          if (r.err) { res.textContent = 'تعذّر التحقق؛ تحقق من الاتصال.'; return; }
+          if (r.newer) { res.innerHTML = 'نسخة أحدث متاحة: <b>' + r.live + '</b> <button class="btn primary sm" data-vupd="1">تحديث الآن</button>'; res.querySelector('[data-vupd]').onclick = applyUpdate; }
+          else res.textContent = '✓ لديك أحدث نسخة (' + (r.live || VERSION) + ')';
+        });
+      };
+    });
+  }
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -227,6 +257,7 @@
     }
     renderLag(cur);
     renderJuz();
+    try { renderNextOcc(); } catch (e) { }
     renderKhBar();
     var mb = $('missedBanner');
     if (missed.length) {
@@ -353,10 +384,15 @@
     $('reader').hidden = false; document.body.style.overflow = 'hidden';
     applyFont(); askWake(); $('rSpeed').textContent = S.speed; $('rPage').textContent = '';
     loadDay(d).then(function (rows) {
-      var html = '', page = null, buf = '';
-      function flush() { if (page != null) html += '<section class="qpage" data-p="' + page + '"><div class="qtext">' + buf + '</div><div class="pno">صفحة ' + arNum(page) + '</div></section>'; buf = ''; }
+      var html = '', page = null, buf = '', psura = null;
+      /* v2.17.0 — رأس كل صفحة : السورة والجزء والحزب (جدول quran-meta لورش، مطابق لترقيم مجمع الملك فهد صفحةً صفحة) */
+      function phead(p, s) {
+        var m = S.pm && S.pm[p - 1], q = m ? ['', ' ¼', ' ½', ' ¾'][(m[3] - 1) % 4] : '';
+        return '<div class="qp-head"><span>سورة ' + esc(S.meta ? S.meta.suras[s] : s) + '</span>' + (m ? '<span>الجزء ' + arNum(m[1]) + ' · الحزب ' + arNum(m[2]) + q + '</span>' : '') + '</div>';
+      }
+      function flush() { if (page != null) html += '<section class="qpage" data-p="' + page + '">' + phead(page, psura) + '<div class="qtext">' + buf + '</div><div class="pno">صفحة ' + arNum(page) + '</div></section>'; buf = ''; }
       rows.forEach(function (a) {
-        if (a[0] !== page) { flush(); page = a[0]; }
+        if (a[0] !== page) { flush(); page = a[0]; psura = a[1]; }
         if (a[2] === 1) {
           buf += '</div><div class="surah-h">سورة ' + esc(S.meta ? S.meta.suras[a[1]] : a[1]) + '</div>' + (a[1] !== 9 ? '<div class="basmala">' + BASMALA + '</div>' : '') + '<div class="qtext">';
         }
@@ -504,8 +540,48 @@
     var k = 0; for (var i = 0; i < 114; i++) { if (S.meta.suraPage[i] <= p) k = i; }
     return S.meta.suras[k + 1];
   }
+  /* v2.17.0 — البحث في النص القرآني (نص ورش، مع تجاهل الحركات وعلامات الضبط وصور الهمزة والألف) */
+  var normRows = null;
+  function qnorm(t) {
+    /* هيكل حرفي للمطابقة : حذف الحركات وعلامات الضبط والأرقام والألفات والهمزات والمسافات، وتوحيد الياء والتاء المربوطة،
+       فتتطابق «يا أيها الذين آمنوا» مع «يَٰٓأَيُّهَا اَ۬لذِينَ ءَامَنُوٓاْ» */
+    return String(t).replace(/[\u0660-\u0669\u06F0-\u06F9\d]/g, '').replace(/[\u064B-\u065F\u06D6-\u06ED\u08D3-\u08FF\u0640]/g, '')
+      .replace(/[\u0649\u06CC\u06D2\u0626]/g, 'ي').replace(/\u0629/g, 'ه').replace(/\u0624/g, 'و')
+      .replace(/[\u0627\u0622\u0623\u0625\u0671\u0672\u0673\u0621\u0670]/g, '')
+      .replace(/[\s\u00a0\u200c-\u200f]+/g, '');
+  }
+  function qsearch(q, cb) {
+    loadAll().then(function (rows) {
+      if (!normRows) normRows = rows.map(function (r) { return qnorm(r[3]); });
+      var n = qnorm(q), out = [], total = 0; if (n.length < 2) return cb(null);
+      /* الرسم العثماني : «الصلاة، الزكاة، الحياة» تُكتب «الصلوة، الزكوة، الحيوة» */
+      var n2 = /اة/.test(q) ? qnorm(q.replace(/اة/g, 'وة')) : null;
+      for (var i = 0; i < rows.length; i++) if (normRows[i].indexOf(n) > -1 || (n2 && normRows[i].indexOf(n2) > -1)) { total++; if (out.length < 100) out.push(rows[i]); }
+      cb({ list: out, total: total });
+    }).catch(function () { cb({ err: 1 }); });
+  }
+  function bindSearch(b) {
+    var inp = b.querySelector('#qsIn'), outEl = b.querySelector('#qsOut'), t = null; if (!inp) return;
+    inp.oninput = function () {
+      clearTimeout(t); var v = inp.value;
+      t = setTimeout(function () {
+        if (qnorm(v).length < 2) { outEl.innerHTML = ''; return; }
+        outEl.innerHTML = '<p class="note">جارٍ البحث…</p>';
+        qsearch(v, function (r) {
+          if (!r) { outEl.innerHTML = ''; return; }
+          if (r.err) { outEl.innerHTML = '<p class="note">تعذّر تحميل نص المصحف؛ تحقق من الاتصال.</p>'; return; }
+          if (!r.total) { outEl.innerHTML = '<p class="note">لا نتائج لـ «' + esc(v) + '».</p>'; return; }
+          outEl.innerHTML = '<p class="note qs-n">' + r.total + ' آية' + (r.total > 100 ? ' — تُعرض أول 100' : '') + '</p>' + r.list.map(function (a) {
+            var tx = String(a[3]).replace(/[\u0660-\u0669]+\s*$/, ''), sh = tx.length > 140 ? tx.slice(0, 140) + '…' : tx;
+            return '<button class="qs-r" data-qk="' + a[1] + ':' + a[2] + '" data-qp="' + a[0] + '"><b>' + esc(S.meta ? S.meta.suras[a[1]] : a[1]) + ' ' + arNum(a[2]) + ' · ص ' + arNum(a[0]) + '</b><span class="qs-t">' + esc(sh) + '</span></button>';
+          }).join('');
+          outEl.querySelectorAll('[data-qk]').forEach(function (x) { x.onclick = function () { pendingAya = x.getAttribute('data-qk'); openPage(+x.getAttribute('data-qp')); }; });
+        });
+      }, 280);
+    };
+  }
   function showMushaf(target) {
-    var h = '';
+    var h = '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔎 ابحث في نص القرآن: كلمة أو عبارة"><div id="qsOut"></div></div>';
     if (S.last) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">⏩ متابعة القراءة — صفحة ' + S.last.page + ' (' + esc(suraOfPage(S.last.page)) + ')</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604"><button id="goBtn">↩</button></div></div>';
     if (S.marks.length) {
@@ -526,11 +602,23 @@
     b.querySelectorAll('[data-page]').forEach(function (x) { x.onclick = function () { openPage(parseInt(x.getAttribute('data-page'), 10)); }; });
     b.querySelectorAll('[data-gomark]').forEach(function (x) { x.onclick = function () { goMark(S.marks[+x.getAttribute('data-gomark')]); }; });
     b.querySelectorAll('[data-renmark]').forEach(function (x) { x.onclick = function () { editMark(+x.getAttribute('data-renmark'), function () { showMushaf(target); }); }; });
+    bindSearch(b);
 
   }
   /* v2.16.0 — التقويم الهجري : تعديل −2…+2 ومواعيد قادمة (بحث يوما بيوم في 400 يوم بالتقويم نفسه مع التعديل) */
   var OCC = [[9, 1, 'أول رمضان'], [10, 1, 'عيد الفطر'], [12, 9, 'يوم عرفة'], [12, 10, 'عيد الأضحى'], [1, 1, 'رأس السنة الهجرية'], [1, 10, 'يوم عاشوراء']];
+  var occCache = null;
   function upcoming() {
+    var ck = localISO() + '|' + S.offset; if (occCache && occCache.k === ck) return occCache.v;
+    occCache = { k: ck, v: upcomingCalc() }; return occCache.v;
+  }
+  function renderNextOcc() {
+    if (!$('qCal')) return;
+    var o = upcoming()[0]; if (!o) return;
+    $('qCalS').textContent = o.n + ' · ' + o.h.day + ' ' + HMONTHS[o.h.month - 1];
+    $('qCalIn').textContent = inDays(o.in);
+  }
+  function upcomingCalc() {
     var t0 = new Date(); t0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()); var out = [], seen = {};
     for (var i = 0; i <= 400 && out.length < OCC.length; i++) {
       var d = new Date(t0); d.setDate(d.getDate() + i); var h = hijri(d);
@@ -548,7 +636,7 @@
       '<p class="note">التاريخ هنا محسوب بتقويم أم القرى، أما دخول الشهر فيثبت برؤية الهلال؛ فإذا خالف ما أُعلن في بلدك فعدّله بيوم أو يومين.</p>' +
       '<h4>مواعيد قادمة</h4><div class="occ-list" id="hjOcc">' + occHTML() + '</div>' +
       '<button class="btn primary" style="width:100%" id="hjOk">تمّ</button>');
-    function upd(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); var x = hijri(new Date()); $('hjPrev').textContent = WEEKDAYS[new Date().getDay()] + ' ' + x.day + ' ' + HMONTHS[x.month - 1] + ' ' + x.year + ' هـ'; $('hjSeg').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-o') === S.offset); }); $('hjOcc').innerHTML = occHTML(); renderDate(); }
+    function upd(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); var x = hijri(new Date()); $('hjPrev').textContent = WEEKDAYS[new Date().getDay()] + ' ' + x.day + ' ' + HMONTHS[x.month - 1] + ' ' + x.year + ' هـ'; $('hjSeg').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-o') === S.offset); }); $('hjOcc').innerHTML = occHTML(); renderDate(); renderNextOcc(); }
     $('hjSeg').onclick = function (e) { var b = e.target.closest('[data-o]'); if (b) upd(+b.getAttribute('data-o')); };
     $('hjOk').onclick = closeModal;
   }
@@ -593,7 +681,7 @@
   }
 
   /* ---------- sauvegarde / restauration ---------- */
-  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin'];
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin', 'mk_fajr'];
   function exportData() {
     var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
@@ -677,6 +765,7 @@
         '<div class="row"><label>سرعة التلاوة في الحفظ</label><div class="chips" id="rtChips">' + (window.__HIFZSET ? window.__HIFZSET.rates.map(function (r) { return '<button class="chip' + (window.__HIFZSET.rate() === r ? ' on' : '') + '" data-rt="' + r + '">' + r + '×</button>'; }).join('') : '') + '</div></div>' +
         '<div class="row"><label>الوضع الليلي للقارئ</label><div class="chips" id="ngChips"><button class="chip' + (!S.night ? ' on' : '') + '" data-ng="0">نهاري</button><button class="chip' + (S.night ? ' on' : '') + '" data-ng="1">ليلي</button></div></div>') +
       sec('🕌', 'أوقات الصلاة والأذان', '<div id="setPt"></div>') +
+      sec('⏰', 'منبه الفجر الذكي', '<div id="setFajr"></div>') +
       sec('📿', 'المسبحة', '<div id="setTsb"></div>') +
       sec('🌙', 'التاريخ والختمة',
         '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
@@ -698,7 +787,7 @@
         '<textarea class="field" id="bText" placeholder="أو الصق نص النسخة الاحتياطية هنا"></textarea>' +
         '<button class="btn ghost" id="bImport">استعادة من النص الملصق</button>') +
       '<p class="note">الإصدار ' + VERSION + ' · نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10). الأذكار والأدعية: حصن المسلم للدكتور سعيد بن علي بن وهف القحطاني، نسخة Abdellah SELLAM (رخصة MIT). الخطوط: خط مجمع الملك فهد لورش، وشهرزاد وأميري قرآن وأميري وتجوال (رخصة OFL). أوقات الصلاة: مكتبة adhan من Batoul Apps (رخصة MIT).</p>';
-    openModal('الإعدادات', h);
+    openModal('الإعدادات', versionBox('verSet') + h); bindVersion($('mBody'));
     function setOff(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); $('oV').textContent = (S.offset > 0 ? '+' : '') + S.offset; renderDate(); }
     $('oM').onclick = function () { setOff(S.offset - 1); }; $('oP').onclick = function () { setOff(S.offset + 1); };
     $('fM').onclick = function () { setFont(S.font - 2); $('fV').textContent = S.font; }; $('fP').onclick = function () { setFont(S.font + 2); $('fV').textContent = S.font; };
@@ -725,6 +814,7 @@
     lockSettings();
     if (window.__TSBSET) window.__TSBSET.mount($('setTsb'));
     if (window.__PT && $('setPt')) window.__PT.mountSettings($('setPt'));
+    if (window.__FAJR && $('setFajr')) window.__FAJR.mount($('setFajr'));
     $('hsM').onclick = function () { if (window.__HIFZSET) $('hsV').textContent = window.__HIFZSET.setFs(+$('hsV').textContent - 2); };
     $('hsP').onclick = function () { if (window.__HIFZSET) $('hsV').textContent = window.__HIFZSET.setFs(+$('hsV').textContent + 2); };
     $('rtChips').onclick = function (e) { var c = e.target.closest('[data-rt]'); if (!c || !window.__HIFZSET) return; window.__HIFZSET.setRate(+c.getAttribute('data-rt')); $('rtChips').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
@@ -826,6 +916,8 @@
   $('rBody').addEventListener('touchstart', function () { if (scrollTimer) stopScroll(); }, { passive: true });
   $('btnMushaf').onclick = showMushaf;
   $('hijriBox').onclick = showHijriAdjust;
+  if ($('qCal')) $('qCal').onclick = showHijriAdjust;
+  try { renderNextOcc(); } catch (e) { }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!$('modal').hidden) closeModal(); else if (!$('reader').hidden) closeReader(); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { renderDate(); render(); if (!$('reader').hidden) askWake(); } else { saveLast(); } });
 
@@ -841,8 +933,9 @@
     $('lkInvLater').onclick = function () { LS.set('mk_lock_ask', String(Date.now())); closeModal(); };
     $('lkInvNever').onclick = function () { LS.set('mk_lock_ask', 'never'); closeModal(); toast('يمكنك إنشاء الرمز متى شئت من الإعدادات'); };
   }, 1200);
+  fetch('/data/pagemeta.json').then(function (r) { return r.json(); }).then(function (j) { if (Array.isArray(j) && j.length === TOTAL_PAGES) S.pm = j; }).catch(function () { });
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
   if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
-  window.__MK = { addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings };
+  window.__MK = { addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate };
 })();

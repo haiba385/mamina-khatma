@@ -7,21 +7,22 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MAMINA-Khatma">
+<meta name="apple-mobile-web-app-title" content="ختمة مامين">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
-<title>MAMINA-Khatma</title>
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" href="/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>ختمة مامين</title>
+<link rel="manifest" href="/manifest.json?v=2.17.0">
+<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.17.0">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.17.0">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="/style.css?v=2.0.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.16.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.16.0">
+<link rel="stylesheet" href="/theme.css?v=2.17.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.17.0">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M15.2 13.2a3.2 3.2 0 1 1-3.4 4.3 2.6 2.6 0 1 0 3.4-4.3z"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10.3 5.2 7.9 4.6 4 4.7v13.5c3.9-.1 6.3.5 8 1.8 1.7-1.3 4.1-1.9 8-1.8V4.7c-3.9-.1-6.3.5-8 1.8Z"/><path d="M12 6.5V20"/></symbol>
     <symbol id="i-stack" viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
@@ -115,6 +116,7 @@
       <section class="quick" id="quickCards">
         <button class="qcard" data-go="adhkar" id="qAdhkar"><svg class="ico"><use href="#i-sun"/></svg><b id="qAdhkarT">أذكار الصباح</b><small id="qAdhkarS"></small></button>
         <button class="qcard" data-go="tasbih"><svg class="ico"><use href="#i-beads"/></svg><b>المسبحة</b><small id="qTasbihS"></small></button>
+        <button class="qcard qcal" id="qCal"><svg class="ico"><use href="#i-cal"/></svg><span class="qcal-t"><b>التقويم الهجري</b><small id="qCalS">المواعيد القادمة</small></span><span class="qcal-in" id="qCalIn"></span></button>
       </section>
 
       <div class="seg3" id="wSeg" role="tablist"><button data-wseg="days" class="on">الأيام</button><button data-wseg="juz">الأجزاء</button><button data-wseg="stats">الإحصاء</button></div>
@@ -262,15 +264,16 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.16.0"></script>
-<script src="/app.js?v=2.16.0"></script>
-<script src="/adhkar.js?v=2.16.0"></script>
-<script src="/hifz.js?v=2.16.0"></script>
-<script src="/tajweed.js?v=2.16.0"></script>
-<script src="/ayah.js?v=2.16.0"></script>
-<script src="/tasmee.js?v=2.16.0"></script>
+<script src="/lock.js?v=2.17.0"></script>
+<script src="/app.js?v=2.17.0"></script>
+<script src="/adhkar.js?v=2.17.0"></script>
+<script src="/hifz.js?v=2.17.0"></script>
+<script src="/tajweed.js?v=2.17.0"></script>
+<script src="/ayah.js?v=2.17.0"></script>
+<script src="/tasmee.js?v=2.17.0"></script>
 <script src="/vendor/adhan-4.4.6.min.js"></script>
-<script src="/prayer.js?v=2.16.0"></script>
-<script src="/about.js?v=2.16.0"></script>
+<script src="/prayer.js?v=2.17.0"></script>
+<script src="/fajr.js?v=2.17.0"></script>
+<script src="/about.js?v=2.17.0"></script>
 </body>
 </html>

@@ -4,6 +4,16 @@ Application web de khatma du Coran en 30 jours (rawaya Warsh 'an Nafi', mushaf K
 
 Production : https://mamina-khatma.vercel.app
 
+## v2.17.0 — 13/12/2026
+- Nouvelle icône (emblème hexagonal vert et or, livre ouvert, croissant) ; nom sur l'écran d'accueil : « ختمة مامين ». Anciennes icônes archivées hors dépôt.
+- Mushaf : en-tête de chaque page (sourate, juz, hizb avec quart) — table `data/pagemeta.json` générée depuis quran-meta 7.1.0 (MIT, Warsh), contrôlée contre KFGQPC warshData_v10 : 0 écart de page, 0 écart de juz.
+- Recherche dans le texte coranique (squelette consonantique, insensible aux voyelles, alifs et hamzas ; variante الصلاة/الصلوة).
+- Réveil intelligent du Fajr (`fajr.js`) : décalage avant/après l'adhan, répétitions, intervalle, son, répétition différée, mode nuit, fichier ICS 30 jours, conseil pour l'alarme « Horloge ».
+- Carte « التقويم الهجري » avec la prochaine occasion et le compte à rebours.
+- Icônes d'en-tête agrandies et réparties ; pastille du nombre de ختمات visible.
+- Numéro de version (paramètres, « عن التطبيق ») et bouton « التحقق من التحديث ».
+- « عن التطبيق » réécrit : six familles, 29 fonctions, sept volets d'emploi, sources mises à jour.
+
 ## Fonctions
 - Wird du jour validé par un seul bouton (« تمّ ورد اليوم »), compatible avec les données de la v1.
 - Date hégirienne (calendrier Umm al-Qura, repli arithmétique) avec réglage ±3 jours.

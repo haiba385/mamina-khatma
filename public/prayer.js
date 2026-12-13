@@ -81,7 +81,7 @@
   function renderCard() {
     var box = $('ptCard'); if (!box) return;
     var n = next(), t = n.t;
-    box.innerHTML = '<div class="pt-h"><b>🕌 أوقات الصلاة</b><small>' + esc(C.place || '') + '</small><span class="pt-next">' + NAMES[n.k] + ' بعد ' + left(n.at - new Date()) + '</span></div>' +
+    box.innerHTML = '<div class="pt-h"><b>🕌 أوقات الصلاة</b><small>' + esc(C.place || '') + '</small>' + (function () { var F = window.__FAJR, na = F && F.cfg().on ? F.next() : null; return na ? '<span class="pt-alarm">⏰ ' + hm(na.at) + '</span>' : ''; })() + '<span class="pt-next">' + NAMES[n.k] + ' بعد ' + left(n.at - new Date()) + '</span></div>' +
       '<div class="pt-row">' + ORDER.map(function (k) { return '<div class="pt-c' + (k === n.k && !n.tomorrow ? ' on' : '') + (k === 'sunrise' ? ' sr' : '') + '"><small>' + NAMES[k] + '</small><b>' + hm(t[k]) + '</b></div>'; }).join('') + '</div>';
   }
   /* ---- détail ---- */
@@ -128,10 +128,12 @@
       '<h4>الليل</h4><div class="pt-list"><div class="pt-li"><span>منتصف الليل</span><b>' + hm(n.mid) + '</b></div><div class="pt-li"><span>الثلث الأخير من الليل</span><b>' + hm(n.last) + '</b></div></div>' +
       '<h4>القبلة</h4><div class="pt-qb"><div class="pt-cmp" id="ptCmp"><i class="pt-n">ش</i><span class="pt-arr" id="ptArr" style="transform:rotate(' + q.toFixed(1) + 'deg)">🕋</span></div>' +
       '<div><b>' + Math.round(q) + '° من الشمال</b><small class="note">المسافة إلى الكعبة: ' + Math.round(dist()) + ' كم</small><button class="chip" id="ptCmpOn">🧭 تشغيل البوصلة</button><small class="note" id="ptCmpN"></small></div></div>' +
+      '<button class="btn ghost" id="ptFajr" style="width:100%;margin:4px 0 10px">⏰ منبه الفجر الذكي' + (window.__FAJR && window.__FAJR.cfg().on && window.__FAJR.next() ? ' · ' + hm(window.__FAJR.next().at) : '') + '</button>' +
       '<h4>المعطيات</h4>' + settingsHTML() +
       '<p class="note">التوقيت: UTC' + (tz >= 0 ? '+' : '') + tz + ' · الأوقات محسوبة فلكيا على هاتفك (مكتبة adhan، رخصة MIT)، وقد تختلف دقيقة أو دقيقتين عن تقويم بلدك.</p>');
     bindSettings(showDetail);
     $('ptCmpOn').onclick = compass;
+    $('ptFajr').onclick = function () { if (window.__FAJR) window.__FAJR.open(); };
   }
   /* ---- boussole (iPhone : autorisation demandée au toucher) ---- */
   var cmpOn = false;
@@ -155,5 +157,5 @@
   card.onclick = showDetail;
   renderCard(); setInterval(renderCard, 30000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) renderCard(); });
-  window.__PT = { asr: function (d) { return times(d).asr; }, times: times, mountSettings: function (box) { box.innerHTML = settingsHTML(); bindSettings(null); } };
+  window.__PT = { refresh: function () { try { renderCard(); } catch (e) { } }, asr: function (d) { return times(d).asr; }, times: times, hm: hm, playAdhan: function () { if (!AU.src) return Promise.reject(); AU.currentTime = 0; AU.loop = true; return AU.play(); }, stopAdhan: function () { AU.loop = false; AU.pause(); AU.currentTime = 0; }, mountSettings: function (box) { box.innerHTML = settingsHTML(); bindSettings(null); } };
 })();
