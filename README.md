@@ -74,3 +74,4 @@ Pr Ahmed El Heiba Mamina
   - barre « قرأت n من N صفحة » en direct dans le lecteur ;
   - verrou : invitation à créer un code (tous les 7 jours tant qu'il n'existe pas) ; actions sensibles protégées par le code (annulation d'un ward, nouvelle dorure, archivage, suppression d'une khatma ou d'un signet, restauration, date de début ; délai de grâce 60 s) ; délai de verrouillage au choix (immédiat, 1 min, 5 min) ;
   - misbaha : vibration iPhone (Safari 17.4+/iOS 18, interrupteur `<input switch>`), son « tambour + cloche » à l'objectif, réglages (vibration, son, petite pulsation à chaque compte, essai).
+- v2.10.1 : l'anneau redevient celui de la khatma entière (demande de Pr Ahmed) ; barre « تقدّم الورد » avec % dans la carte du ward ; % visible dans la case d'un jour partiel ; progression liée à la page d'arrêt : rester ~3 s sur une page compte toutes les pages du ward jusqu'à elle (page 13 du jour 1 → 65 %), la dernière page coche le ward.

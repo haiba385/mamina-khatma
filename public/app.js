@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.10.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.10.1 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.10.0';
+  var VERSION = '2.10.1';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -193,17 +193,16 @@
       if (!isDone(i) && i < cur) missed.push(i);
       if (i === cur) c += ' today';
       if (i === d) c += ' sel';
-      var dr = dayRange(i), st = isDone(i) ? '✓' : (isPartial(i) ? '◐' : (i < cur ? '!' : (i === cur ? '•' : ''))), pr = isDone(i) ? 100 : Math.round(pagesRead(i) / dayPages(i) * 100);
+      var dr = dayRange(i), st = isDone(i) ? '✓' : (isPartial(i) ? '\u2066' + Math.round(pagesRead(i) / dayPages(i) * 100) + '%\u2069' : (i < cur ? '!' : (i === cur ? '•' : ''))), pr = isDone(i) ? 100 : Math.round(pagesRead(i) / dayPages(i) * 100);
       var fs = S.meta && S.meta.days && S.meta.days[i - 1] ? S.meta.suras[S.meta.days[i - 1].from[0]] : '';
       g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-n">' + i + '</span><span class="dc-p">ص ' + dr.start + '-' + dr.end + '</span><span class="dc-s">' + esc(fs) + '</span>' + (st ? '<span class="dc-st">' + st + '</span>' : '') + (i === cur ? '<span class="dc-today">اليوم</span>' : '') + '<span class="dc-bar"><i style="width:' + pr + '%"></i></span></button>';
     }
     $('dayGrid').innerHTML = g;
     if ($('wPie')) {
-      var dp = isDone(d) ? 100 : Math.round(pagesRead(d) / dayPages(d) * 100);
-      $('wPie').style.setProperty('--p', dp); $('wPieT').textContent = dp + '%';
-      $('wPieL').textContent = d === cur ? 'من ورد اليوم' : 'من هذا الورد';
-      $('wPieK').textContent = 'الختمة \u2066' + t.pct + '%\u2069';
+      $('wPie').style.setProperty('--p', t.pct); $('wPieT').textContent = t.pct + '%'; $('wPieL').textContent = 'من الختمة';
     }
+    var dp = isDone(d) ? 100 : Math.round(pagesRead(d) / dayPages(d) * 100);
+    if ($('wBar')) { $('wBar').style.width = dp + '%'; $('wBarT').textContent = '\u2066' + dp + '%\u2069'; $('wBarBox').classList.toggle('full', dp >= 100); }
     renderJuz();
     var mb = $('missedBanner');
     if (missed.length) {
@@ -590,6 +589,15 @@
     $('rProgBar').style.width = Math.round(n / tot * 100) + '%';
     $('rProgT').textContent = isDone(d) ? '✓ اكتمل ورد اليوم ' + d : 'قرأت ' + n + ' من ' + tot + ' صفحة';
   }
+  var stopP = null, stopT = 0, STOP_MS = 3000;
+  function trackStop(now) {
+    var p = pageInView(); if (!p || curDay == null) return false;
+    if (p !== stopP) { stopP = p; stopT = now; return false; }
+    if (now - stopT < STOP_MS) return false;
+    var r = dayRange(curDay), ch = false; if (p < r.start || p > r.end) return false;
+    for (var q = r.start; q <= p; q++) if (!READ[q]) { READ[q] = 1; ch = true; }
+    return ch;
+  }
   function trackRead() {
     if ($('reader').hidden) { lastTick = 0; return; }
     var now = Date.now(), dt = lastTick ? Math.min(now - lastTick, 2000) : 0; lastTick = now;
@@ -606,6 +614,7 @@
       var atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 80 && r.bottom <= v.br.bottom + 10 && r.bottom > v.br.top;
       if ((passed || atEnd) && (dwell[p] || 0) >= MIN_DWELL) { READ[p] = 1; changed = true; }
     });
+    if (trackStop(now)) changed = true;
     if (changed) { saveRead(); autoComplete(); readerProg(); }
   }
   function autoComplete() {
