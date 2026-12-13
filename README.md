@@ -43,3 +43,8 @@ Pr Ahmed El Heiba Mamina
 - Table `data/warsh2hafs.json` : correspondance compte de Warsh (madani dernier) → compte koufi, construite à partir des données de quran-ws/qiraat-ayah-map (CC BY 4.0) ; 114/114 sourates conformes au décompte KFGQPC Warsh v10 (6214 versets) ; 6203/6214 fins de verset concordantes, les 11 écarts étant des variantes de lecture (يعملون/تعملون…).
 - Lisibilité du texte coranique : interligne augmenté (lecteur 2,45 ; hifz 2,7, taille 32 px) pour séparer les voyelles des lignes voisines.
 - « عن التطبيق » : présentation, mode d'emploi, installation, sources, texte de partage (WhatsApp / partage natif).
+
+## v2.6.0 (13/12/2026)
+- Tajwid au toucher (hifz) : `tajweed.js` déduit les règles des signes de ḍabṭ du texte KFGQPC Warsh v10 (nun sakina et tanwin, mim sakina, ghunna, qalqala, lam de l'article, madd muttaṣil/munfaṣil/lāzim/badal/līn, naql, taqlīl, ibdāl, tashīl, taghlīẓ al-lām, lafẓ al-jalāla, ṣila). Étiqueté expérimental.
+- Tasmee' expérimental : reconnaissance sur l'appareil (transformers.js 3.8.1, modèle iqbalaesthetic/Basira = ONNX de tarteel-ai/whisper-base-ar-quran, Apache-2.0, révision 314f3d7), alignement mot à mot tolérant aux différences de rasm et de hamza ; signale mots omis (rouge) ou différents (orange).
+- Le service worker ne supprime plus que ses propres caches (`mk-*`) : le modèle téléchargé est conservé lors des mises à jour.

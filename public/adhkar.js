@@ -1,4 +1,4 @@
-/* MAMINA-Khatma v2.5.0 — الأذكار (الصباح والمساء، الدعاء الجامع، الأدعية المأثورة) مع التلاوة الصوتية، المسبحة
+/* MAMINA-Khatma v2.6.0 — الأذكار (الصباح والمساء، الدعاء الجامع، الأدعية المأثورة) مع التلاوة الصوتية، المسبحة
    Source des textes : حصن المسلم (د. سعيد بن علي بن وهف القحطاني),
    transcription JSON Abdellah SELLAM (MIT), asellam/HisnElMuslim@872764c. */
 'use strict';

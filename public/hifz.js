@@ -1,4 +1,4 @@
-/* MAMINA-Khatma v2.5.0 — الحفظ : مقاطع يومية، قراءة، إخفاء للاختبار، تسجيل الصوت وتكراره، مراجعة.
+/* MAMINA-Khatma v2.6.0 — الحفظ : مقاطع يومية، قراءة، إخفاء للاختبار، تسجيل الصوت وتكراره، مراجعة.
    Texte : KFGQPC Warsh v10 (même source que le lecteur). Enregistrements : IndexedDB, sur l'appareil seulement. */
 'use strict';
 (function () {
@@ -158,6 +158,29 @@
 
   /* ---------- lecteur de mémorisation ---------- */
   var curIt = null, hidden = false;
+  /* mots de l'aya : [mots avec lettres], numéro */
+  function ayaWords(a) {
+    var t = String(a[3]).replace(/\u00a0/g, ' ').trim(), m = t.match(/^([\s\S]*?)\s*([\u0660-\u0669]+)$/);
+    var toks = (m ? m[1] : t).split(/\s+/).filter(Boolean);
+    return { toks: toks, words: toks.filter(function (w) { return /[\u0621-\u064a\u06d2]/.test(w); }), num: m ? m[2] : '' };
+  }
+  function wordsHTML(a) {
+    var aw = ayaWords(a), wi = 0;
+    return aw.toks.map(function (w) { return /[\u0621-\u064a\u06d2]/.test(w) ? '<span class="w" data-i="' + (wi++) + '">' + esc(w) + '</span>' : esc(w); }).join(' ') + (aw.num ? '\u00a0' + aw.num : '');
+  }
+  function rowOf(k) { var p = k.split(':'), j = idx[k]; return j === undefined ? null : rows[j]; }
+  function tajSheet(k, i) {
+    if (!window.__TAJ) return;
+    var a = rowOf(k); if (!a) return;
+    var ws = ayaWords(a).words, p = k.split(':'), nx = rowOf(p[0] + ':' + (+p[1] + 1));
+    var nextW = nx ? ayaWords(nx).words[0] : null;
+    var R = window.__TAJ.analyze(ws, i, nextW);
+    var h = '<div class="tj-word">' + esc(ws[i]) + '</div>' +
+      (R.length ? '<ul class="tj-list">' + R.map(function (r) { return '<li><b>' + esc(r.n) + '</b><span>' + esc(r.d) + '</span></li>'; }).join('') + '</ul>'
+        : '<p class="note">لم يظهر في هذه الكلمة حكم من الأحكام التي يتتبعها التطبيق (لا يُذكر المد الطبيعي ولا التفخيم والترقيق العامّان).</p>') +
+      '<p class="note tj-src">تجريبي. يُستخرج الحكم آليا من علامات الضبط في مصحف المدينة برواية ورش (مجمع الملك فهد)، ومن أصول ورش من طريق الأزرق. ما أشكل فاعرضه على شيخك.</p>';
+    MK.openModal('التجويد · ' + suraName(+p[0]) + ' ' + p[1], h);
+  }
   function openReader(id) {
     var it = byId(id); if (!it) return; curIt = it; hidden = false;
     ready().then(function () {
@@ -166,7 +189,7 @@
       rangeRows(it).forEach(function (a) {
         if (a[2] === 1 && a[1] !== last) h += '<div class="surah-h">سورة ' + esc(suraName(a[1])) + '</div>';
         last = a[1];
-        h += '<div class="hz-aya" data-k="' + a[1] + ':' + a[2] + '"><button class="hz-ap" data-ap="' + a[1] + ':' + a[2] + '" aria-label="استمع للآية"><svg class="ico"><use href="#i-play"/></svg></button><span class="qtext">' + MK.ayaHTML(a[3]) + '</span></div>';
+        h += '<div class="hz-aya" data-k="' + a[1] + ':' + a[2] + '"><button class="hz-ap" data-ap="' + a[1] + ':' + a[2] + '" aria-label="استمع للآية"><svg class="ico"><use href="#i-play"/></svg></button><span class="qtext">' + wordsHTML(a) + '</span></div>';
       });
       $('hrBody').innerHTML = h; $('hrBody').classList.remove('masked'); $('hrHide').classList.remove('on');
       document.documentElement.style.setProperty('--hfs', (H.fs || 32) + 'px');
@@ -174,12 +197,13 @@
       renderDock();
     });
   }
-  function closeReader() { stopQari(); stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
+  function closeReader() { if (window.__TASMEE) window.__TASMEE.cancel(); stopQari(); stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
   $('hrClose').onclick = closeReader;
   $('hrHide').onclick = function () { hidden = !hidden; $('hrBody').classList.toggle('masked', hidden); $('hrHide').classList.toggle('on', hidden); $('hrBody').querySelectorAll('.hz-aya.shown').forEach(function (x) { x.classList.remove('shown'); }); toast(hidden ? 'النص مخفي: سمّع من حفظك، والمس الآية لإظهارها' : 'النص ظاهر'); };
   $('hrBody').addEventListener('click', function (e) {
     var b = e.target.closest('[data-ap]'); if (b) { var k = b.getAttribute('data-ap').split(':'); playReciter([[+k[0], +k[1]]], b.closest('.hz-aya')); return; }
-    var a = e.target.closest('.hz-aya'); if (a && hidden) a.classList.toggle('shown');
+    var a = e.target.closest('.hz-aya'); if (a && hidden && !a.classList.contains('shown')) { a.classList.add('shown'); return; }
+    var w = e.target.closest('.w'); if (w && a) tajSheet(a.getAttribute('data-k'), +w.getAttribute('data-i'));
   });
 
   function renderDock() {
@@ -188,7 +212,8 @@
       '<div class="hd-row"><span class="hd-lbl">التكرار</span><button class="hd-rep" id="hdRep"><b>' + n + '</b><small>اضغط بعد كل قراءة</small></button><button class="btn ghost sm" id="hdRep0">تصفير</button>' +
       '<span class="hd-fs"><button class="icon-btn" id="hdFm">ا-</button><button class="icon-btn" id="hdFp">ا+</button></span></div>' +
       '<div class="hd-row hd-qari"><button class="btn primary sm" id="hdQari"><svg class="ico"><use href="#i-play"/></svg> استمع للمقطع</button><select class="field hd-sel" id="hdQ">' + Object.keys(QARI).map(function (k) { return '<option value="' + k + '"' + (k === (H.qr || 'jz') ? ' selected' : '') + '>' + QARI[k].n + '</option>'; }).join('') + '</select><span class="hd-lbl">كل آية</span><select class="field hd-sel" id="hdAr">' + [1, 2, 3, 5, 10].map(function (n) { return '<option value="' + n + '"' + (n === (H.ar || 3) ? ' selected' : '') + '>' + n + '×</option>'; }).join('') + '</select></div>' +
-      '<p class="note hd-qnote">برواية ورش عن نافع. اضغط ▶ بجانب أي آية لسماعها وحدها. يتكرر المقطع كله بعدد «كرّر» أدناه.</p>' +
+      '<p class="note hd-qnote">برواية ورش عن نافع. اضغط ▶ بجانب أي آية لسماعها وحدها، والمس أي كلمة لترى حكمها التجويدي.</p>' +
+      '<div class="hd-row"><button class="btn sm" id="hdTs"></button></div><div id="hdTsP"></div>' +
       '<div class="hd-row"><button class="btn primary sm" id="hdRec"><svg class="ico"><use href="#i-mic"/></svg> سجّل بصوتك</button><span class="hd-lbl">كرّر التسجيل</span><select class="field hd-sel" id="hdTimes"><option value="1">مرة</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="10" selected>10 مرات</option><option value="0">بلا توقف</option></select></div>' +
       '<div id="hdRecs" class="hd-recs"></div>' +
       '<button class="btn done' + (curIt.done ? ' on' : '') + '" id="hdDone" style="width:100%">' + (curIt.done ? '✓ هذا المقطع محفوظ' : '✓ حفظت هذا المقطع') + '</button>';
@@ -197,6 +222,8 @@
     $('hdFm').onclick = function () { H.fs = Math.max(20, (H.fs || 32) - 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
     $('hdFp').onclick = function () { H.fs = Math.min(48, (H.fs || 32) + 2); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); };
     $('hdRec').onclick = function () { if (rec) stopRec(); else startRec(); };
+    $('hdTs').onclick = function () { if (window.__TASMEE) window.__TASMEE.toggle(); };
+    if (window.__TASMEE) window.__TASMEE.refresh(); else $('hdTs').hidden = true;
     $('hdQ').onchange = function () { H.qr = $('hdQ').value; save(); stopQari(); };
     $('hdAr').onchange = function () { H.ar = +$('hdAr').value; save(); };
     $('hdQari').onclick = function () { if (Q.on && Q.all) { stopQari(); return; } playReciter(rangeRows(curIt).map(function (a) { return [a[1], a[2]]; }), null, true); };
@@ -320,6 +347,6 @@
     Q.rep = 0; Q.i++; if (Q.i >= Q.list.length) return stopQari(); setTimeout(qStep, 300);
   });
 
-  window.__HIFZ = { render: render, openReader: openReader };
+  window.__HIFZ = { render: render, openReader: openReader, ayaWords: ayaWords, rowOf: rowOf, cur: function () { return curIt ? rangeRows(curIt) : []; }, setHidden: function (v) { if (v !== hidden) $('hrHide').click(); } };
   if (document.body.getAttribute('data-tab') === 'hifz') render();
 })();
