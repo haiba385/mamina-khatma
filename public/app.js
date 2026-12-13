@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.7.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.7.1 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.7.0';
+  var VERSION = '2.7.1';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -365,8 +365,15 @@
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
   }
   function importData(txt) {
-    var o; try { o = JSON.parse(txt); } catch (e) { toast('ملف غير صالح', 'error'); return; }
+    var raw = String(txt || ''), o = null;
+    /* tolérance : BOM, espaces, texte autour (message WhatsApp, note), guillemets typographiques */
+    var t = raw.replace(/^\uFEFF/, '').replace(/[\u201C\u201D]/g, '"').trim();
+    var i = t.indexOf('{'), j = t.lastIndexOf('}');
+    if (i >= 0 && j > i) { try { o = JSON.parse(t.slice(i, j + 1)); } catch (e) { o = null; } }
+    if (!o) { toast('تعذّرت قراءة النسخة (' + raw.length + ' حرفا، تبدأ بـ «' + esc(raw.slice(0, 12)) + '»). استعمل «نسخ النسخة الاحتياطية كنص» ثم الصق هنا.', 'error'); return; }
+    if (o && !o.data && (o.completed_pages != null || o.cycle_start != null || o.archived_khatmas != null)) o = { app: 'MAMINA-Khatma', data: o, exportedAt: '' };
     if (!o || o.app !== 'MAMINA-Khatma' || !o.data || typeof o.data !== 'object') { toast('هذه ليست نسخة احتياطية من MAMINA-Khatma', 'error'); return; }
+    Object.keys(o.data).forEach(function (k) { if (o.data[k] != null && typeof o.data[k] !== 'string') o.data[k] = JSON.stringify(o.data[k]); });
     var d = o.data;
     try {
       if (d.completed_pages != null) JSON.parse(d.completed_pages);
@@ -402,7 +409,7 @@
       '<p class="note">بياناتك محفوظة في هذا الجهاز فقط. احفظ نسخة احتياطية بانتظام، خاصة قبل تغيير الهاتف أو مسح بيانات المتصفح.</p>' +
       '<button class="btn primary" style="width:100%;margin-bottom:8px" id="bExport">💾 حفظ / مشاركة نسخة احتياطية</button>' +
       '<button class="btn ghost" id="bCopy">نسخ النسخة الاحتياطية كنص</button>' +
-      '<label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📂 استعادة من ملف<input type="file" id="bFile" accept="application/json,.json" hidden></label>' +
+      '<label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📂 استعادة من ملف<input type="file" id="bFile" hidden></label>' +
       '<textarea class="field" id="bText" placeholder="أو الصق نص النسخة الاحتياطية هنا"></textarea>' +
       '<button class="btn ghost" id="bImport">استعادة من النص الملصق</button>' +
       '<h4>الدورة</h4><button class="btn ghost" id="bReset">بدء دورة جديدة دون حفظ في السجل</button>' +
