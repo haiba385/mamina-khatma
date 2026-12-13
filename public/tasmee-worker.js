@@ -24,7 +24,7 @@ self.onmessage = async (e) => {
       await load();
       self.postMessage({ type: 'stage', t: 'التعرّف على الكلمات… (' + Math.round(d.audio.length / 16000) + ' ث)' });
       const t0 = Date.now();
-      const out = await asr(d.audio, { language: 'arabic', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
+      const out = await asr(d.audio, { chunk_length_s: 30, stride_length_s: 5 });
       self.postMessage({ type: 'result', text: out.text || '', ms: Date.now() - t0 });
     }
   } catch (err) { self.postMessage({ type: 'error', msg: String(err && err.message || err) }); }

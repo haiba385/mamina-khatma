@@ -9,7 +9,7 @@
 
   function W() {
     if (!worker) {
-      worker = new Worker('/tasmee-worker.js?v=2.7.0', { type: 'module' });
+      worker = new Worker('/tasmee-worker.js?v=2.7.1', { type: 'module' });
       worker.onmessage = onMsg;
       worker.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); fail('تعذّر تشغيل محرك التعرّف على هذا المتصفح.' + (e && e.message ? ' (' + e.message + ')' : '')); };
     }
