@@ -16,7 +16,8 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="/style.css?v=2.0.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.8.0">
+<link rel="stylesheet" href="/theme.css?v=2.9.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.9.0">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -49,8 +50,8 @@
       <div class="brand">
         <img src="/icons/icon-192.png" alt="" class="brand-logo" width="40" height="40">
         <div>
-          <h1>MAMINA-Khatma</h1>
-          <p class="sub" id="hdrSub">ختمة القرآن الكريم · رواية ورش عن نافع</p>
+          <h1>ختمة مامين</h1>
+          <p class="sub" id="hdrSub">ختمة القرآن الكريم · رواية ورش</p>
         </div>
       </div>
       <div class="hdr-btns">
@@ -75,6 +76,7 @@
       <div class="banner warn" id="missedBanner" hidden></div>
 
       <section class="card ward" id="wardCard">
+        <div class="wpie" id="wPie" aria-hidden="true"><span id="wPieT">0%</span><small>من الختمة</small></div>
         <div class="ward-top">
           <div>
             <div class="ward-label" id="wardLabel">ورد اليوم</div>
@@ -97,7 +99,9 @@
         <button class="qcard" data-go="tasbih"><svg class="ico"><use href="#i-beads"/></svg><b>المسبحة</b><small id="qTasbihS"></small></button>
       </section>
 
-      <section class="card stats">
+      <div class="seg3" id="wSeg" role="tablist"><button data-wseg="days" class="on">الأيام</button><button data-wseg="juz">الأجزاء</button><button data-wseg="stats">الإحصاء</button></div>
+
+      <section class="card stats wpanel" id="pStats" hidden>
         <div class="ring-box"><svg viewBox="0 0 100 100" class="ring"><circle cx="50" cy="50" r="42" class="rbg"/><circle cx="50" cy="50" r="42" class="rfg" id="sRing"/></svg><b id="sRingPct">0%</b><small>من الختمة</small></div>
         <div class="stat"><b id="sPages">0</b><span>صفحة مقروءة</span></div>
         <div class="stat"><b id="sDays">0</b><span>أيام مكتملة من 30</span></div>
@@ -106,10 +110,15 @@
         <div class="pct" id="sPct"></div>
       </section>
 
-      <section class="card">
+      <section class="card wpanel" id="pJuz" hidden>
+        <h2>الأجزاء <small class="h2s">اضغط على جزء لفتحه</small></h2>
+        <div class="dgrid" id="juzGrid"></div>
+      </section>
+
+      <section class="card wpanel" id="pDays">
         <h2>أيام الدورة <small class="h2s">اضغط على يوم لعرض ورده</small></h2>
         <div class="legend"><span class="lg done"></span>مكتمل <span class="lg today"></span>اليوم <span class="lg missed"></span>فائت <span class="lg part"></span>جزئي</div>
-        <div class="grid" id="dayGrid"></div>
+        <div class="dgrid" id="dayGrid"></div>
       </section>
 
       <section class="card actions">
@@ -235,13 +244,13 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.8.0"></script>
-<script src="/app.js?v=2.8.0"></script>
-<script src="/adhkar.js?v=2.8.0"></script>
-<script src="/hifz.js?v=2.8.0"></script>
-<script src="/tajweed.js?v=2.8.0"></script>
-<script src="/ayah.js?v=2.8.0"></script>
-<script src="/tasmee.js?v=2.8.0"></script>
-<script src="/about.js?v=2.8.0"></script>
+<script src="/lock.js?v=2.9.0"></script>
+<script src="/app.js?v=2.9.0"></script>
+<script src="/adhkar.js?v=2.9.0"></script>
+<script src="/hifz.js?v=2.9.0"></script>
+<script src="/tajweed.js?v=2.9.0"></script>
+<script src="/ayah.js?v=2.9.0"></script>
+<script src="/tasmee.js?v=2.9.0"></script>
+<script src="/about.js?v=2.9.0"></script>
 </body>
 </html>

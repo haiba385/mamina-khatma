@@ -207,23 +207,23 @@ body:not([data-tab="ward"]) .hijri{display:none}
 .stats .pct{grid-column:1/-1;text-align:center}
 /* day grid */
 .h2s{font-size:11px;font-weight:400;color:var(--mut);margin-inline-start:6px}
-#dayGrid{grid-template-columns:repeat(5,1fr);gap:8px}
-#dayGrid .dcell{position:relative;min-height:66px;border-radius:16px;background:linear-gradient(180deg,#fffdf8,#f7f1e2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 2px 6px rgba(60,45,10,.05);transition:transform .1s}
-#dayGrid .dcell:active{transform:scale(.96)}
-#dayGrid .dcell b{font-size:19px;font-weight:800;color:var(--em);line-height:1}
-#dayGrid .dcell small{font-size:9.5px;color:var(--mut);direction:rtl}
-#dayGrid .dc-st{position:absolute;top:4px;inset-inline-end:6px;font-size:11px;font-weight:800;line-height:1}
-#dayGrid .dcell.done{background:linear-gradient(160deg,#1f9a6c,#11684a);border-color:#11684a}
-#dayGrid .dcell.done b,#dayGrid .dcell.done small,#dayGrid .dcell.done .dc-st{color:#fff}
-#dayGrid .dcell.done small{opacity:.85}
-#dayGrid .dcell.part{background:linear-gradient(180deg,#fff7e1,#fbeec6);border-color:#ecd28a}
-#dayGrid .dcell.part .dc-st{color:#b7791f}
-#dayGrid .dcell.missed{background:linear-gradient(180deg,#fff5f3,#fde6e2);border-color:#f2b8ae}
-#dayGrid .dcell.missed b{color:#9b2c22}
-#dayGrid .dcell.missed .dc-st{color:#c2413b}
-#dayGrid .dcell.today{outline:none;border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(201,162,74,.22)}
-#dayGrid .dcell.today::after{content:"اليوم";position:absolute;bottom:-8px;background:var(--gold);color:var(--em);font-size:9px;font-weight:800;border-radius:99px;padding:1px 7px}
-#dayGrid .dcell.sel{box-shadow:0 0 0 3px var(--teal)}
+#dayGrid:not(.dgrid){grid-template-columns:repeat(5,1fr);gap:8px}
+#dayGrid:not(.dgrid) .dcell{position:relative;min-height:66px;border-radius:16px;background:linear-gradient(180deg,#fffdf8,#f7f1e2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 2px 6px rgba(60,45,10,.05);transition:transform .1s}
+#dayGrid:not(.dgrid) .dcell:active{transform:scale(.96)}
+#dayGrid:not(.dgrid) .dcell b{font-size:19px;font-weight:800;color:var(--em);line-height:1}
+#dayGrid:not(.dgrid) .dcell small{font-size:9.5px;color:var(--mut);direction:rtl}
+#dayGrid:not(.dgrid) .dc-st{position:absolute;top:4px;inset-inline-end:6px;font-size:11px;font-weight:800;line-height:1}
+#dayGrid:not(.dgrid) .dcell.done{background:linear-gradient(160deg,#1f9a6c,#11684a);border-color:#11684a}
+#dayGrid:not(.dgrid) .dcell.done b,#dayGrid:not(.dgrid) .dcell.done small,#dayGrid:not(.dgrid) .dcell.done .dc-st{color:#fff}
+#dayGrid:not(.dgrid) .dcell.done small{opacity:.85}
+#dayGrid:not(.dgrid) .dcell.part{background:linear-gradient(180deg,#fff7e1,#fbeec6);border-color:#ecd28a}
+#dayGrid:not(.dgrid) .dcell.part .dc-st{color:#b7791f}
+#dayGrid:not(.dgrid) .dcell.missed{background:linear-gradient(180deg,#fff5f3,#fde6e2);border-color:#f2b8ae}
+#dayGrid:not(.dgrid) .dcell.missed b{color:#9b2c22}
+#dayGrid:not(.dgrid) .dcell.missed .dc-st{color:#c2413b}
+#dayGrid:not(.dgrid) .dcell.today{outline:none;border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(201,162,74,.22)}
+#dayGrid:not(.dgrid) .dcell.today::after{content:"اليوم";position:absolute;bottom:-8px;background:var(--gold);color:var(--em);font-size:9px;font-weight:800;border-radius:99px;padding:1px 7px}
+#dayGrid:not(.dgrid) .dcell.sel{box-shadow:0 0 0 3px var(--teal)}
 .legend .lg{border-radius:50%}
 /* misbaha */
 .chip small{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:var(--gold3);color:var(--em);font-size:11px;margin-inline-start:4px}
@@ -304,7 +304,7 @@ body.no-scroll{overflow:hidden;overscroll-behavior:none}
 .stats{gap:4px}
 .stat b{font-size:22px}
 .stat span{display:block;font-size:11px;line-height:1.35}
-#dayGrid .dcell small{white-space:nowrap;font-size:9px;letter-spacing:-.2px}
+#dayGrid:not(.dgrid) .dcell small{white-space:nowrap;font-size:9px;letter-spacing:-.2px}
 /* v2.5.0 : lisibilité des voyelles (damma/kasra) et récitateurs */
 .qtext{line-height:2.45;color:#0f0f0f;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .hz-aya{position:relative;padding:6px 0 10px;border-bottom:1px dashed #e7dcc0}

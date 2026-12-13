@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.8.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.9.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.8.0';
+  var VERSION = '2.9.0';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -126,7 +126,25 @@
   function rangeText(d) {
     if (!S.meta) return '';
     var m = S.meta.days[d - 1], sn = S.meta.suras;
-    return 'من ' + sn[m.from[0]] + ' (' + m.from[1] + ')' + ' إلى ' + sn[m.to[0]] + ' (' + m.to[1] + ')';
+    return 'من ' + sn[m.from[0]] + ' ' + arNum(m.from[1]) + ' إلى ' + sn[m.to[0]] + ' ' + arNum(m.to[1]);
+  }
+  /* ---------- design C : الأجزاء والتبويب ---------- */
+  function pageRead(p) { var d = dayOfPage(p), r = dayRange(d); if (isDone(d)) return true; return (p - r.start) < pagesRead(d); }
+  function renderJuz() {
+    var box = $('juzGrid'); if (!box || !S.meta || !S.meta.juzPage) return;
+    var jp = S.meta.juzPage, h = '';
+    for (var j = 0; j < jp.length; j++) {
+      var a = jp[j], b = j + 1 < jp.length ? jp[j + 1] - 1 : TOTAL_PAGES, n = 0;
+      for (var p = a; p <= b; p++) if (pageRead(p)) n++;
+      var pc = Math.round(n / (b - a + 1) * 100);
+      h += '<button class="dcell' + (pc === 100 ? ' done' : pc > 0 ? ' part' : '') + '" data-page="' + a + '"><span class="dc-n">' + (j + 1) + '</span><span class="dc-p">ص ' + a + '-' + b + '</span><span class="dc-s">' + (S.meta.suraPage ? esc(suraOfPage(a)) : '') + '</span>' + (pc === 100 ? '<span class="dc-st">✓</span>' : '') + '<span class="dc-bar"><i style="width:' + pc + '%"></i></span></button>';
+    }
+    box.innerHTML = h;
+  }
+  function setSeg(k) {
+    ['days', 'juz', 'stats'].forEach(function (x) { var el = $(x === 'days' ? 'pDays' : x === 'juz' ? 'pJuz' : 'pStats'); if (el) el.hidden = x !== k; });
+    document.querySelectorAll('[data-wseg]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-wseg') === k); });
+    LS.set('mk_wseg', k);
   }
   function render() {
     var cur = currentDay(); var d = S.sel || cur; var r = dayRange(d);
@@ -157,10 +175,13 @@
       if (!isDone(i) && i < cur) missed.push(i);
       if (i === cur) c += ' today';
       if (i === d) c += ' sel';
-      var dr = dayRange(i), st = isDone(i) ? '✓' : (parts(i) > 0 ? '◐' : (i < cur ? '!' : ''));
-      g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-st">' + st + '</span><b>' + i + '</b><small>ص ' + dr.start + '-' + dr.end + '</small></button>';
+      var dr = dayRange(i), st = isDone(i) ? '✓' : (parts(i) > 0 ? '◐' : (i < cur ? '!' : (i === cur ? '•' : ''))), pr = isDone(i) ? 100 : Math.round(parts(i) / 5 * 100);
+      var fs = S.meta && S.meta.days && S.meta.days[i - 1] ? S.meta.suras[S.meta.days[i - 1].from[0]] : '';
+      g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-n">' + i + '</span><span class="dc-p">ص ' + dr.start + '-' + dr.end + '</span><span class="dc-s">' + esc(fs) + '</span>' + (st ? '<span class="dc-st">' + st + '</span>' : '') + (i === cur ? '<span class="dc-today">اليوم</span>' : '') + '<span class="dc-bar"><i style="width:' + pr + '%"></i></span></button>';
     }
     $('dayGrid').innerHTML = g;
+    if ($('wPie')) { $('wPie').style.setProperty('--p', t.pct); $('wPieT').textContent = t.pct + '%'; }
+    renderJuz();
     var mb = $('missedBanner');
     if (missed.length) {
       mb.hidden = false;
@@ -484,6 +505,8 @@
 
   /* ---------- événements ---------- */
   function selectDay(d) { S.sel = d === currentDay() ? null : d; render(); $('wardCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if ($('wSeg')) { $('wSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-wseg]'); if (b) setSeg(b.getAttribute('data-wseg')); }); setSeg(LS.get('mk_wseg') || 'days'); }
+  if ($('juzGrid')) $('juzGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-page]'); if (b) openPage(parseInt(b.getAttribute('data-page'), 10)); });
   $('dayGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) selectDay(parseInt(b.getAttribute('data-d'), 10)); });
   $('missedBanner').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) selectDay(parseInt(b.getAttribute('data-d'), 10)); });
   $('btnDone').onclick = function () { toggleDay(S.sel || currentDay()); };

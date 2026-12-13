@@ -59,3 +59,7 @@ Pr Ahmed El Heiba Mamina
 - Fiche du verset : tafsir au choix (al-Qurtubi par défaut, Ibn Juzay, Ibn Achour, al-Tabari, Ibn Kathir, al-Baghawi, al-Sa'di, al-Muyassar), source spa5k/tafsir_api figée au commit 311a038, correspondance Warsh→koufi.
 - Import de sauvegarde tolérant (v2.7.1).
 - Verrouillage facultatif (lock.js) : code d'au moins 4 caractères (chiffres ou lettres ; chiffres arabes-indiens acceptés), créé/changé/retiré dans Réglages (ancien code exigé) ; empreinte SHA-256 salée seulement ; écran au lancement et après 1 min hors de l'application ; indice après 3 échecs ; attente de 30 s après 5 échecs ; non inclus dans la sauvegarde.
+
+## v2.9.0 (13/12/2026, aperçu) — design « C » choisi par Pr Ahmed
+- Accueil clair : en-tête sur une ligne (« ختمة مامين »), date hégirienne en pastille verte compacte, carte du ward avec anneau de progression, onglets « الأيام / الأجزاء / الإحصاء » (mémorisés), cartes de jours sur deux colonnes (n°, pages, sourate de début, pastille d'état, barre de progression), vue des 30 ajza' avec pourcentage lu, barre d'onglets blanche.
+- Anciennes règles de grille neutralisées par `:not(.dgrid)` (conservées dans theme.css).
