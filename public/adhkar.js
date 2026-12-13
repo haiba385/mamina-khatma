@@ -43,7 +43,7 @@
     if (tab === 'tasbih') renderTasbih();
     if (tab !== 'tasbih') closeOver();
     if (tab === 'ward') renderQuick();
-    try { history.replaceState(null, '', tab === 'ward' ? location.pathname : '#' + tab); } catch (e) { }
+    try { history.replaceState(null, '', location.pathname + location.search + (tab === 'ward' ? '' : '#' + tab)); } catch (e) { }
   }
   document.querySelectorAll('#tabbar .tab').forEach(function (b) { b.onclick = function () { show(b.getAttribute('data-tab')); }; });
   document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { show(b.getAttribute('data-go')); }; });
