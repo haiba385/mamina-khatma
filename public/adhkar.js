@@ -22,7 +22,36 @@
     return String(t).replace(/[ً-ْٰـۖ-ۭ]/g, '')
       .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
   }
-  function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } }
+  /* اهتزاز : Android عبر navigator.vibrate ؛ iPhone (Safari 17.4+/iOS 18) عبر نقر مفتاح <input switch> مخفي يحرّك محرك اللمس */
+  var hapLab = null;
+  function iosTap() {
+    try {
+      if (!hapLab) { hapLab = document.createElement('label'); hapLab.setAttribute('aria-hidden', 'true'); hapLab.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+        var i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; hapLab.appendChild(i); document.body.appendChild(hapLab); }
+      hapLab.click();
+    } catch (e) { }
+  }
+  var deferHap = false, pendingHap = null;
+  function vib(p) {
+    try { if (navigator.vibrate && navigator.vibrate(p)) return; } catch (e) { }
+    if (deferHap) { pendingHap = p; return; }
+    var n = Array.isArray(p) ? Math.ceil(p.length / 2) : 1; iosTap();
+    for (var k = 1; k < n; k++) setTimeout(iosTap, k * 140);
+  }
+  /* تنبيه صوتي قصير (نقرة دف ثم جرس) عند بلوغ الهدف — يعمل على كل الهواتف */
+  var actx = null;
+  function unlockAudio() { try { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!actx) actx = new AC(); if (actx.state === 'suspended') actx.resume(); var b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); } catch (e) { } }
+  ['touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, function once() { unlockAudio(); document.removeEventListener(ev, once, true); }, true); });
+  function chime() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      if (!actx) actx = new AC(); if (actx.state === 'suspended') actx.resume();
+      var t = actx.currentTime;
+      function tone(f, start, dur, vol, type) { var o = actx.createOscillator(), g = actx.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t + start); g.gain.setValueAtTime(0.0001, t + start); g.gain.exponentialRampToValueAtTime(vol, t + start + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + start + dur); o.connect(g); g.connect(actx.destination); o.start(t + start); o.stop(t + start + dur + 0.05); }
+      tone(110, 0, 0.18, 0.5, 'triangle'); tone(70, 0, 0.22, 0.4, 'sine');
+      tone(880, 0.16, 0.9, 0.22); tone(1320, 0.16, 0.7, 0.08);
+    } catch (e) { }
+  }
   function plural(n) { return n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتان' : (n <= 10 ? n + ' مرات' : n + ' مرة'); }
 
   /* ================= navigation ================= */
@@ -257,7 +286,7 @@
     var it = curItem(), g = it.g || 0;
     T.n[it.id] = (T.n[it.id] || 0) + 1; T.tot[it.id] = (T.tot[it.id] || 0) + 1; today().n++;
     saveT(); updTsb();
-    if (g && T.n[it.id] % g === 0) { vib([60, 50, 60]); toast('اكتمل ' + g + ' — ' + it.t.split('،')[0]); } else vib(12);
+    if (g && T.n[it.id] % g === 0) { if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime(); toast('اكتمل ' + g + ' — ' + it.t.split('،')[0]); } else if (T.hap !== false && T.tick !== false) vib(12);
     var b = $('tsbTap'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
   }
   $('tsbTap').addEventListener('click', tap);
@@ -296,6 +325,17 @@
     $('tsbTap').parentNode.classList.toggle('has-float', !!T.pos);
   }
   window.addEventListener('resize', function () { if (current === 'tasbih') layoutTsb(); });
+  function renderAlert() {
+    var box = $('tsbAlert'); if (!box) return;
+    var o = [['hap', 'اهتزاز عند الهدف'], ['snd', 'صوت عند الهدف'], ['tick', 'نقرة خفيفة مع كل تسبيحة']];
+    box.innerHTML = o.map(function (x) { return '<button class="chip' + (T[x[0]] !== false ? ' on' : '') + '" data-al="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '<button class="chip" data-al="test">تجربة ▶</button>';
+  }
+  if ($('tsbAlert')) $('tsbAlert').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-al]'); if (!c) return; var k = c.getAttribute('data-al');
+    if (k === 'test') { if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime(); return; }
+    T[k] = T[k] === false; saveT(); renderAlert(); if (k !== 'snd' && T[k] !== false) vib(30);
+  });
+  renderAlert();
   $('tsbSize').addEventListener('click', function (e) { var c = e.target.closest('[data-sz]'); if (!c) return; T.sz = c.getAttribute('data-sz'); saveT(); layoutTsb(); });
   $('tsbPosReset').onclick = function () { T.pos = null; saveT(); layoutTsb(); toast('عاد الزر إلى مكانه'); };
   $('tsbMove').onclick = function () {
@@ -315,7 +355,9 @@
   $('tsbFull').onclick = function () { $('tsbOver').hidden = false; document.body.classList.add('no-scroll'); updTsb(); };
   $('tsoClose').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
   $('tsoClose').onclick = function (e) { e.stopPropagation(); closeOver(); };
-  $('tsbOver').addEventListener('pointerdown', function (e) { if (e.target.closest('#tsoClose')) return; e.preventDefault(); tap(); var o = $('tsbOver'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); });
+  /* plein écran : le comptage se fait au toucher ; l'haptique iPhone exige un geste complet, elle part au relâchement */
+  $('tsbOver').addEventListener('pointerup', function () { if (pendingHap) { var p = pendingHap; pendingHap = null; vib(p); } });
+  $('tsbOver').addEventListener('pointerdown', function (e) { if (e.target.closest('#tsoClose')) return; e.preventDefault(); deferHap = true; tap(); deferHap = false; var o = $('tsbOver'); o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); });
 
   /* ---- التلاوة الصوتية (hisnmuslim.com — حمد الدريهم) ---- */
   var au = new Audio(); au.preload = 'none';

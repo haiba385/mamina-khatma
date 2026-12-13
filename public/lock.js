@@ -1,7 +1,8 @@
 /* MAMINA-Khatma — قفل التطبيق برمز (4 أحرف أو أرقام على الأقل) لحماية البيانات من عبث الأطفال.
    يُحفظ في الهاتف بصمةُ الرمز فقط (SHA-256 مع ملح)، لا الرمز نفسه. */
 (function () {
-  var KEY = 'mk_lock', IDLE = 60 * 1000;
+  var KEY = 'mk_lock';
+  function idle() { var L = get(); return L && typeof L.idle === 'number' ? L.idle : 60000; }
   function get() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function set(v) { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { } }
   function norm(c) { return String(c || '').trim().replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }).toLowerCase(); }
@@ -12,10 +13,12 @@
     if (window.crypto && crypto.subtle && window.TextEncoder) return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(hex);
     var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return Promise.resolve('d' + (h >>> 0).toString(16));
   }
+  function setIdle(ms) { var L = get(); if (!L) return; L.idle = ms; set(L); }
   function check(code) { var L = get(); if (!L) return Promise.resolve(true); return hash(code, L.salt).then(function (h) { return h === L.h; }); }
   function setCode(code, hint) {
     var salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    return hash(code, salt).then(function (h) { set({ h: h, salt: salt, hint: String(hint || '').slice(0, 60), at: Date.now() }); });
+    var old = get();
+    return hash(code, salt).then(function (h) { var v = { h: h, salt: salt, hint: String(hint || '').slice(0, 60), at: Date.now() }; if (old && typeof old.idle === 'number') v.idle = old.idle; set(v); });
   }
   /* ---------- écran de verrouillage ---------- */
   var ov = null, fails = 0, waitUntil = 0;
@@ -48,8 +51,8 @@
   var hiddenAt = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt > IDLE) lock();
+    else if (hiddenAt && Date.now() - hiddenAt >= idle()) lock();
   });
   if (get()) { document.documentElement.classList.add('mk-locked'); if (document.body) lock(); else document.addEventListener('DOMContentLoaded', lock); }
-  window.__LOCK = { get: get, set: set, setCode: setCode, check: check, valid: valid, lock: lock };
+  window.__LOCK = { get: get, set: set, setCode: setCode, setIdle: setIdle, check: check, valid: valid, lock: lock };
 })();

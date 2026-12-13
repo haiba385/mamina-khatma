@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="/style.css?v=2.0.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.9.3">
-<link rel="stylesheet" href="/theme-c.css?v=2.9.3">
+<link rel="stylesheet" href="/theme.css?v=2.10.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.10.0">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -91,7 +91,7 @@
       <div class="banner warn" id="missedBanner" hidden></div>
 
       <section class="card ward" id="wardCard">
-        <div class="wpie" id="wPie" aria-hidden="true"><span id="wPieT">0%</span><small>من الختمة</small></div>
+        <div class="wpie" id="wPie" aria-hidden="true"><span id="wPieT">0%</span><small id="wPieL">من ورد اليوم</small><em class="wpie-k" id="wPieK"></em></div>
         <div class="ward-top">
           <div>
             <div class="ward-label" id="wardLabel">ورد اليوم</div>
@@ -194,6 +194,7 @@
       </div>
       <div class="card tsb-set">
         <div class="row"><label>حجم زر العدّ</label><div class="chips" id="tsbSize"><button class="chip" data-sz="s">صغير</button><button class="chip" data-sz="m">متوسط</button><button class="chip" data-sz="l">كبير</button></div></div>
+        <div class="row tsb-alert-row"><label>التنبيه</label><div class="chips" id="tsbAlert"></div></div>
         <div class="row"><label>مكان الزر</label><button class="link sm" id="tsbPosReset">إرجاعه إلى مكانه</button></div>
         <p class="note">اضغط زر التحريك ثم اسحب الدائرة إلى المكان الذي يناسب إصبعك. ولكل ذكر عدده المحفوظ: انتقل بين الأذكار وارجع فتجد العدد حيث تركته.</p>
       </div>
@@ -242,6 +243,7 @@
     <button class="icon-btn dark" id="rMark" aria-label="حفظ علامة">🔖</button>
     <button class="icon-btn dark" id="rNight" aria-label="الوضع الليلي"><svg class="ico"><use href="#i-moon"/></svg></button>
   </div>
+  <div class="r-prog" aria-hidden="true"><i id="rProgBar"></i><span id="rProgT"></span></div>
   <div class="reader-tools2">
     <div class="grp"><button class="icon-btn dark" id="rSmaller" aria-label="تصغير الخط">ا-</button><button class="icon-btn dark" id="rBigger" aria-label="تكبير الخط">ا+</button></div>
     <div class="grp"><button class="icon-btn dark" id="rSlower" aria-label="إبطاء التمرير">−</button><button class="icon-btn dark play" id="rPlay" aria-label="التمرير التلقائي">▶</button><span class="spd">السرعة <b id="rSpeed">3</b></span><button class="icon-btn dark" id="rFaster" aria-label="تسريع التمرير">+</button></div>
@@ -259,13 +261,13 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.9.3"></script>
-<script src="/app.js?v=2.9.3"></script>
-<script src="/adhkar.js?v=2.9.3"></script>
-<script src="/hifz.js?v=2.9.3"></script>
-<script src="/tajweed.js?v=2.9.3"></script>
-<script src="/ayah.js?v=2.9.3"></script>
-<script src="/tasmee.js?v=2.9.3"></script>
-<script src="/about.js?v=2.9.3"></script>
+<script src="/lock.js?v=2.10.0"></script>
+<script src="/app.js?v=2.10.0"></script>
+<script src="/adhkar.js?v=2.10.0"></script>
+<script src="/hifz.js?v=2.10.0"></script>
+<script src="/tajweed.js?v=2.10.0"></script>
+<script src="/ayah.js?v=2.10.0"></script>
+<script src="/tasmee.js?v=2.10.0"></script>
+<script src="/about.js?v=2.10.0"></script>
 </body>
 </html>

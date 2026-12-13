@@ -68,3 +68,9 @@ Pr Ahmed El Heiba Mamina
 - v2.9.1 : en-tête « désert mauritanien » (décor SVG dessiné pour l'application : mosquée à minaret carré et murs crénelés, palmier dattier) ; badge en arc de mihrab ; titre en Scheherazade New 700 (SIL, OFL — fichier fontsource non modifié, `public/fonts/`), jamais tronqué (vérifié à 360, 375 et 390 px) ; carte de date à filet doré, séparateur et icônes ; ciel simple sur les autres onglets.
 - v2.9.2 : retour à la base du design C (à la demande de Pr Ahmed, l'en-tête « désert » v2.9.1 est retiré) ; conservés : titre complet en Scheherazade New, badge mihrab (avec reflet), carte de date à filet doré ; nouveaux : boutons d'en-tête en joyaux verts brillants à filet doré, icônes des raccourcis en pièces d'or, barre d'onglets à tuiles avec onglet actif en relief lumineux, motif géométrique doré discret derrière l'en-tête.
 - v2.9.3 : titre dimensionné selon la place réellement disponible (unités cqi), jamais recouvert par les boutons ; sous-titre sur deux lignes si nécessaire ; en dessous de 350 px (ou zoom Safari), boutons au-dessus et titre en pleine largeur. Vérifié à 430, 390, 375, 360, 339 et 320 px.
+- v2.10.0 :
+  - photo de la mosquée (tirée de la maquette ChatGPT de Pr Ahmed) derrière le nom et le badge, onglet الورد ;
+  - l'anneau affiche la progression du ward (pages réellement lues) + ligne « الختمة X% » ;
+  - barre « قرأت n من N صفحة » en direct dans le lecteur ;
+  - verrou : invitation à créer un code (tous les 7 jours tant qu'il n'existe pas) ; actions sensibles protégées par le code (annulation d'un ward, nouvelle dorure, archivage, suppression d'une khatma ou d'un signet, restauration, date de début ; délai de grâce 60 s) ; délai de verrouillage au choix (immédiat, 1 min, 5 min) ;
+  - misbaha : vibration iPhone (Safari 17.4+/iOS 18, interrupteur `<input switch>`), son « tambour + cloche » à l'objectif, réglages (vibration, son, petite pulsation à chaque compte, essai).

@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.9.3 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.10.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.9.3';
+  var VERSION = '2.10.0';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -117,6 +117,17 @@
   function toast(msg, type) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (type === 'error' ? ' error' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3000); }
   function openModal(title, html) { $('mTitle').textContent = title; $('mBody').innerHTML = html; $('modal').hidden = false; }
   function closeModal() { $('modal').hidden = true; $('mBody').innerHTML = ''; }
+  /* حماية الإجراءات الحساسة برمز الدخول (إن وُجد) — مهلة دقيقة بعد إدخال صحيح */
+  var graceUntil = 0;
+  function guard(fn, onCancel) {
+    var L = window.__LOCK;
+    if (!L || !L.get() || Date.now() < graceUntil) return fn();
+    openModal('🔒 إجراء محمي', '<p class="note">هذا الإجراء يغيّر بياناتك، فهو محمي برمز الدخول.</p><input class="field" id="gdIn" type="password" autocomplete="off" placeholder="رمز الدخول"><p class="note" id="gdMsg"></p><div class="reader-nav"><button class="btn ghost" id="gdNo">إلغاء</button><button class="btn primary" id="gdOk">متابعة</button></div>');
+    setTimeout(function () { try { $('gdIn').focus(); } catch (e) { } }, 80);
+    function go() { L.check($('gdIn').value).then(function (ok) { if (!ok) { $('gdMsg').textContent = 'الرمز غير صحيح'; $('gdIn').value = ''; return; } graceUntil = Date.now() + 60000; closeModal(); fn(); }); }
+    $('gdOk').onclick = go; $('gdIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    $('gdNo').onclick = function () { closeModal(); if (onCancel) onCancel(); };
+  }
   function confirmBox(msg, onOk, okLabel) {
     openModal('تأكيد', '<p>' + esc(msg) + '</p><div class="reader-nav"><button class="btn ghost" id="cNo">إلغاء</button><button class="btn primary" id="cYes">' + esc(okLabel || 'تأكيد') + '</button></div>');
     $('cNo').onclick = closeModal; $('cYes').onclick = function () { closeModal(); onOk(); };
@@ -187,7 +198,12 @@
       g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-n">' + i + '</span><span class="dc-p">ص ' + dr.start + '-' + dr.end + '</span><span class="dc-s">' + esc(fs) + '</span>' + (st ? '<span class="dc-st">' + st + '</span>' : '') + (i === cur ? '<span class="dc-today">اليوم</span>' : '') + '<span class="dc-bar"><i style="width:' + pr + '%"></i></span></button>';
     }
     $('dayGrid').innerHTML = g;
-    if ($('wPie')) { $('wPie').style.setProperty('--p', t.pct); $('wPieT').textContent = t.pct + '%'; }
+    if ($('wPie')) {
+      var dp = isDone(d) ? 100 : Math.round(pagesRead(d) / dayPages(d) * 100);
+      $('wPie').style.setProperty('--p', dp); $('wPieT').textContent = dp + '%';
+      $('wPieL').textContent = d === cur ? 'من ورد اليوم' : 'من هذا الورد';
+      $('wPieK').textContent = 'الختمة \u2066' + t.pct + '%\u2069';
+    }
     renderJuz();
     var mb = $('missedBanner');
     if (missed.length) {
@@ -199,7 +215,7 @@
 
   function toggleDay(d) {
     if (isDone(d)) {
-      confirmBox('إلغاء تسجيل ورد اليوم ' + d + '؟', function () { S.completed['day_' + d] = []; saveCompleted(); var r = dayRange(d); for (var q = r.start; q <= r.end; q++) delete READ[q]; saveRead(); render(); });
+      guard(function () { confirmBox('إلغاء تسجيل ورد اليوم ' + d + '؟', function () { S.completed['day_' + d] = []; saveCompleted(); var r = dayRange(d); for (var q = r.start; q <= r.end; q++) delete READ[q]; saveRead(); render(); }); });
       return;
     }
     S.completed['day_' + d] = PRAYERS.slice(); saveCompleted();
@@ -260,7 +276,7 @@
       $('rBody').scrollTop = 0;
       if (gotoPage) scrollToPage(gotoPage);
       if (pendingAya) { var ak = pendingAya; pendingAya = null; var el = $('rBody').querySelector('.aya[data-k="' + ak + '"]'); if (el) { $('rBody').scrollTop = el.offsetTop - 80; el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 2600); } }
-      saveLast();
+      saveLast(); readerProg();
       $('rDone').onclick = function () { if (!isDone(d)) { toggleDay(d); closeReader(); } };
       $('rPrev').onclick = function () { if (d > 1) { openReader(d - 1); } };
       $('rNext').onclick = function () { if (d < DAYS) { openReader(d + 1); } };
@@ -323,7 +339,7 @@
     $('mkGo').onclick = function () { closeModal(); goMark(m); };
     if ($('mkBack')) $('mkBack').onclick = function () { var pv = m.prev; delete m.prev; m.page = pv.page; m.day = dayOfPage(pv.page); m.t = pv.t || Date.now(); if (pv.k) m.k = pv.k; else delete m.k; saveMarks(); closeModal(); toast('أُعيدت العلامة إلى موضعها السابق'); if (done) done(); };
     $('mkDelTxt').oninput = function () { $('mkDel').disabled = this.value.trim() !== 'حذف'; };
-    $('mkDel').onclick = function () { if ($('mkDelTxt').value.trim() !== 'حذف') return; S.marks.splice(i, 1); saveMarks(); closeModal(); toast('حُذفت العلامة'); if (done) done(); };
+    $('mkDel').onclick = function () { if ($('mkDelTxt').value.trim() !== 'حذف') return; guard(function () { S.marks.splice(i, 1); saveMarks(); closeModal(); toast('حُذفت العلامة'); if (done) done(); }); };
   }
   /* إضافة علامة : إمّا علامة جديدة مسمّاة، وإمّا نقل علامة موجودة (مثل «ختمة الحفظ») إلى هذا الموضع */
   function addMarkAt(p, k) {
@@ -418,7 +434,7 @@
     $('mBody').querySelectorAll('[data-del]').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-del');
-        confirmBox('حذف هذه الختمة من السجل؟', function () { S.archive = S.archive.filter(function (x) { return String(x.id) !== id; }); saveArchive(); render(); showArchive(); }, 'حذف');
+        guard(function () { confirmBox('حذف هذه الختمة من السجل؟', function () { S.archive = S.archive.filter(function (x) { return String(x.id) !== id; }); saveArchive(); render(); showArchive(); }, 'حذف'); });
       };
     });
     $('aAdd').onclick = function () {
@@ -474,9 +490,12 @@
   function lockSettings() {
     var L = window.__LOCK, box = $('lkSet'); if (!L || !box) return;
     var on = !!L.get();
-    box.innerHTML = '<p class="note">' + (on ? '🔒 التطبيق مقفل برمز، ويُطلب الرمز عند فتحه أو بعد دقيقة من الخروج منه.' : 'احمِ بياناتك من عبث الأطفال: رمز من 4 أحرف أو أرقام على الأقل يُطلب عند فتح التطبيق.') + '</p>' +
+    var idle = on && typeof L.get().idle === 'number' ? L.get().idle : 60000;
+    box.innerHTML = '<p class="note">' + (on ? '🔒 التطبيق محمي برمز: يُطلب عند فتحه، وعند كل إجراء حساس (إلغاء ورد مكتمل، بدء دورة، حفظ الختمة، حذف علامة أو ختمة، استعادة نسخة، تغيير بداية الدورة).' : 'احمِ بياناتك من عبث الأطفال: رمز من 4 أحرف أو أرقام على الأقل يُطلب عند فتح التطبيق وعند كل إجراء حساس.') + '</p>' +
+      (on ? '<div class="row"><label>القفل بعد الخروج</label><div class="chips" id="lkIdle">' + [[0, 'فورا'], [60000, 'دقيقة'], [300000, '5 دقائق']].map(function (x) { return '<button class="chip' + (idle === x[0] ? ' on' : '') + '" data-idle="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' : '') +
       (on ? '<div class="reader-nav"><button class="btn ghost" id="lkChg">تغيير الرمز</button><button class="btn ghost" id="lkOff">إلغاء القفل</button></div><button class="btn ghost" style="width:100%" id="lkNow">قفل الآن</button>'
         : '<button class="btn primary" style="width:100%" id="lkNew">🔒 إنشاء رمز الدخول</button>');
+    if (on) $('lkIdle').onclick = function (e) { var c = e.target.closest('[data-idle]'); if (!c) return; var v = +c.getAttribute('data-idle'); guard(function () { L.setIdle(v); toast('حُفظ'); showSettings(); }, showSettings); };
     if (on) { $('lkChg').onclick = function () { askOld(function () { newCode('تغيير الرمز'); }); }; $('lkOff').onclick = function () { askOld(function () { L.set(null); toast('أُلغي القفل'); showSettings(); }); }; $('lkNow').onclick = function () { closeModal(); L.lock(); }; }
     else $('lkNew').onclick = function () { newCode('إنشاء رمز الدخول'); };
   }
@@ -519,13 +538,13 @@
     function setOff(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); $('oV').textContent = (S.offset > 0 ? '+' : '') + S.offset; renderDate(); }
     $('oM').onclick = function () { setOff(S.offset - 1); }; $('oP').onclick = function () { setOff(S.offset + 1); };
     $('fM').onclick = function () { setFont(S.font - 2); $('fV').textContent = S.font; }; $('fP').onclick = function () { setFont(S.font + 2); $('fV').textContent = S.font; };
-    $('cStart').onchange = function (e) { if (e.target.value) { S.cycleStart = e.target.value; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('تم تحديث بداية الدورة'); } };
+    $('cStart').onchange = function (e) { var v = e.target.value; if (v) guard(function () { S.cycleStart = v; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('تم تحديث بداية الدورة'); }, function () { showSettings(); }); };
     lockSettings();
     $('bExport').onclick = downloadBackup;
     $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };
-    $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { importData(r.result); }; r.readAsText(f); };
-    $('bImport').onclick = function () { importData($('bText').value.trim()); };
-    $('bReset').onclick = function () { confirmBox('بدء دورة جديدة؟ سيُمسح تقدم الدورة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); clearRead(); S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('بدأت دورة جديدة'); }, 'بدء'); };
+    $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { var txt = r.result; guard(function () { importData(txt); }); }; r.readAsText(f); };
+    $('bImport').onclick = function () { var txt = $('bText').value.trim(); guard(function () { importData(txt); }); };
+    $('bReset').onclick = function () { guard(function () { confirmBox('بدء دورة جديدة؟ سيُمسح تقدم الدورة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); clearRead(); S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('بدأت دورة جديدة'); }, 'بدء'); }); };
   }
 
   /* ---------- événements ---------- */
@@ -539,7 +558,7 @@
   $('btnBackToday').onclick = function () { S.sel = null; render(); };
   $('btnResume').onclick = function () { if (S.last) openPage(S.last.page); };
   $('btnArchive').onclick = showArchive;
-  $('btnArchiveNow').onclick = archiveNow;
+  $('btnArchiveNow').onclick = function () { guard(archiveNow); };
   $('btnSettings').onclick = showSettings;
   $('btnShare').onclick = function () { window.open('https://wa.me/?text=' + encodeURIComponent('📖 MAMINA-Khatma — ختمة القرآن الكريم في 30 يوما برواية ورش\n' + APP_URL), '_blank'); };
   $('mClose').onclick = closeModal;
@@ -565,6 +584,12 @@
     body.querySelectorAll('.qpage').forEach(function (sec) { var r = sec.getBoundingClientRect(); if (r.bottom > br.top + 40 && r.top < br.bottom - 40) out.push({ p: +sec.getAttribute('data-p'), r: r }); });
     return { list: out, br: br };
   }
+  function readerProg() {
+    if (!curDay || !$('rProgBar')) return;
+    var d = curDay, tot = dayPages(d), n = isDone(d) ? tot : Math.min(tot, pagesRead(d));
+    $('rProgBar').style.width = Math.round(n / tot * 100) + '%';
+    $('rProgT').textContent = isDone(d) ? '✓ اكتمل ورد اليوم ' + d : 'قرأت ' + n + ' من ' + tot + ' صفحة';
+  }
   function trackRead() {
     if ($('reader').hidden) { lastTick = 0; return; }
     var now = Date.now(), dt = lastTick ? Math.min(now - lastTick, 2000) : 0; lastTick = now;
@@ -581,7 +606,7 @@
       var atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 80 && r.bottom <= v.br.bottom + 10 && r.bottom > v.br.top;
       if ((passed || atEnd) && (dwell[p] || 0) >= MIN_DWELL) { READ[p] = 1; changed = true; }
     });
-    if (changed) { saveRead(); autoComplete(); }
+    if (changed) { saveRead(); autoComplete(); readerProg(); }
   }
   function autoComplete() {
     var any = false;
@@ -601,8 +626,17 @@
 
   /* ---------- démarrage ---------- */
   renderDate(); render();
+  setTimeout(function () {
+    var L = window.__LOCK; if (!L || L.get()) return;
+    var last = +(LS.get('mk_lock_ask') || 0); if (Date.now() - last < 7 * 864e5) return;
+    if (!$('modal').hidden || !$('reader').hidden) return;
+    openModal('🔒 احمِ ختمتك', '<p>لحماية وردك وعلاماتك وأرشيفك من عبث الأطفال، أنشئ رمز دخول بسيطا: 4 أحرف أو أرقام على الأقل.</p><p class="note">يُطلب الرمز عند فتح التطبيق وعند الإجراءات الحساسة فقط. يمكنك تغييره أو إلغاؤه من الإعدادات.</p>' +
+      '<button class="btn primary" style="width:100%;margin-bottom:8px" id="lkInvNew">🔒 إنشاء الرمز الآن</button><button class="btn ghost" style="width:100%" id="lkInvLater">لاحقا</button>');
+    $('lkInvNew').onclick = function () { LS.set('mk_lock_ask', String(Date.now())); newCode('إنشاء رمز الدخول'); };
+    $('lkInvLater').onclick = function () { LS.set('mk_lock_ask', String(Date.now())); closeModal(); };
+  }, 1200);
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
   if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
-  window.__MK = { addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render };
+  window.__MK = { addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render };
 })();

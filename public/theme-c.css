@@ -161,3 +161,23 @@ body:not([data-tab="ward"]) .hijri{display:none!important}
   .hdr-btns{order:-1;flex:1 1 100%;justify-content:flex-end;margin:0}
   .brand{flex:1 1 100%!important}
 }
+
+/* ===== v2.10.0 — photo de la mosquée (maquette ChatGPT transmise par Pr Ahmed) derrière le nom et le badge ===== */
+body[data-tab="ward"] .hdr::before{height:auto;bottom:34%;opacity:1;
+  background:linear-gradient(270deg,rgba(247,245,240,.62) 0%,rgba(247,245,240,.25) 38%,rgba(247,245,240,0) 60%),
+             url("/img/masjid-hdr.jpg") center top / cover no-repeat;
+  -webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+body[data-tab="ward"] .hdr h1{text-shadow:0 0 10px rgba(255,255,255,.95),0 0 3px rgba(255,255,255,.9),0 2px 3px rgba(185,140,50,.35)}
+body[data-tab="ward"] .hdr .sub{color:#2f4a3e!important;text-shadow:0 0 8px rgba(255,255,255,.95),0 0 2px #fff}
+body[data-tab="ward"] .hdr .hijri{margin-top:46px!important}
+
+/* anneau : progression du ward + ligne « الختمة » */
+.wpie small{bottom:24px!important;font-size:9px!important;white-space:nowrap}
+.wpie-k{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11.5px;font-weight:800;color:#a8822f}
+
+/* lecteur : barre de progression du ward en direct */
+.r-prog{position:relative;height:20px;background:#0b3d2e;border-top:1px solid rgba(233,205,133,.25);display:flex;align-items:center;justify-content:center}
+.r-prog i{position:absolute;top:0;bottom:0;right:0;width:0;background:linear-gradient(270deg,#1f8a63,#35b07c);opacity:.55;transition:width .4s ease}
+.r-prog span{position:relative;font-size:11px;font-weight:800;color:#f3e7c4;letter-spacing:.3px}
+.tsb-alert-row{flex-wrap:wrap;gap:8px}
+.tsb-alert-row .chips{flex-wrap:wrap}
