@@ -310,17 +310,35 @@
     var m = S.marks[i]; if (!m) return;
     openModal('تعديل العلامة', '<label class="hd-lbl">اسم العلامة</label><input class="field" id="mkName" maxlength="60" value="' + esc(m.name || '') + '" placeholder="' + esc(markLabel(m)) + '">' +
       '<div class="reader-nav"><button class="btn ghost" id="mkGo">اذهب إليها</button><button class="btn primary" id="mkOk">حفظ الاسم</button></div>' +
+      (m.prev ? '<p class="note">الموضع السابق: ' + (m.prev.k ? 'آية ' + m.prev.k.split(':')[1] + ' · ' : '') + 'صفحة ' + m.prev.page + ' <button class="link" id="mkBack">↩ أعدها إليه</button></p>' : '') +
       '<details class="mk-danger"><summary>حذف هذه العلامة…</summary><p class="note">للحذف اكتب كلمة <b>حذف</b> في الخانة ثم اضغط الزر. لا يمكن التراجع.</p><input class="field" id="mkDelTxt" autocomplete="off" placeholder="اكتب: حذف"><button class="btn mk-delbtn" id="mkDel" disabled>حذف العلامة نهائيا</button></details>');
     $('mkOk').onclick = function () { m.name = $('mkName').value.trim(); saveMarks(); closeModal(); toast('حُفظ الاسم'); if (done) done(); };
     $('mkGo').onclick = function () { closeModal(); goMark(m); };
+    if ($('mkBack')) $('mkBack').onclick = function () { var pv = m.prev; delete m.prev; m.page = pv.page; m.day = dayOfPage(pv.page); m.t = pv.t || Date.now(); if (pv.k) m.k = pv.k; else delete m.k; saveMarks(); closeModal(); toast('أُعيدت العلامة إلى موضعها السابق'); if (done) done(); };
     $('mkDelTxt').oninput = function () { $('mkDel').disabled = this.value.trim() !== 'حذف'; };
     $('mkDel').onclick = function () { if ($('mkDelTxt').value.trim() !== 'حذف') return; S.marks.splice(i, 1); saveMarks(); closeModal(); toast('حُذفت العلامة'); if (done) done(); };
   }
+  /* إضافة علامة : إمّا علامة جديدة مسمّاة، وإمّا نقل علامة موجودة (مثل «ختمة الحفظ») إلى هذا الموضع */
   function addMarkAt(p, k) {
-    if (S.marks.some(function (m) { return k ? m.k === k : (!m.k && m.page === p); })) { toast('هذا الموضع محفوظ سابقا في العلامات'); return; }
-    var m = { page: p, day: dayOfPage(p), t: Date.now() }; if (k) m.k = k;
-    S.marks = [m].concat(S.marks).slice(0, 100); saveMarks();
-    nameMark(m);
+    var here = k ? 'سورة ' + (S.meta ? S.meta.suras[+k.split(':')[0]] : k.split(':')[0]) + ' · آية ' + k.split(':')[1] + ' · صفحة ' + p : 'صفحة ' + p + ' — ' + suraOfPage(p);
+    function create(name) {
+      var m = { page: p, day: dayOfPage(p), t: Date.now() }; if (k) m.k = k; if (name) m.name = name;
+      S.marks = [m].concat(S.marks).slice(0, 100); saveMarks(); closeModal(); toast('حُفظت علامة جديدة');
+    }
+    var list = S.marks.map(function (m, i) { return '<button class="mk-go mk-move" data-mvmark="' + i + '"><b>↪ ' + esc(markLabel(m)) + '</b><small>الآن: ' + (m.k ? 'آية ' + m.k.split(':')[1] + ' · ' : '') + 'صفحة ' + m.page + '</small></button>'; }).join('');
+    openModal('حفظ الموضع', '<p class="note">الموضع: <b>' + esc(here) + '</b></p>' +
+      (S.marks.length ? '<h4>تحديث علامة موجودة</h4><p class="note">اختر العلامة لتنتقل إلى هذا الموضع (يُحفظ موضعها السابق).</p><div class="mk-movelist">' + list + '</div>' : '') +
+      '<h4>علامة جديدة</h4><input class="field" id="mkNew" maxlength="60" placeholder="اسم العلامة، مثل: ختمة الحفظ"><button class="btn primary" style="width:100%" id="mkNewOk">إنشاء علامة جديدة</button>');
+    $('mkNewOk').onclick = function () { create($('mkNew').value.trim()); };
+    document.querySelectorAll('[data-mvmark]').forEach(function (x) {
+      x.onclick = function () {
+        var m = S.marks[+x.getAttribute('data-mvmark')];
+        m.prev = { page: m.page, k: m.k || null, t: m.t };
+        m.page = p; m.day = dayOfPage(p); m.t = Date.now(); if (k) m.k = k; else delete m.k;
+        S.marks.splice(S.marks.indexOf(m), 1); S.marks.unshift(m); saveMarks(); closeModal();
+        toast('نُقلت «' + markLabel(m) + '» إلى ' + (k ? 'الآية ' + k.split(':')[1] : 'الصفحة ' + p));
+      };
+    });
   }
   function addMark() { var p = pageInView(); if (p) addMarkAt(p, null); }
   function goMark(m) { if (m.k) pendingAya = m.k; openPage(m.page); }

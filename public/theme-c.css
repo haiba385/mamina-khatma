@@ -82,3 +82,5 @@ html,body{background:var(--bg)}
 .wrap{overflow-x:hidden}
 .banner.warn{background:#fdf1ef;border:1px solid #f3d2cc;border-radius:14px}
 .legend .lg.done{background:var(--ok2)}
+.mk-movelist{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;margin-bottom:6px}
+.mk-move{width:100%}

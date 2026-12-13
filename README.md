@@ -63,3 +63,4 @@ Pr Ahmed El Heiba Mamina
 ## v2.9.0 (13/12/2026, aperçu) — design « C » choisi par Pr Ahmed
 - Accueil clair : en-tête sur une ligne (« ختمة مامين »), date hégirienne en pastille verte compacte, carte du ward avec anneau de progression, onglets « الأيام / الأجزاء / الإحصاء » (mémorisés), cartes de jours sur deux colonnes (n°, pages, sourate de début, pastille d'état, barre de progression), vue des 30 ajza' avec pourcentage lu, barre d'onglets blanche.
 - Anciennes règles de grille neutralisées par `:not(.dgrid)` (conservées dans theme.css).
+- Signets « suiveurs » : en enregistrant une position, on choisit soit une nouvelle marque nommée, soit une marque existante (ex. « ختمة الحفظ ») qui avance à cet endroit ; la position précédente est gardée et peut être rétablie depuis ✎.
