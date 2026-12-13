@@ -220,8 +220,8 @@
 
   function renderCnt() {
     var o = st(curIt.id), td = o.d[today()] || 0, box = $('hdCnt'); if (!box) return;
-    var playing = Q && Q.on && Q.all, prog = playing ? (Q.loops === Infinity ? '▶ جارٍ الاستماع بلا توقف' : '▶ جارٍ الاستماع · اكتملت ' + (Q.n - Q.loops) + ' من ' + Q.n) : '';
-    box.innerHTML = '<div class="hd-rep hd-auto"><span class="hd-rep-n">' + td + '</span><span class="hd-rep-l">تكرار اليوم<br><small>' + (playing ? prog : 'يُحسب تلقائيا: كل إعادة كاملة للمقطع بصوت القارئ = تكرار') + '</small></span></div>' +
+    var recOn = !!(playing && playLeft), isOn = (Q && Q.on && Q.all) || recOn, prog = (Q && Q.on && Q.all) ? (Q.loops === Infinity ? '▶ جارٍ الاستماع بلا توقف' : '▶ جارٍ الاستماع · اكتملت ' + (Q.n - Q.loops) + ' من ' + Q.n) : recOn ? (playLeft === Infinity ? '▶ يُعاد التسجيل بلا توقف' : '▶ يُعاد التسجيل · اكتملت ' + (playN - playLeft) + ' من ' + playN) : '';
+    box.innerHTML = '<div class="hd-rep hd-auto"><span class="hd-rep-n">' + td + '</span><span class="hd-rep-l">تكرار اليوم<br><small>' + (isOn ? prog : 'يُحسب تلقائيا: كل استماع كامل للمقطع (القارئ أو التسجيل) = تكرار') + '</small></span></div>' +
       '<div class="hd-tot"><div><b>' + o.t + '</b><span>مجموع التكرار</span></div><div><b>' + sessions(o) + '</b><span>جلسات</span></div><div><b>' + (o.m || 0) + '</b><span>منها قراءتي</span></div></div>' +
       '<div class="hd-cnt-act"><button class="link sm" id="hdRep">＋ قرأته بنفسي مرة</button><button class="link sm" id="hdRepU">↶ تراجع</button>' + (o.f ? '<span class="note">منذ ' + esc(dLabel(o.f)) + '</span>' : '') + '</div>' + repWarn(o, curIt.done);
     $('hdRep').onclick = function () { var so = st(curIt.id); so.m = (so.m || 0) + 1; so.lastM = Date.now(); addRep(curIt.id, 1); renderCnt(); try { if (window.__HAP) window.__HAP(12); } catch (e) { } };
@@ -233,6 +233,7 @@
       '<div class="hd-sec">تلاوة القارئ (ورش)</div>' +
       '<div class="hd-row hd-qari"><button class="btn primary sm" id="hdQari"><svg class="ico"><use href="#i-play"/></svg> استمع للمقطع</button><select class="field hd-sel" id="hdQ">' + Object.keys(QARI).map(function (k) { return '<option value="' + k + '"' + (k === (H.qr || 'jz') ? ' selected' : '') + '>' + QARI[k].n + '</option>'; }).join('') + '</select></div>' +
       '<div class="hd-row hd-reps"><label><span class="hd-lbl">تكرار كل آية</span><select class="field hd-sel" id="hdAr">' + [1, 2, 3, 5, 10].map(function (n) { return '<option value="' + n + '"' + (n === (H.ar || 3) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label><label><span class="hd-lbl">تكرار المقطع كاملا</span><select class="field hd-sel" id="hdSr">' + [1, 2, 3, 5, 10, 0].map(function (n) { return '<option value="' + n + '"' + (n === (H.sr === undefined ? 1 : H.sr) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="hd-row hd-rate-row"><span class="hd-lbl">سرعة التلاوة</span>' + rateChips() + '</div>' +
       '<div class="hd-row"><button class="btn ghost sm" id="hdQSave">⬇ احفظ تلاوة القارئ لهذا المقطع في هاتفي</button></div>' +
       '<p class="note hd-qnote">مثال: «كل آية 3×» و«المقطع 2×» = تُعاد كل آية 3 مرات متتالية، ثم يُعاد المقطع كله مرتين. اضغط ▶ بجانب آية لسماعها وحدها، والمس أي كلمة لترى حكمها التجويدي.</p>' +
       '<div class="hd-sec">التسميع</div>' +
@@ -245,6 +246,7 @@
     $('hdRec').onclick = function () { if (rec) stopRec(); else startRec(); };
     $('hdTs').onclick = function () { if (window.__TASMEE) window.__TASMEE.toggle(); };
     if (window.__TASMEE) window.__TASMEE.refresh(); else $('hdTs').hidden = true;
+    $('hdRate').onclick = function (e) { var c = e.target.closest('[data-rate]'); if (c) setRate(+c.getAttribute('data-rate')); };
     $('hdQ').onchange = function () { H.qr = $('hdQ').value; save(); stopQari(); };
     $('hdAr').onchange = function () { H.ar = +$('hdAr').value; save(); };
     $('hdSr').onchange = function () { H.sr = +$('hdSr').value; save(); };
@@ -299,11 +301,17 @@
       }).join('') : '<p class="note">سجّل المقطع بصوتك، أو احفظ تلاوة القارئ أعلاه، ثم استمع إليه مكررا حتى تحفظه. التسجيلات تبقى في هذا الهاتف فقط وتعمل دون اتصال.</p>';
     }).catch(function () { $('hdRecs').innerHTML = '<p class="note">التخزين المحلي للتسجيلات غير متاح في هذا المتصفح.</p>'; });
   }
-  var player = new Audio(), playLeft = 0, playUrl = null, playing = null;
+  var player = new Audio(), playLeft = 0, playN = 0, playUrl = null, playing = null;
+  var RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  function rate() { var r = +H.rate || 1; return RATES.indexOf(r) >= 0 ? r : 1; }
+  function applyRate(a) { var r = rate(); try { a.defaultPlaybackRate = r; a.playbackRate = r; a.preservesPitch = true; a.webkitPreservesPitch = true; } catch (e) { } }
+  function setRate(r) { H.rate = r; save(); applyRate(player); applyRate(qp); var c = $('hdRate'); if (c) c.querySelectorAll('[data-rate]').forEach(function (x) { x.classList.toggle('on', +x.getAttribute('data-rate') === r); }); }
+  function rateChips() { return '<div class="chips hd-rate" id="hdRate">' + RATES.map(function (r) { return '<button class="chip' + (r === rate() ? ' on' : '') + '" data-rate="' + r + '">' + r + '×</button>'; }).join('') + '</div>'; }
   function stopPlay() { player.pause(); playLeft = 0; if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; } if (playing) { playing.classList.remove('on'); playing = null; } }
   player.addEventListener('ended', function () {
-    if (playLeft === Infinity || --playLeft > 0) setTimeout(function () { if (playUrl) player.play(); }, 800);
-    else stopPlay();
+    if (curIt) { var so = st(curIt.id); so.l = (so.l || 0) + 1; addRep(curIt.id, 1); }
+    if (playLeft === Infinity || --playLeft > 0) { if (curIt) renderCnt(); setTimeout(function () { if (playUrl) { applyRate(player); player.play(); } }, 800); }
+    else { stopPlay(); if (curIt) renderCnt(); }
   });
   $('hrDock').addEventListener('click', function (e) {
     var p = e.target.closest('[data-rplay]');
@@ -313,8 +321,8 @@
       stopPlay();
       tx('readonly', function (st) { return st.get(id); }).then(function (r) {
         if (!r) return; playUrl = URL.createObjectURL(r.blob); player.src = playUrl;
-        var n = +$('hdTimes').value; playLeft = n === 0 ? Infinity : n;
-        playing = p; p.classList.add('on'); player.play().catch(function () { toast('تعذّر التشغيل', 'error'); stopPlay(); });
+        var n = +$('hdTimes').value; playLeft = n === 0 ? Infinity : n; playN = n;
+        playing = p; p.classList.add('on'); applyRate(player); renderCnt(); player.play().catch(function () { toast('تعذّر التشغيل', 'error'); stopPlay(); });
       });
       return;
     }
@@ -353,7 +361,7 @@
   function qStep() {
     if (!Q.on) return;
     var it = Q.list[Q.i]; if (!it) return stopQari();
-    markAya(it.k); qp.src = it.u;
+    markAya(it.k); qp.src = it.u; applyRate(qp);
     qp.play().catch(function () { toast('تعذّر التشغيل، تحقق من الاتصال', 'error'); stopQari(); });
   }
   /* حفظ تلاوة القارئ للمقطع ملفا واحدا في الهاتف (كل آية مكررة بعدد «تكرار كل آية») */
@@ -401,5 +409,5 @@
 
   window.__HIFZ = { render: render, openReader: openReader, ayaWords: ayaWords, rowOf: rowOf, cur: function () { return curIt ? rangeRows(curIt) : []; }, setHidden: function (v) { if (v !== hidden) $('hrHide').click(); } };
   if (document.body.getAttribute('data-tab') === 'hifz') render();
-  window.__HIFZSET = { fs: function () { return H.fs || 32; }, setFs: function (v) { H.fs = Math.max(20, Math.min(48, v)); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); return H.fs; } };
+  window.__HIFZSET = { rate: rate, setRate: setRate, rates: RATES, fs: function () { return H.fs || 32; }, setFs: function (v) { H.fs = Math.max(20, Math.min(48, v)); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); return H.fs; } };
 })();

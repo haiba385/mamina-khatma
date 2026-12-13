@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.12.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.12.1 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.12.0';
+  var VERSION = '2.12.1';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -551,6 +551,7 @@
         '<p class="note qf-sample" id="qfSample">بِسْمِ اِ۬للَّهِ اِ۬لرَّحْمَٰنِ اِ۬لرَّحِيمِ</p>' +
         '<div class="row"><label>حجم خط المصحف</label><div class="stepper"><button id="fM">−</button><output id="fV">' + S.font + '</output><button id="fP">+</button></div></div>' +
         '<div class="row"><label>حجم خط الحفظ</label><div class="stepper"><button id="hsM">−</button><output id="hsV">' + hfs + '</output><button id="hsP">+</button></div></div>' +
+        '<div class="row"><label>سرعة التلاوة في الحفظ</label><div class="chips" id="rtChips">' + (window.__HIFZSET ? window.__HIFZSET.rates.map(function (r) { return '<button class="chip' + (window.__HIFZSET.rate() === r ? ' on' : '') + '" data-rt="' + r + '">' + r + '×</button>'; }).join('') : '') + '</div></div>' +
         '<div class="row"><label>الوضع الليلي للقارئ</label><div class="chips" id="ngChips"><button class="chip' + (!S.night ? ' on' : '') + '" data-ng="0">نهاري</button><button class="chip' + (S.night ? ' on' : '') + '" data-ng="1">ليلي</button></div></div>') +
       sec('📿', 'المسبحة', '<div id="setTsb"></div>') +
       sec('🌙', 'التاريخ والدورة',
@@ -576,6 +577,7 @@
     if (window.__TSBSET) window.__TSBSET.mount($('setTsb'));
     $('hsM').onclick = function () { if (window.__HIFZSET) $('hsV').textContent = window.__HIFZSET.setFs(+$('hsV').textContent - 2); };
     $('hsP').onclick = function () { if (window.__HIFZSET) $('hsV').textContent = window.__HIFZSET.setFs(+$('hsV').textContent + 2); };
+    $('rtChips').onclick = function (e) { var c = e.target.closest('[data-rt]'); if (!c || !window.__HIFZSET) return; window.__HIFZSET.setRate(+c.getAttribute('data-rt')); $('rtChips').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
     $('ngChips').onclick = function (e) { var c = e.target.closest('[data-ng]'); if (!c) return; S.night = c.getAttribute('data-ng') === '1'; LS.set('mk_night', S.night ? '1' : '0'); applyFont(); $('ngChips').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
     $('qfChips').onclick = function (e) { var c = e.target.closest('[data-qf]'); if (!c) return; setQFont(c.getAttribute('data-qf')); $('qfChips').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
     $('bExport').onclick = downloadBackup;

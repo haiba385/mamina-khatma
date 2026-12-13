@@ -313,3 +313,4 @@ html[data-qf="s"] .ano,html[data-qf="a"] .ano{display:inline-grid;place-items:ce
 .tl-act{display:flex;flex-wrap:wrap;gap:6px}
 .tl-hist{display:grid;gap:4px;max-height:50vh;overflow:auto}
 .tl-hist div{display:flex;justify-content:space-between;background:#fffaf0;border:1px solid #efe3c3;border-radius:10px;padding:6px 10px}
+.hd-rate-row{flex-wrap:wrap;gap:6px}.hd-rate .chip{min-width:46px;padding:4px 8px}
