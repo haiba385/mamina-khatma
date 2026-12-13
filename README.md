@@ -58,3 +58,4 @@ Pr Ahmed El Heiba Mamina
 - Signets nommés, liés à un verset (toucher un verset dans le lecteur), retour exact au verset (surbrillance) ; suppression déplacée dans « ✎ » et protégée par la saisie du mot « حذف ».
 - Fiche du verset : tafsir au choix (al-Qurtubi par défaut, Ibn Juzay, Ibn Achour, al-Tabari, Ibn Kathir, al-Baghawi, al-Sa'di, al-Muyassar), source spa5k/tafsir_api figée au commit 311a038, correspondance Warsh→koufi.
 - Import de sauvegarde tolérant (v2.7.1).
+- Verrouillage facultatif (lock.js) : code d'au moins 4 caractères (chiffres ou lettres ; chiffres arabes-indiens acceptés), créé/changé/retiré dans Réglages (ancien code exigé) ; empreinte SHA-256 salée seulement ; écran au lancement et après 1 min hors de l'application ; indice après 3 échecs ; attente de 30 s après 5 échecs ; non inclus dans la sauvegarde.

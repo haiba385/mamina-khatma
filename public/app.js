@@ -424,6 +424,35 @@
   }
 
   /* ---------- réglages ---------- */
+  /* ---------- قفل التطبيق ---------- */
+  function lockSettings() {
+    var L = window.__LOCK, box = $('lkSet'); if (!L || !box) return;
+    var on = !!L.get();
+    box.innerHTML = '<p class="note">' + (on ? '🔒 التطبيق مقفل برمز، ويُطلب الرمز عند فتحه أو بعد دقيقة من الخروج منه.' : 'احمِ بياناتك من عبث الأطفال: رمز من 4 أحرف أو أرقام على الأقل يُطلب عند فتح التطبيق.') + '</p>' +
+      (on ? '<div class="reader-nav"><button class="btn ghost" id="lkChg">تغيير الرمز</button><button class="btn ghost" id="lkOff">إلغاء القفل</button></div><button class="btn ghost" style="width:100%" id="lkNow">قفل الآن</button>'
+        : '<button class="btn primary" style="width:100%" id="lkNew">🔒 إنشاء رمز الدخول</button>');
+    if (on) { $('lkChg').onclick = function () { askOld(function () { newCode('تغيير الرمز'); }); }; $('lkOff').onclick = function () { askOld(function () { L.set(null); toast('أُلغي القفل'); showSettings(); }); }; $('lkNow').onclick = function () { closeModal(); L.lock(); }; }
+    else $('lkNew').onclick = function () { newCode('إنشاء رمز الدخول'); };
+  }
+  function askOld(next) {
+    openModal('الرمز الحالي', '<input class="field" id="lkOld" type="password" autocomplete="off" placeholder="الرمز الحالي"><p class="note" id="lkOldMsg"></p><div class="reader-nav"><button class="btn ghost" id="lkOldNo">إلغاء</button><button class="btn primary" id="lkOldOk">متابعة</button></div>');
+    $('lkOldNo').onclick = showSettings;
+    $('lkOldOk').onclick = function () { window.__LOCK.check($('lkOld').value).then(function (ok) { if (ok) next(); else $('lkOldMsg').textContent = 'الرمز غير صحيح'; }); };
+  }
+  function newCode(title) {
+    openModal(title, '<p class="note">4 أحرف أو أرقام على الأقل (مثل 1234 أو أحمد). الأرقام العربية والهندية سواء.</p>' +
+      '<input class="field" id="lkA" type="password" autocomplete="off" placeholder="الرمز الجديد"><input class="field" id="lkB" type="password" autocomplete="off" placeholder="أعد كتابة الرمز">' +
+      '<input class="field" id="lkH" maxlength="60" placeholder="تلميح يذكّرك بالرمز (اختياري)"><p class="note" id="lkErr"></p>' +
+      '<p class="note">احفظ الرمز في مكان آمن: إن نسيته لا يمكن فتح التطبيق إلا بالتلميح.</p>' +
+      '<div class="reader-nav"><button class="btn ghost" id="lkNo">إلغاء</button><button class="btn primary" id="lkOk">حفظ الرمز</button></div>');
+    $('lkNo').onclick = showSettings;
+    $('lkOk').onclick = function () {
+      var a = $('lkA').value, b = $('lkB').value, L = window.__LOCK;
+      if (!L.valid(a)) { $('lkErr').textContent = 'الرمز قصير: 4 أحرف أو أرقام على الأقل.'; return; }
+      if (a.trim() !== b.trim()) { $('lkErr').textContent = 'الرمزان غير متطابقين.'; return; }
+      L.setCode(a, $('lkH').value).then(function () { toast('حُفظ رمز الدخول'); showSettings(); });
+    };
+  }
   function showSettings() {
     var h = '' +
       '<div class="row"><label>تعديل التاريخ الهجري (يوم)</label><div class="stepper"><button id="oM">−</button><output id="oV">' + (S.offset > 0 ? '+' : '') + S.offset + '</output><button id="oP">+</button></div></div>' +
@@ -437,6 +466,7 @@
       '<label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📂 استعادة من ملف<input type="file" id="bFile" hidden></label>' +
       '<textarea class="field" id="bText" placeholder="أو الصق نص النسخة الاحتياطية هنا"></textarea>' +
       '<button class="btn ghost" id="bImport">استعادة من النص الملصق</button>' +
+      '<h4>قفل التطبيق</h4><div id="lkSet"></div>' +
       '<h4>الدورة</h4><button class="btn ghost" id="bReset">بدء دورة جديدة دون حفظ في السجل</button>' +
       '<p class="note">الإصدار ' + VERSION + ' · نص المصحف وخطه: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10). الأذكار والأدعية: حصن المسلم للدكتور سعيد بن علي بن وهف القحطاني، نسخة Abdellah SELLAM (رخصة MIT). الخطان: أميري وتجوال (رخصة OFL).</p>';
     openModal('الإعدادات', h);
@@ -444,6 +474,7 @@
     $('oM').onclick = function () { setOff(S.offset - 1); }; $('oP').onclick = function () { setOff(S.offset + 1); };
     $('fM').onclick = function () { setFont(S.font - 2); $('fV').textContent = S.font; }; $('fP').onclick = function () { setFont(S.font + 2); $('fV').textContent = S.font; };
     $('cStart').onchange = function (e) { if (e.target.value) { S.cycleStart = e.target.value; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('تم تحديث بداية الدورة'); } };
+    lockSettings();
     $('bExport').onclick = downloadBackup;
     $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };
     $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { importData(r.result); }; r.readAsText(f); };
