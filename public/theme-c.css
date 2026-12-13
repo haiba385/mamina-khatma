@@ -297,3 +297,19 @@ html[data-qf="s"] .ano,html[data-qf="a"] .ano{display:inline-grid;place-items:ce
 .hd-cnt-act{display:flex;justify-content:space-between;align-items:center}
 .hd-warn{background:#fff1f0;border:1px solid #f3c2bd;color:#9b2c20;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.7;margin:0}
 .hz-cnt{font-size:11.5px;font-weight:800;color:#a8822f;background:#fff6dc;border-radius:8px;padding:1px 6px;white-space:nowrap}
+.hd-cnt .hd-auto{cursor:default}
+.hd-cnt-act{gap:10px;flex-wrap:wrap}
+
+/* المسبحة : المجموع التراكمي et هدف بعيد */
+.tsb-long{padding:12px 14px!important}
+.tl-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tl-head b{color:#0b4d31;font-size:15.5px}.tl-head span{color:#6b756f;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.tl-num{display:flex;align-items:baseline;gap:8px;margin:6px 0}
+.tl-num b{font-size:34px;color:#0b4d31;font-weight:800;line-height:1.1}.tl-num span{color:#a8822f;font-weight:800}
+.tl-bar{height:12px;border-radius:7px;background:#efe6cc;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.tl-bar i{display:block;height:100%;margin-inline-start:0;border-radius:7px;background:linear-gradient(270deg,#c9a24a,#f0d27a)}
+.tl-meta{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;color:#a8822f;margin:4px 0 6px}
+.tl-stats{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:#6b756f;margin:4px 0 8px}.tl-stats b{color:#0b4d31}
+.tl-act{display:flex;flex-wrap:wrap;gap:6px}
+.tl-hist{display:grid;gap:4px;max-height:50vh;overflow:auto}
+.tl-hist div{display:flex;justify-content:space-between;background:#fffaf0;border:1px solid #efe3c3;border-radius:10px;padding:6px 10px}

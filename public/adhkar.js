@@ -257,6 +257,51 @@
   var T = LS.json('mk_tasbih', null);
   if (!T || !Array.isArray(T.list)) T = { list: DEF.slice(), cur: 'subhan', n: {}, tot: {}, day: { d: '', n: 0 } };
   function saveT() { LS.set('mk_tasbih', JSON.stringify(T)); }
+  /* المجموع التراكمي طويل المدى لكل ذكر : هدف بعيد (مثلا 100000)، سجل يومي، وإضافة يدوية لما ذُكر خارج التطبيق */
+  if (!T.lg) T.lg = {}; if (!T.hist) T.hist = {}; if (!T.lgf) T.lgf = {};
+  function logAdd(id, n, d) { d = d || MK.localISO(); var h = T.hist[id] = T.hist[id] || {}; h[d] = Math.max(0, (h[d] || 0) + n); if (!h[d]) delete h[d]; if (n > 0 && (!T.lgf[id] || d < T.lgf[id])) T.lgf[id] = d; }
+  function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function renderLong() {
+    var box = $('tsbLong'); if (!box) return;
+    var it = curItem(), tot = T.tot[it.id] || 0, g = T.lg[it.id] || 0, h = T.hist[it.id] || {}, days = Object.keys(h).sort();
+    var first = T.lgf[it.id] || days[0], nd = first ? Math.max(1, Math.round((new Date(MK.localISO() + 'T12:00:00') - new Date(first + 'T12:00:00')) / 864e5) + 1) : 0;
+    var avg = nd ? Math.round(tot / nd) : 0, pct = g ? Math.min(100, tot / g * 100) : 0, left = Math.max(0, g - tot);
+    var eta = g && avg && left ? Math.ceil(left / avg) : 0;
+    box.innerHTML = '<div class="tl-head"><b>المجموع التراكمي</b><span>' + esc(it.t.split('،')[0]) + '</span></div>' +
+      '<div class="tl-num"><b>' + fmt(tot) + '</b>' + (g ? '<span>من ' + fmt(g) + '</span>' : '') + '</div>' +
+      (g ? '<div class="tl-bar"><i style="width:' + pct.toFixed(2) + '%"></i></div><div class="tl-meta"><span>\u2066' + (pct < 10 ? pct.toFixed(1) : Math.floor(pct)) + '%\u2069</span><span>' + (left ? 'بقي ' + fmt(left) : '✓ بلغت هدفك، تقبّل الله') + '</span></div>' : '<p class="note">حدّد هدفا بعيدا (مثلا 100000) لتتابع تقدّمك عبر الأيام والأسابيع.</p>') +
+      (first ? '<div class="tl-stats"><span>منذ <b>' + esc(first.split('-').reverse().join('/')) + '</b></span><span>أيام الذكر: <b>' + days.length + '</b></span><span>المعدل: <b>' + fmt(avg) + '</b>/يوم</span>' + (eta ? '<span>المدة المتوقعة: <b>' + fmt(eta) + '</b> يوما</span>' : '') + '</div>' : '') +
+      '<div class="tl-act"><button class="btn primary sm" id="tlAdd">＋ أضف عددا يدويا</button><button class="btn ghost sm" id="tlGoal">' + (g ? 'تعديل الهدف البعيد' : 'الهدف البعيد') + '</button><button class="btn ghost sm" id="tlHist">السجل</button></div>';
+    $('tlAdd').onclick = addManual; $('tlGoal').onclick = goalModal; $('tlHist').onclick = histModal;
+  }
+  function addManual() {
+    var it = curItem();
+    MK.openModal('إضافة عدد يدويا', '<p class="note">' + esc(it.t) + '</p><p class="note">سجّل ما ذكرته خارج التطبيق (بالأصابع أو بمسبحة أخرى)، فيُضاف إلى المجموع التراكمي.</p>' +
+      '<div class="chips" id="maQ">' + [33, 100, 500, 1000, 5000].map(function (v) { return '<button class="chip" data-v="' + v + '">' + fmt(v) + '</button>'; }).join('') + '</div>' +
+      '<input class="field" id="maN" type="number" inputmode="numeric" min="1" placeholder="العدد">' +
+      '<label class="note">التاريخ</label><input class="field" id="maD" type="date" value="' + MK.localISO() + '" max="' + MK.localISO() + '">' +
+      '<div class="reader-nav"><button class="btn ghost" id="maSub">طرح (تصحيح)</button><button class="btn primary" id="maOk">إضافة</button></div>');
+    $('maQ').onclick = function (e) { var c = e.target.closest('[data-v]'); if (c) $('maN').value = c.getAttribute('data-v'); };
+    function apply(sign) {
+      var n = parseInt($('maN').value, 10), d = $('maD').value || MK.localISO(); if (!(n > 0)) { toast('اكتب عددا صحيحا'); return; }
+      function go() { var v = sign * n; if (sign < 0) v = -Math.min(n, T.tot[it.id] || 0); T.tot[it.id] = Math.max(0, (T.tot[it.id] || 0) + v); logAdd(it.id, v, d); if (d === MK.localISO()) today().n = Math.max(0, today().n + v); saveT(); MK.closeModal(); updTsb(); toast((sign > 0 ? 'أُضيف ' : 'طُرح ') + fmt(Math.abs(v)) + ' — المجموع ' + fmt(T.tot[it.id])); }
+      if (sign < 0 && MK.guard) MK.guard(go); else go();
+    }
+    $('maOk').onclick = function () { apply(1); }; $('maSub').onclick = function () { apply(-1); };
+  }
+  function goalModal() {
+    var it = curItem(), g = T.lg[it.id] || 0;
+    MK.openModal('الهدف البعيد', '<p class="note">' + esc(it.t) + '</p><div class="chips" id="lgQ">' + [1000, 10000, 33000, 100000, 1000000, 0].map(function (v) { return '<button class="chip' + (g === v ? ' on' : '') + '" data-v="' + v + '">' + (v ? fmt(v) : 'بلا هدف') + '</button>'; }).join('') + '</div>' +
+      '<div class="row"><label>عدد آخر</label><div class="stepper"><input class="field" style="width:120px;margin:0" type="number" inputmode="numeric" min="1" id="lgN"><button id="lgOk">✓</button></div></div>');
+    function set(v) { if (v) T.lg[it.id] = v; else delete T.lg[it.id]; saveT(); MK.closeModal(); updTsb(); }
+    $('lgQ').onclick = function (e) { var c = e.target.closest('[data-v]'); if (c) set(+c.getAttribute('data-v')); };
+    $('lgOk').onclick = function () { var v = parseInt($('lgN').value, 10); if (v > 0) set(v); };
+  }
+  function histModal() {
+    var it = curItem(), h = T.hist[it.id] || {}, ks = Object.keys(h).sort().reverse();
+    MK.openModal('سجل الذكر', '<p class="note">' + esc(it.t) + '</p>' + (ks.length ? '<div class="tl-hist">' + ks.slice(0, 120).map(function (k) { return '<div><span>' + esc(k.split('-').reverse().join('/')) + '</span><b>' + fmt(h[k]) + '</b></div>'; }).join('') + '</div>' : '<p class="note">لا سجل بعد.</p>') +
+      '<p class="note">المجموع الكلي: <b>' + fmt(T.tot[it.id] || 0) + '</b>' + ((T.tot[it.id] || 0) > ks.reduce(function (s, k) { return s + h[k]; }, 0) ? ' (يشمل ما سُجّل قبل بدء السجل اليومي)' : '') + '</p>');
+  }
   function curItem() { for (var i = 0; i < T.list.length; i++) if (T.list[i].id === T.cur) return T.list[i]; T.cur = T.list[0].id; return T.list[0]; }
   function today() { var d = MK.localISO(); if (!T.day || T.day.d !== d) T.day = { d: d, n: 0 }; return T.day; }
   var CIRC = 2 * Math.PI * 96;
@@ -279,18 +324,18 @@
     $('tsbStats').innerHTML = '<span>اليوم: <b>' + today().n + '</b></span><span>مجموع هذا الذكر: <b>' + (T.tot[it.id] || 0) + '</b></span>';
     var chip = $('tsbDhikrs').querySelector('[data-dh="' + it.id + '"]'); if (chip) chip.innerHTML = esc(it.t.split('،')[0]) + (n ? ' <small>' + n + '</small>' : '');
     if (!$('tsbOver').hidden) { $('tsoNum').textContent = n; $('tsoOf').textContent = $('tsbOf').textContent; $('tsoText').textContent = it.t; }
-    renderQuick();
+    renderQuick(); renderLong();
   }
   function tap() {
     if (moving) return;
     var it = curItem(), g = it.g || 0;
-    T.n[it.id] = (T.n[it.id] || 0) + 1; T.tot[it.id] = (T.tot[it.id] || 0) + 1; today().n++;
+    T.n[it.id] = (T.n[it.id] || 0) + 1; T.tot[it.id] = (T.tot[it.id] || 0) + 1; today().n++; logAdd(it.id, 1);
     saveT(); updTsb();
     if (g && T.n[it.id] % g === 0) { if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime(); toast('اكتمل ' + g + ' — ' + it.t.split('،')[0]); } else if (T.hap !== false && T.tick !== false) vib(12);
     var b = $('tsbTap'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
   }
   $('tsbTap').addEventListener('click', tap);
-  $('tsbUndo').onclick = function () { var it = curItem(); if ((T.n[it.id] || 0) > 0) { T.n[it.id]--; T.tot[it.id] = Math.max(0, (T.tot[it.id] || 1) - 1); today().n = Math.max(0, today().n - 1); saveT(); updTsb(); } };
+  $('tsbUndo').onclick = function () { var it = curItem(); if ((T.n[it.id] || 0) > 0) { T.n[it.id]--; T.tot[it.id] = Math.max(0, (T.tot[it.id] || 1) - 1); today().n = Math.max(0, today().n - 1); logAdd(it.id, -1); saveT(); updTsb(); } };
   $('tsbReset').onclick = function () { var it = curItem(); MK.confirmBox('تصفير عدّاد «' + it.t.split('،')[0] + '»؟ (يبقى المجموع محفوظا)', function () { T.n[it.id] = 0; saveT(); updTsb(); }, 'تصفير'); };
   $('tsbTarget').onclick = function () {
     var it = curItem();

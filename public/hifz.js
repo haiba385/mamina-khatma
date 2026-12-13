@@ -220,11 +220,12 @@
 
   function renderCnt() {
     var o = st(curIt.id), td = o.d[today()] || 0, box = $('hdCnt'); if (!box) return;
-    box.innerHTML = '<button class="hd-rep" id="hdRep"><span class="hd-rep-n">' + td + '</span><span class="hd-rep-l">تكرار اليوم<br><small>اضغط بعد كل قراءة للمقطع</small></span></button>' +
-      '<div class="hd-tot"><div><b>' + o.t + '</b><span>مجموع تكراري</span></div><div><b>' + sessions(o) + '</b><span>جلسات</span></div><div><b>' + (o.l || 0) + '</b><span>استماع كامل</span></div></div>' +
-      '<div class="hd-cnt-act"><button class="link sm" id="hdRepU">↶ تراجع عن تكرار</button>' + (o.f ? '<span class="note">منذ ' + esc(dLabel(o.f)) + '</span>' : '') + '</div>' + repWarn(o, curIt.done);
-    $('hdRep').onclick = function () { addRep(curIt.id, 1); renderCnt(); try { if (window.__HAP) window.__HAP(12); else if (navigator.vibrate) navigator.vibrate(15); } catch (e) { } var b = $('hdRep'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); };
-    $('hdRepU').onclick = function () { if ((st(curIt.id).d[today()] || 0) > 0) { addRep(curIt.id, -1); renderCnt(); } };
+    var playing = Q && Q.on && Q.all, prog = playing ? (Q.loops === Infinity ? '▶ جارٍ الاستماع بلا توقف' : '▶ جارٍ الاستماع · اكتملت ' + (Q.n - Q.loops) + ' من ' + Q.n) : '';
+    box.innerHTML = '<div class="hd-rep hd-auto"><span class="hd-rep-n">' + td + '</span><span class="hd-rep-l">تكرار اليوم<br><small>' + (playing ? prog : 'يُحسب تلقائيا: كل إعادة كاملة للمقطع بصوت القارئ = تكرار') + '</small></span></div>' +
+      '<div class="hd-tot"><div><b>' + o.t + '</b><span>مجموع التكرار</span></div><div><b>' + sessions(o) + '</b><span>جلسات</span></div><div><b>' + (o.m || 0) + '</b><span>منها قراءتي</span></div></div>' +
+      '<div class="hd-cnt-act"><button class="link sm" id="hdRep">＋ قرأته بنفسي مرة</button><button class="link sm" id="hdRepU">↶ تراجع</button>' + (o.f ? '<span class="note">منذ ' + esc(dLabel(o.f)) + '</span>' : '') + '</div>' + repWarn(o, curIt.done);
+    $('hdRep').onclick = function () { var so = st(curIt.id); so.m = (so.m || 0) + 1; so.lastM = Date.now(); addRep(curIt.id, 1); renderCnt(); try { if (window.__HAP) window.__HAP(12); } catch (e) { } };
+    $('hdRepU').onclick = function () { var so = st(curIt.id); if ((so.d[today()] || 0) > 0) { if (so.m > 0 && so.lastM && Date.now() - so.lastM < 6e5) so.m--; addRep(curIt.id, -1); renderCnt(); } };
   }
   function renderDock() {
     $('hrDock').innerHTML =
@@ -335,7 +336,7 @@
   var qp = new Audio(); qp.preload = 'auto';
   var Q = { on: false, all: false, list: [], i: 0, rep: 0, loops: 0, el: null };
   function markAya(k) { $('hrBody').querySelectorAll('.hz-aya.qon').forEach(function (x) { x.classList.remove('qon'); }); if (k) { var el = $('hrBody').querySelector('.hz-aya[data-k="' + k + '"]'); if (el) { el.classList.add('qon'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } }
-  function stopQari() { qp.pause(); Q.on = false; Q.all = false; markAya(null); var b = $('hdQari'); if (b) b.innerHTML = '<svg class="ico"><use href="#i-play"/></svg> استمع للمقطع'; }
+  function stopQari() { qp.pause(); Q.on = false; Q.all = false; markAya(null); if (curIt && $('hdCnt')) setTimeout(renderCnt, 0); var b = $('hdQari'); if (b) b.innerHTML = '<svg class="ico"><use href="#i-play"/></svg> استمع للمقطع'; }
   function playReciter(ayat, el, all) {
     stopPlay(); stopQari();
     var q = QARI[H.qr || 'jz'];
@@ -343,8 +344,9 @@
       var list = [], last = null;
       ayat.forEach(function (sa) { filesFor(q, sa[0], sa[1]).forEach(function (u) { if (u !== last) list.push({ u: u, k: sa[0] + ':' + sa[1] }); last = u; }); });
       var n = all ? (H.sr === undefined ? 1 : H.sr) : 1;
-      Q = { on: true, all: !!all, list: list, i: 0, rep: 0, loops: n === 0 ? Infinity : n, el: el };
+      Q = { on: true, all: !!all, list: list, i: 0, rep: 0, loops: n === 0 ? Infinity : n, n: n, el: el };
       if (all) $('hdQari').innerHTML = '<svg class="ico"><use href="#i-pause"/></svg> إيقاف';
+      if (all) setTimeout(renderCnt, 0);
       qStep();
     }).catch(function () { toast('تعذّر تحميل جدول الآيات', 'error'); });
   }
@@ -388,7 +390,7 @@
     if (Q.list[Q.i + 1] && Q.list[Q.i + 1].k === cur.k) { Q.i++; return setTimeout(qStep, 150); } /* verset en deux fichiers */
     if (++Q.rep < per) { while (Q.i > 0 && Q.list[Q.i - 1].k === cur.k) Q.i--; return setTimeout(qStep, 500); }
     Q.rep = 0; Q.i++;
-    if (Q.i >= Q.list.length) { if (Q.all && curIt) { var so = st(curIt.id); so.l = (so.l || 0) + 1; save(); renderCnt(); } if (--Q.loops > 0) { Q.i = 0; return setTimeout(qStep, 1200); } return stopQari(); }
+    if (Q.i >= Q.list.length) { if (Q.all && curIt) { var so = st(curIt.id); so.l = (so.l || 0) + 1; addRep(curIt.id, 1); } if (--Q.loops > 0) { Q.i = 0; if (Q.all) renderCnt(); return setTimeout(qStep, 1200); } return stopQari(); }
     setTimeout(qStep, 350);
   });
   qp.addEventListener('error', function () {
