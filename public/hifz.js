@@ -1,4 +1,4 @@
-/* MAMINA-Khatma v2.6.0 — الحفظ : مقاطع يومية، قراءة، إخفاء للاختبار، تسجيل الصوت وتكراره، مراجعة.
+/* MAMINA-Khatma v2.7.0 — الحفظ : مقاطع يومية، قراءة، إخفاء للاختبار، تسجيل الصوت وتكراره، مراجعة.
    Texte : KFGQPC Warsh v10 (même source que le lecteur). Enregistrements : IndexedDB, sur l'appareil seulement. */
 'use strict';
 (function () {
@@ -211,10 +211,15 @@
     $('hrDock').innerHTML =
       '<div class="hd-row"><span class="hd-lbl">التكرار</span><button class="hd-rep" id="hdRep"><b>' + n + '</b><small>اضغط بعد كل قراءة</small></button><button class="btn ghost sm" id="hdRep0">تصفير</button>' +
       '<span class="hd-fs"><button class="icon-btn" id="hdFm">ا-</button><button class="icon-btn" id="hdFp">ا+</button></span></div>' +
-      '<div class="hd-row hd-qari"><button class="btn primary sm" id="hdQari"><svg class="ico"><use href="#i-play"/></svg> استمع للمقطع</button><select class="field hd-sel" id="hdQ">' + Object.keys(QARI).map(function (k) { return '<option value="' + k + '"' + (k === (H.qr || 'jz') ? ' selected' : '') + '>' + QARI[k].n + '</option>'; }).join('') + '</select><span class="hd-lbl">كل آية</span><select class="field hd-sel" id="hdAr">' + [1, 2, 3, 5, 10].map(function (n) { return '<option value="' + n + '"' + (n === (H.ar || 3) ? ' selected' : '') + '>' + n + '×</option>'; }).join('') + '</select></div>' +
-      '<p class="note hd-qnote">برواية ورش عن نافع. اضغط ▶ بجانب أي آية لسماعها وحدها، والمس أي كلمة لترى حكمها التجويدي.</p>' +
+      '<div class="hd-sec">تلاوة القارئ (ورش)</div>' +
+      '<div class="hd-row hd-qari"><button class="btn primary sm" id="hdQari"><svg class="ico"><use href="#i-play"/></svg> استمع للمقطع</button><select class="field hd-sel" id="hdQ">' + Object.keys(QARI).map(function (k) { return '<option value="' + k + '"' + (k === (H.qr || 'jz') ? ' selected' : '') + '>' + QARI[k].n + '</option>'; }).join('') + '</select></div>' +
+      '<div class="hd-row hd-reps"><label><span class="hd-lbl">تكرار كل آية</span><select class="field hd-sel" id="hdAr">' + [1, 2, 3, 5, 10].map(function (n) { return '<option value="' + n + '"' + (n === (H.ar || 3) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label><label><span class="hd-lbl">تكرار المقطع كاملا</span><select class="field hd-sel" id="hdSr">' + [1, 2, 3, 5, 10, 0].map(function (n) { return '<option value="' + n + '"' + (n === (H.sr === undefined ? 1 : H.sr) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="hd-row"><button class="btn ghost sm" id="hdQSave">⬇ احفظ تلاوة القارئ لهذا المقطع في هاتفي</button></div>' +
+      '<p class="note hd-qnote">مثال: «كل آية 3×» و«المقطع 2×» = تُعاد كل آية 3 مرات متتالية، ثم يُعاد المقطع كله مرتين. اضغط ▶ بجانب آية لسماعها وحدها، والمس أي كلمة لترى حكمها التجويدي.</p>' +
+      '<div class="hd-sec">التسميع</div>' +
       '<div class="hd-row"><button class="btn sm" id="hdTs"></button></div><div id="hdTsP"></div>' +
-      '<div class="hd-row"><button class="btn primary sm" id="hdRec"><svg class="ico"><use href="#i-mic"/></svg> سجّل بصوتك</button><span class="hd-lbl">كرّر التسجيل</span><select class="field hd-sel" id="hdTimes"><option value="1">مرة</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="10" selected>10 مرات</option><option value="0">بلا توقف</option></select></div>' +
+      '<div class="hd-sec">تسجيلاتي</div>' +
+      '<div class="hd-row"><button class="btn primary sm" id="hdRec"><svg class="ico"><use href="#i-mic"/></svg> سجّل بصوتك</button><span class="hd-lbl">تكرار التسجيل</span><select class="field hd-sel" id="hdTimes"><option value="1">مرة</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="10" selected>10 مرات</option><option value="0">بلا توقف</option></select></div>' +
       '<div id="hdRecs" class="hd-recs"></div>' +
       '<button class="btn done' + (curIt.done ? ' on' : '') + '" id="hdDone" style="width:100%">' + (curIt.done ? '✓ هذا المقطع محفوظ' : '✓ حفظت هذا المقطع') + '</button>';
     $('hdRep').onclick = function () { H.reps[curIt.id] = (H.reps[curIt.id] || 0) + 1; save(); $('hdRep').querySelector('b').textContent = H.reps[curIt.id]; try { navigator.vibrate && navigator.vibrate(15); } catch (e) { } };
@@ -226,6 +231,8 @@
     if (window.__TASMEE) window.__TASMEE.refresh(); else $('hdTs').hidden = true;
     $('hdQ').onchange = function () { H.qr = $('hdQ').value; save(); stopQari(); };
     $('hdAr').onchange = function () { H.ar = +$('hdAr').value; save(); };
+    $('hdSr').onchange = function () { H.sr = +$('hdSr').value; save(); };
+    $('hdQSave').onclick = saveQari;
     $('hdQari').onclick = function () { if (Q.on && Q.all) { stopQari(); return; } playReciter(rangeRows(curIt).map(function (a) { return [a[1], a[2]]; }), null, true); };
     $('hdDone').onclick = function () { toggleDone(curIt.id); $('hdDone').classList.toggle('on', curIt.done); $('hdDone').textContent = curIt.done ? '✓ هذا المقطع محفوظ' : '✓ حفظت هذا المقطع'; };
     listRecs();
@@ -272,8 +279,8 @@
       list = (list || []).sort(function (a, b) { return b.at - a.at; });
       $('hdRecs').innerHTML = list.length ? list.map(function (r, i) {
         var d = new Date(r.at);
-        return '<div class="hd-rec"><button class="dk-play" data-rplay="' + r.id + '" aria-label="تشغيل"><svg class="ico"><use href="#i-play"/></svg></button><span>تسجيل ' + (list.length - i) + ' · ' + d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' · ' + r.dur + 'ث</span><button class="hz-del" data-rdel="' + r.id + '">×</button></div>';
-      }).join('') : '<p class="note">سجّل المقطع بصوتك أو بصوت شيخك، ثم استمع إليه مكررا حتى تحفظه. التسجيلات تبقى في هذا الهاتف فقط.</p>';
+        return '<div class="hd-rec"><button class="dk-play" data-rplay="' + r.id + '" aria-label="تشغيل"><svg class="ico"><use href="#i-play"/></svg></button><span>' + (r.label ? esc(r.label) : 'تسجيل ' + (list.length - i)) + ' · ' + d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' · ' + r.dur + 'ث</span><button class="hz-del" data-rdel="' + r.id + '">×</button></div>';
+      }).join('') : '<p class="note">سجّل المقطع بصوتك، أو احفظ تلاوة القارئ أعلاه، ثم استمع إليه مكررا حتى تحفظه. التسجيلات تبقى في هذا الهاتف فقط وتعمل دون اتصال.</p>';
     }).catch(function () { $('hdRecs').innerHTML = '<p class="note">التخزين المحلي للتسجيلات غير متاح في هذا المتصفح.</p>'; });
   }
   var player = new Audio(), playLeft = 0, playUrl = null, playing = null;
@@ -320,7 +327,7 @@
     mapP().then(function () {
       var list = [], last = null;
       ayat.forEach(function (sa) { filesFor(q, sa[0], sa[1]).forEach(function (u) { if (u !== last) list.push({ u: u, k: sa[0] + ':' + sa[1] }); last = u; }); });
-      var n = all ? +$('hdTimes').value : 1;
+      var n = all ? (H.sr === undefined ? 1 : H.sr) : 1;
       Q = { on: true, all: !!all, list: list, i: 0, rep: 0, loops: n === 0 ? Infinity : n, el: el };
       if (all) $('hdQari').innerHTML = '<svg class="ico"><use href="#i-pause"/></svg> إيقاف';
       qStep();
@@ -331,6 +338,34 @@
     var it = Q.list[Q.i]; if (!it) return stopQari();
     markAya(it.k); qp.src = it.u;
     qp.play().catch(function () { toast('تعذّر التشغيل، تحقق من الاتصال', 'error'); stopQari(); });
+  }
+  /* حفظ تلاوة القارئ للمقطع ملفا واحدا في الهاتف (كل آية مكررة بعدد «تكرار كل آية») */
+  function saveQari() {
+    var q = QARI[H.qr || 'jz'], per = H.ar || 3, btn = $('hdQSave'), it = curIt;
+    var ayat = rangeRows(it).map(function (a) { return [a[1], a[2]]; });
+    btn.disabled = true; btn.textContent = 'جارٍ التنزيل…';
+    mapP().then(function () {
+      var groups = [], last = null;
+      ayat.forEach(function (sa) { var g = []; filesFor(q, sa[0], sa[1]).forEach(function (u) { if (u !== last) g.push(u); last = u; }); if (g.length) groups.push(g); });
+      var uniq = []; groups.forEach(function (g) { g.forEach(function (u) { if (uniq.indexOf(u) < 0) uniq.push(u); }); });
+      var got = {}, done = 0, missing = 0;
+      return Promise.all(uniq.map(function (u) {
+        return fetch(u).then(function (r) { if (!r.ok) throw r.status; return r.blob(); }).then(function (b) { got[u] = b; }, function (e) { if (e === 404) missing++; else throw e; })
+          .then(function () { done++; btn.textContent = 'جارٍ التنزيل… ' + done + '/' + uniq.length; });
+      })).then(function () {
+        var parts = [];
+        groups.forEach(function (g) { for (var k = 0; k < per; k++) g.forEach(function (u) { if (got[u]) parts.push(got[u]); }); });
+        if (!parts.length) throw 'empty';
+        var blob = new Blob(parts, { type: 'audio/mpeg' });
+        return new Promise(function (res) { var a = new Audio(), url = URL.createObjectURL(blob); a.preload = 'metadata'; a.onloadedmetadata = function () { res(isFinite(a.duration) ? Math.round(a.duration) : 0); URL.revokeObjectURL(url); }; a.onerror = function () { res(0); URL.revokeObjectURL(url); }; a.src = url; })
+          .then(function (dur) {
+            var r = { id: 'q' + Date.now().toString(36), item: it.id, at: Date.now(), dur: dur, blob: blob, label: 'تلاوة ' + q.n + ' · كل آية ' + per + '×' };
+            return tx('readwrite', function (st) { st.put(r); });
+          }).then(function () { toast(missing ? 'حُفظت التلاوة (تعذّر ' + missing + ' ملف)' : 'حُفظت تلاوة القارئ في هاتفك'); listRecs(); });
+      });
+    }).catch(function (e) {
+      toast(e === 'empty' ? 'لا توجد ملفات لهذا المقطع بصوت هذا القارئ' : 'تعذّر تنزيل التلاوة؛ تحقق من الاتصال', 'error');
+    }).then(function () { btn.disabled = false; btn.textContent = '⬇ احفظ تلاوة القارئ لهذا المقطع في هاتفي'; });
   }
   qp.addEventListener('ended', function () {
     if (!Q.on) return;

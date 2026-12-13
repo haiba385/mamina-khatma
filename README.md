@@ -48,3 +48,8 @@ Pr Ahmed El Heiba Mamina
 - Tajwid au toucher (hifz) : `tajweed.js` déduit les règles des signes de ḍabṭ du texte KFGQPC Warsh v10 (nun sakina et tanwin, mim sakina, ghunna, qalqala, lam de l'article, madd muttaṣil/munfaṣil/lāzim/badal/līn, naql, taqlīl, ibdāl, tashīl, taghlīẓ al-lām, lafẓ al-jalāla, ṣila). Étiqueté expérimental.
 - Tasmee' expérimental : reconnaissance sur l'appareil (transformers.js 3.8.1, modèle iqbalaesthetic/Basira = ONNX de tarteel-ai/whisper-base-ar-quran, Apache-2.0, révision 314f3d7), alignement mot à mot tolérant aux différences de rasm et de hamza ; signale mots omis (rouge) ou différents (orange).
 - Le service worker ne supprime plus que ses propres caches (`mk-*`) : le modèle téléchargé est conservé lors des mises à jour.
+
+## v2.7.0 (13/12/2026)
+- Tasmee' : rééchantillonnage en JavaScript (sans OfflineAudioContext), étapes affichées, contrôle de l'enregistrement (vide, trop court, silencieux), délai de garde avec message explicite, un seul fil wasm, message si aucune parole reconnue.
+- Hifz : « تكرار كل آية » et « تكرار المقطع كاملا » séparés ; « تكرار التسجيل » propre aux enregistrements.
+- Hifz : enregistrement de la récitation du récitateur pour le passage (fichier unique, chaque verset répété) dans le téléphone, lisible hors connexion et en boucle.

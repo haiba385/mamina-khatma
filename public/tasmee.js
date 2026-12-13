@@ -9,9 +9,9 @@
 
   function W() {
     if (!worker) {
-      worker = new Worker('/tasmee-worker.js?v=2.6.0', { type: 'module' });
+      worker = new Worker('/tasmee-worker.js?v=2.7.0', { type: 'module' });
       worker.onmessage = onMsg;
-      worker.onerror = function (e) { fail('تعذّر تشغيل محرك التعرّف على هذا المتصفح.' + (e && e.message ? ' (' + e.message + ')' : '')); };
+      worker.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); fail('تعذّر تشغيل محرك التعرّف على هذا المتصفح.' + (e && e.message ? ' (' + e.message + ')' : '')); };
     }
     return worker;
   }
@@ -24,7 +24,8 @@
     } else if (d.type === 'ready') {
       ready = true; try { localStorage.setItem('mk_ts_ok', '1'); } catch (x) { }
       if (st === 'loading') { st = 'idle'; panel('<p class="note">النموذج جاهز ومحفوظ في هاتفك. اضغط «ابدأ التسميع» واقرأ المقطع من حفظك.</p>'); btn(); }
-    } else if (d.type === 'result') { finish(d.text, d.ms); }
+    } else if (d.type === 'stage') { if (st === 'busy') stage(d.t); }
+    else if (d.type === 'result') { clearTimeout(dog); finish(d.text, d.ms); }
     else if (d.type === 'error') fail(d.msg);
   }
   function panel(h) { var p = $('hdTsP'); if (p) p.innerHTML = h ? '<div class="ts-panel">' + h + '</div>' : ''; }
@@ -35,8 +36,18 @@
     b.innerHTML = st === 'rec' ? '■ إنهاء التسميع <span id="tsT">0:00</span>' : st === 'busy' ? 'جارٍ التحليل…' : st === 'loading' ? 'جارٍ التنزيل…' : '<svg class="ico"><use href="#i-mic"/></svg> ' + (ready || localStorage.getItem('mk_ts_ok') ? 'ابدأ التسميع (تجريبي)' : 'التسميع الآلي (تجريبي)');
     b.disabled = st === 'busy' || st === 'loading';
   }
-  function fail(msg) { st = 'idle'; btn(); panel('<p class="note" style="color:#b42318">' + esc(msg || 'حدث خطأ') + '</p>'); stopStream(); }
-  function supported() { return !!(window.Worker && window.WebAssembly && window.MediaRecorder && navigator.mediaDevices && (window.AudioContext || window.webkitAudioContext) && window.OfflineAudioContext); }
+  var dog = null, tStart = 0;
+  function stage(t) { tStart = tStart || Date.now(); panel('<p class="note">' + esc(t) + '</p><div class="ts-bar"><i class="ts-indet"></i></div>'); }
+  function watch(sec) {
+    clearTimeout(dog);
+    dog = setTimeout(function () {
+      if (st !== 'busy') return;
+      try { worker && worker.terminate(); } catch (e) { } worker = null; ready = false;
+      fail('لم يكتمل التحليل بعد ' + Math.round(sec) + ' ثانية. قد لا تكفي ذاكرة الهاتف لهذا الطول: جرّب مقطعا أقصر (آية أو آيتين)، وأغلق التطبيقات الأخرى.');
+    }, sec * 1000);
+  }
+  function fail(msg) { clearTimeout(dog); st = 'idle'; btn(); panel('<p class="note" style="color:#b42318">' + esc(msg || 'حدث خطأ') + '</p>'); stopStream(); }
+  function supported() { return !!(window.Worker && window.WebAssembly && window.MediaRecorder && navigator.mediaDevices && (window.AudioContext || window.webkitAudioContext)); }
 
   function intro() {
     panel('<p><b>التسميع الآلي (تجريبي)</b></p>' +
@@ -69,7 +80,17 @@
         if (rec && rec._cancel) { rec = null; st = 'idle'; btn(); return; }
         var blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); rec = null;
         st = 'busy'; btn(); panel('<p class="note">جارٍ تحليل التلاوة داخل الهاتف… قد يستغرق ذلك قريبا من مدة التلاوة.</p>');
-        blob.arrayBuffer().then(to16k).then(function (pcm) { W().postMessage({ type: 'run', audio: pcm }, [pcm.buffer]); }).catch(function (e) { fail('تعذّر قراءة التسجيل: ' + (e && e.message || e)); });
+        if (!blob.size) return fail('التسجيل فارغ: لم يصل صوت من الميكروفون.');
+        stage('قراءة التسجيل…');
+        blob.arrayBuffer().then(to16k).then(function (pcm) {
+          var sec = pcm.length / 16000;
+          if (sec < 1) return fail('التسجيل قصير جدا (' + sec.toFixed(1) + ' ث).');
+          var peak = 0; for (var q = 0; q < pcm.length; q += 50) peak = Math.max(peak, Math.abs(pcm[q]));
+          if (peak < 0.01) return fail('التسجيل صامت تقريبا: تحقق من إذن الميكروفون.');
+          stage('تحليل ' + Math.round(sec) + ' ثانية من التلاوة داخل الهاتف…');
+          watch(Math.max(90, sec * 6));
+          W().postMessage({ type: 'run', audio: pcm }, [pcm.buffer]);
+        }).catch(function (e) { fail('تعذّر قراءة التسجيل: ' + (e && e.message || e)); });
       };
       rec.start(); st = 'rec'; t0 = Date.now(); btn();
       H.setHidden(true);
@@ -81,13 +102,16 @@
   function cancel() { if (rec) { rec._cancel = true; stopRec(); } st = st === 'rec' ? 'idle' : st; }
   function to16k(buf) {
     var AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
-    return new Promise(function (res, rej) { ac.decodeAudioData(buf, res, rej); }).then(function (ab) {
-      var len = Math.max(1, Math.ceil(ab.duration * 16000)), oc = new OfflineAudioContext(1, len, 16000), src = oc.createBufferSource();
-      src.buffer = ab; src.connect(oc.destination); src.start(); try { ac.close(); } catch (e) { }
-      return oc.startRendering();
-    }).then(function (r) { return new Float32Array(r.getChannelData(0)); });
+    return new Promise(function (res, rej) { var p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); }).then(function (ab) {
+      try { ac.close(); } catch (e) { }
+      var ch = ab.numberOfChannels, n = ab.length, sr = ab.sampleRate, mono = new Float32Array(n);
+      for (var c = 0; c < ch; c++) { var d = ab.getChannelData(c); for (var i = 0; i < n; i++) mono[i] += d[i] / ch; }
+      if (sr === 16000) return mono;
+      var ratio = sr / 16000, m = Math.floor(n / ratio), out = new Float32Array(m);
+      for (var j = 0; j < m; j++) { var x = j * ratio, i0 = Math.floor(x), f = x - i0; out[j] = mono[i0] * (1 - f) + (mono[i0 + 1] || 0) * f; }
+      return out;
+    });
   }
-
   /* ---------- alignement ---------- */
   function sk(w) {
     w = String(w).normalize('NFC').replace(/[ً-ٰٟۖ-ۭـ]/g, '');
@@ -132,6 +156,7 @@
   function finish(text, ms) {
     st = 'idle'; btn();
     var hyp = String(text).split(/\s+/).map(sk).filter(Boolean);
+    if (!hyp.length) { panel('<p class="note" style="color:#b42318">لم يتعرّف النموذج على أي كلمة في التسجيل. قرّب الهاتف واقرأ بصوت واضح، ثم أعد المحاولة.</p>'); if (window.__HIFZ) window.__HIFZ.setHidden(false); return; }
     var A = align(refList, hyp), miss = [], sub = [];
     var body = $('hrBody');
     A.res.forEach(function (r, x) {
@@ -176,7 +201,8 @@
     var t = String(a[3]).replace(/ /g, ' ').trim().replace(/\s*[٠-٩]+$/, '');
     return t.split(/\s+/).filter(function (w) { return /[ء-يے]/.test(w); });
   }
-  if (/^#tstest=/.test(location.hash)) setTimeout(function () { selfTest(decodeURIComponent(location.hash.slice(8))); }, 500);
+  var TSPEC = (location.search.match(/[?&]tstest=([^&]+)/) || location.hash.match(/tstest=([^&]+)/) || [])[1];
+  if (TSPEC) setTimeout(function () { selfTest(decodeURIComponent(TSPEC)); }, 800);
 
   window.__TASMEE = { toggle: toggle, cancel: cancel, refresh: btn, _align: align, _sk: sk };
 })();

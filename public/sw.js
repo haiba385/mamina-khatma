@@ -1,7 +1,7 @@
-/* MAMINA-Khatma service worker v2.6.0 */
-const CACHE = 'mk-v2.6.0';
+/* MAMINA-Khatma service worker v2.7.0 */
+const CACHE = 'mk-v2.7.0';
 const CDN = 'https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/';
-const SHELL = ['/', '/style.css?v=2.0.1', '/style2.css?v=2.1.0', '/theme.css?v=2.6.0', '/app.js?v=2.6.0', '/adhkar.js?v=2.6.0', '/hifz.js?v=2.6.0', '/about.js?v=2.6.0', '/tajweed.js?v=2.6.0', '/tasmee.js?v=2.6.0', '/data/warsh2hafs.json', '/manifest.json', '/data/meta.json', '/data/nav.json', '/data/adhkar.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
+const SHELL = ['/', '/style.css?v=2.0.1', '/style2.css?v=2.1.0', '/theme.css?v=2.7.0', '/app.js?v=2.7.0', '/adhkar.js?v=2.7.0', '/hifz.js?v=2.7.0', '/about.js?v=2.7.0', '/tajweed.js?v=2.7.0', '/tasmee.js?v=2.7.0', '/data/warsh2hafs.json', '/manifest.json', '/data/meta.json', '/data/nav.json', '/data/adhkar.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
 const REMOTE = [CDN + 'font/warsh.10.woff2', CDN + 'data/warshData_v10.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
