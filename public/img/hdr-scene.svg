@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 330" preserveAspectRatio="xMidYMax slice">
+  <!-- MAMINA-Khatma v2.9.1 — décor d'en-tête dessiné pour l'application :
+       mosquée d'inspiration mauritanienne (minaret carré en pierre, murs crénelés), palmier dattier, ciel du désert -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fb3dd"/>
+      <stop offset=".45" stop-color="#b9d8ee"/>
+      <stop offset=".75" stop-color="#e9f0ee"/>
+      <stop offset="1" stop-color="#f4e7c8"/>
+    </linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6c88f"/>
+      <stop offset=".6" stop-color="#efdcb4"/>
+      <stop offset="1" stop-color="#f7f5f0"/>
+    </linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2bf7e"/>
+      <stop offset="1" stop-color="#cfa462"/>
+    </linearGradient>
+    <linearGradient id="stoneSh" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c99d5a"/>
+      <stop offset="1" stop-color="#b98c4c"/>
+    </linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a8457"/>
+      <stop offset="1" stop-color="#155c3b"/>
+    </linearGradient>
+    <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7a5a32"/>
+      <stop offset="1" stop-color="#a47b45"/>
+    </linearGradient>
+    <!-- foliole de palme : feuille longue et retombante -->
+    <path id="leaf" d="M0 0 C 18 -10 44 -8 70 10 C 46 2 20 2 0 0 Z"/>
+    <pattern id="bricks" width="10" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 6 H10 M5 0 V3 M0 3 H10 M10 3 V6" stroke="#b98c4c" stroke-width=".5" opacity=".35" fill="none"/>
+    </pattern>
+  </defs>
+
+  <rect width="400" height="330" fill="url(#sky)"/>
+  <!-- nuages -->
+  <g fill="#ffffff">
+    <ellipse cx="300" cy="150" rx="60" ry="10" opacity=".7"/>
+    <ellipse cx="335" cy="142" rx="34" ry="8" opacity=".8"/>
+    <ellipse cx="120" cy="40" rx="50" ry="8" opacity=".55"/>
+    <ellipse cx="250" cy="34" rx="40" ry="6" opacity=".45"/>
+  </g>
+
+  <!-- sol de sable -->
+  <path d="M0 262 C 120 252 280 256 400 250 V 330 H 0 Z" fill="url(#sand)"/>
+
+  <!-- mosquée : enceinte crénelée -->
+  <g>
+    <!-- aile droite -->
+    <rect x="196" y="190" width="200" height="78" fill="url(#stone)"/>
+    <rect x="196" y="190" width="200" height="78" fill="url(#bricks)"/>
+    <path d="M196 190 h200" stroke="#f0d49a" stroke-width="1.2"/>
+    <g fill="url(#stone)">
+      <rect x="198" y="184" width="6" height="6"/><rect x="210" y="184" width="6" height="6"/><rect x="222" y="184" width="6" height="6"/>
+      <rect x="234" y="184" width="6" height="6"/><rect x="246" y="184" width="6" height="6"/><rect x="258" y="184" width="6" height="6"/>
+      <rect x="270" y="184" width="6" height="6"/><rect x="282" y="184" width="6" height="6"/><rect x="294" y="184" width="6" height="6"/>
+      <rect x="306" y="184" width="6" height="6"/><rect x="318" y="184" width="6" height="6"/><rect x="330" y="184" width="6" height="6"/>
+      <rect x="342" y="184" width="6" height="6"/><rect x="354" y="184" width="6" height="6"/><rect x="366" y="184" width="6" height="6"/>
+      <rect x="378" y="184" width="6" height="6"/><rect x="390" y="184" width="6" height="6"/>
+    </g>
+    <!-- corps avancé -->
+    <rect x="232" y="206" width="110" height="62" fill="url(#stoneSh)" opacity=".55"/>
+    <!-- aile gauche (plus basse, en retrait) -->
+    <rect x="40" y="206" width="130" height="62" fill="url(#stoneSh)"/>
+    <rect x="40" y="206" width="130" height="62" fill="url(#bricks)"/>
+    <g fill="url(#stoneSh)">
+      <rect x="42" y="201" width="5" height="5"/><rect x="53" y="201" width="5" height="5"/><rect x="64" y="201" width="5" height="5"/>
+      <rect x="75" y="201" width="5" height="5"/><rect x="86" y="201" width="5" height="5"/><rect x="97" y="201" width="5" height="5"/>
+      <rect x="108" y="201" width="5" height="5"/><rect x="119" y="201" width="5" height="5"/><rect x="130" y="201" width="5" height="5"/>
+      <rect x="141" y="201" width="5" height="5"/><rect x="152" y="201" width="5" height="5"/><rect x="163" y="201" width="5" height="5"/>
+    </g>
+    <!-- portes et fenêtres en arc, vertes -->
+    <g fill="url(#door)">
+      <path d="M278 268 v-16 a9 9 0 0 1 18 0 v16 z"/>
+      <path d="M346 268 v-14 a8 8 0 0 1 16 0 v14 z"/>
+      <path d="M210 268 v-18 a7 7 0 0 1 14 0 v18 z"/>
+      <path d="M96 268 v-18 a8 8 0 0 1 16 0 v18 z"/>
+      <path d="M58 268 v-14 a6 6 0 0 1 12 0 v14 z"/>
+    </g>
+    <g fill="#8e6a37" opacity=".7">
+      <path d="M248 224 v-8 a4 4 0 0 1 8 0 v8 z"/><path d="M318 224 v-8 a4 4 0 0 1 8 0 v8 z"/><path d="M372 224 v-8 a4 4 0 0 1 8 0 v8 z"/>
+    </g>
+  </g>
+
+  <!-- minaret carré, légèrement effilé, en pierre -->
+  <g>
+    <path d="M170 268 L 173.5 168 H 206.5 L 210 268 Z" fill="url(#stone)"/>
+    <path d="M170 268 L 173.5 168 H 206.5 L 210 268 Z" fill="url(#bricks)"/>
+    <path d="M190 268 L 190 168 H 206.5 L 210 268 Z" fill="#b98c4c" opacity=".22"/>
+    <rect x="171" y="160" width="38" height="10" fill="url(#stone)"/>
+    <g fill="url(#stone)">
+      <rect x="171" y="153" width="6" height="7"/><rect x="183" y="153" width="6" height="7"/><rect x="195" y="153" width="6" height="7"/><rect x="203" y="153" width="6" height="7"/>
+    </g>
+    <!-- pinacle -->
+    <path d="M183 153 v-8 c 0 -8 14 -8 14 0 v8 z" fill="url(#stone)"/>
+    <path d="M190 137 v-9" stroke="#b98c4c" stroke-width="1.6"/>
+    <circle cx="190" cy="127" r="2.4" fill="#f4ecd8"/>
+    <!-- ouvertures -->
+    <g fill="#6f5130" opacity=".75">
+      <path d="M186 190 v-9 a4 4 0 0 1 8 0 v9 z"/><path d="M186 226 v-9 a4 4 0 0 1 8 0 v9 z"/>
+    </g>
+  </g>
+
+  <!-- palmier dattier (gauche) -->
+  <g>
+    <path d="M58 282 C 60 244 64 206 76 166" stroke="url(#trunk)" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M58 282 C 60 244 64 206 76 166" stroke="#5b4124" stroke-width="9" stroke-dasharray="1.5 5" fill="none" opacity=".5"/>
+    <g transform="translate(76 166)">
+      <g fill="#3f7a2e">
+        <use href="#leaf" transform="rotate(-175) scale(1.25)"/>
+        <use href="#leaf" transform="rotate(-150) scale(1.35)"/>
+        <use href="#leaf" transform="rotate(-120) scale(1.1)"/>
+        <use href="#leaf" transform="rotate(-62) scale(1.05)"/>
+        <use href="#leaf" transform="rotate(-25) scale(1.35)"/>
+        <use href="#leaf" transform="rotate(5) scale(1.25)"/>
+      </g>
+      <g fill="#5c9a3d">
+        <use href="#leaf" transform="rotate(-160) scale(1.0)"/>
+        <use href="#leaf" transform="rotate(-95) scale(.9)"/>
+        <use href="#leaf" transform="rotate(-40) scale(1.0)"/>
+        <use href="#leaf" transform="rotate(25) scale(1.05)"/>
+        <use href="#leaf" transform="rotate(160) scale(1.1) scale(1 -1)"/>
+      </g>
+      <g fill="#a2672c"><circle cx="-4" cy="8" r="3"/><circle cx="3" cy="9" r="3"/><circle cx="-1" cy="13" r="3"/></g>
+    </g>
+  </g>
+</svg>

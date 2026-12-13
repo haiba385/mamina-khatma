@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.9.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.9.1 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.9.0';
+  var VERSION = '2.9.1';
   var TOTAL_PAGES = 604, DAYS = 30, PAGES_PER_DAY = 20;
   var PRAYERS = ['prayer_0', 'prayer_1', 'prayer_2', 'prayer_3', 'prayer_4'];
   var WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -32,6 +32,7 @@
 
   var S = {
     completed: LS.json('completed_pages', {}),
+    readPages: LS.json('mk_read', []),
     offset: parseInt(LS.get('hijri_offset') || '0', 10) || 0,
     archive: LS.json('archived_khatmas', []),
     cycleStart: LS.get('cycle_start'),
@@ -50,6 +51,11 @@
   if (!S.cycleStart) { S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); }
 
   function saveCompleted() { LS.set('completed_pages', JSON.stringify(S.completed)); }
+  if (!Array.isArray(S.readPages)) S.readPages = [];
+  var READ = {}; S.readPages.forEach(function (p) { READ[p] = 1; });
+  function saveRead() { S.readPages = Object.keys(READ).map(Number).sort(function (a, b) { return a - b; }); LS.set('mk_read', JSON.stringify(S.readPages)); }
+  function clearRead() { READ = {}; saveRead(); }
+  function readCount(d) { var r = dayRange(d), n = 0; for (var p = r.start; p <= r.end; p++) if (READ[p]) n++; return n; }
   function saveArchive() { LS.set('archived_khatmas', JSON.stringify(S.archive)); }
 
   /* ---------- calculs ---------- */
@@ -63,7 +69,8 @@
   function dayPages(d) { var r = dayRange(d); return r.end - r.start + 1; }
   function parts(d) { var a = S.completed['day_' + d]; return Array.isArray(a) ? a.filter(function (x) { return PRAYERS.indexOf(x) > -1; }).length : 0; }
   function isDone(d) { return parts(d) >= 5; }
-  function pagesRead(d) { var n = parts(d); if (n >= 5) return dayPages(d); return Math.min(n * 4, dayPages(d)); }
+  function pagesRead(d) { var n = parts(d); if (n >= 5) return dayPages(d); return Math.max(Math.min(n * 4, dayPages(d)), readCount(d)); }
+  function isPartial(d) { return !isDone(d) && (parts(d) > 0 || readCount(d) > 0); }
   function totals() {
     var pages = 0, days = 0;
     for (var d = 1; d <= DAYS; d++) { pages += pagesRead(d); if (isDone(d)) days++; }
@@ -153,8 +160,8 @@
     $('wardPages').innerHTML = 'ص ' + r.start + ' ← ' + r.end + '<small>' + dayPages(d) + ' صفحة</small>';
     $('wardRange').textContent = rangeText(d);
     var p = parts(d);
-    $('wardPartial').hidden = !(p > 0 && p < 5);
-    if (p > 0 && p < 5) $('wardPartial').textContent = 'تقدم جزئي مسجل سابقا: ' + pagesRead(d) + ' من ' + dayPages(d) + ' صفحة';
+    $('wardPartial').hidden = !isPartial(d);
+    if (isPartial(d)) $('wardPartial').textContent = 'قرأت ' + pagesRead(d) + ' من ' + dayPages(d) + ' صفحة من هذا الورد';
     var done = isDone(d);
     $('wardCard').classList.toggle('is-done', done);
     $('btnDone').classList.toggle('on', done);
@@ -171,11 +178,11 @@
     var missed = [];
     for (var i = 1; i <= DAYS; i++) {
       var c = 'dcell';
-      if (isDone(i)) c += ' done'; else if (parts(i) > 0) c += ' part'; else if (i < cur) { c += ' missed'; }
+      if (isDone(i)) c += ' done'; else if (isPartial(i)) c += ' part'; else if (i < cur) { c += ' missed'; }
       if (!isDone(i) && i < cur) missed.push(i);
       if (i === cur) c += ' today';
       if (i === d) c += ' sel';
-      var dr = dayRange(i), st = isDone(i) ? '✓' : (parts(i) > 0 ? '◐' : (i < cur ? '!' : (i === cur ? '•' : ''))), pr = isDone(i) ? 100 : Math.round(parts(i) / 5 * 100);
+      var dr = dayRange(i), st = isDone(i) ? '✓' : (isPartial(i) ? '◐' : (i < cur ? '!' : (i === cur ? '•' : ''))), pr = isDone(i) ? 100 : Math.round(pagesRead(i) / dayPages(i) * 100);
       var fs = S.meta && S.meta.days && S.meta.days[i - 1] ? S.meta.suras[S.meta.days[i - 1].from[0]] : '';
       g += '<button class="' + c + '" data-d="' + i + '"><span class="dc-n">' + i + '</span><span class="dc-p">ص ' + dr.start + '-' + dr.end + '</span><span class="dc-s">' + esc(fs) + '</span>' + (st ? '<span class="dc-st">' + st + '</span>' : '') + (i === cur ? '<span class="dc-today">اليوم</span>' : '') + '<span class="dc-bar"><i style="width:' + pr + '%"></i></span></button>';
     }
@@ -192,7 +199,7 @@
 
   function toggleDay(d) {
     if (isDone(d)) {
-      confirmBox('إلغاء تسجيل ورد اليوم ' + d + '؟', function () { S.completed['day_' + d] = []; saveCompleted(); render(); });
+      confirmBox('إلغاء تسجيل ورد اليوم ' + d + '؟', function () { S.completed['day_' + d] = []; saveCompleted(); var r = dayRange(d); for (var q = r.start; q <= r.end; q++) delete READ[q]; saveRead(); render(); });
       return;
     }
     S.completed['day_' + d] = PRAYERS.slice(); saveCompleted();
@@ -391,7 +398,7 @@
     function doIt() {
       S.archive = S.archive.concat([{ id: Date.now(), month: HMONTHS[h.month - 1], year: h.year, completedPages: t.pages, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: '', manuallyAdded: false }]);
       saveArchive();
-      S.completed = {}; saveCompleted();
+      S.completed = {}; saveCompleted(); clearRead();
       S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart);
       S.sel = null; render();
       toast('تم حفظ ختمة ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ');
@@ -423,7 +430,7 @@
   }
 
   /* ---------- sauvegarde / restauration ---------- */
-  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz'];
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read'];
   function exportData() {
     var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
@@ -518,7 +525,7 @@
     $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };
     $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { importData(r.result); }; r.readAsText(f); };
     $('bImport').onclick = function () { importData($('bText').value.trim()); };
-    $('bReset').onclick = function () { confirmBox('بدء دورة جديدة؟ سيُمسح تقدم الدورة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('بدأت دورة جديدة'); }, 'بدء'); };
+    $('bReset').onclick = function () { confirmBox('بدء دورة جديدة؟ سيُمسح تقدم الدورة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); clearRead(); S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('بدأت دورة جديدة'); }, 'بدء'); };
   }
 
   /* ---------- événements ---------- */
@@ -550,6 +557,42 @@
     var k = a.getAttribute('data-k').split(':'); window.__AYAH.open(+k[0], +k[1], +a.getAttribute('data-p'));
   });
   $('rBody').addEventListener('scroll', function () { clearTimeout(saveT); saveT = setTimeout(saveLast, 400); }, { passive: true });
+  /* ---------- تسجيل القراءة تلقائيا : تُحسب الصفحة مقروءة إذا بقيت أمامك 4 ثوان على الأقل ثم تجاوزتها،
+     أو بلغت آخر الورد وهي ظاهرة. إذا اكتملت صفحات يوم كلها سُجّل ذلك اليوم مكتملا. ---------- */
+  var dwell = {}, lastTick = 0, MIN_DWELL = 4000;
+  function visiblePages() {
+    var body = $('rBody'), br = body.getBoundingClientRect(), out = [];
+    body.querySelectorAll('.qpage').forEach(function (sec) { var r = sec.getBoundingClientRect(); if (r.bottom > br.top + 40 && r.top < br.bottom - 40) out.push({ p: +sec.getAttribute('data-p'), r: r }); });
+    return { list: out, br: br };
+  }
+  function trackRead() {
+    if ($('reader').hidden) { lastTick = 0; return; }
+    var now = Date.now(), dt = lastTick ? Math.min(now - lastTick, 2000) : 0; lastTick = now;
+    if (document.hidden) return;
+    var v = visiblePages(), changed = false, body = $('rBody');
+    var vh = Math.max(1, v.br.bottom - v.br.top);
+    body.querySelectorAll('.qpage').forEach(function (sec) {
+      var p = +sec.getAttribute('data-p'); if (READ[p]) return;
+      var r = sec.getBoundingClientRect();
+      /* temps de lecture : la page occupe une part notable de l'écran (≥ 35 %) ou est presque entièrement visible */
+      var ov = Math.min(r.bottom, v.br.bottom) - Math.max(r.top, v.br.top);
+      if (ov > 0 && (ov >= 0.35 * vh || ov >= 0.8 * r.height)) dwell[p] = (dwell[p] || 0) + dt;
+      var passed = r.bottom < v.br.top + 60;
+      var atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 80 && r.bottom <= v.br.bottom + 10 && r.bottom > v.br.top;
+      if ((passed || atEnd) && (dwell[p] || 0) >= MIN_DWELL) { READ[p] = 1; changed = true; }
+    });
+    if (changed) { saveRead(); autoComplete(); }
+  }
+  function autoComplete() {
+    var any = false;
+    for (var d = 1; d <= DAYS; d++) {
+      if (isDone(d)) continue;
+      if (readCount(d) >= dayPages(d)) { S.completed['day_' + d] = PRAYERS.slice(); S.log[localISO()] = d; any = true; toast('✓ اكتمل ورد اليوم ' + d + ' تلقائيا'); }
+    }
+    if (any) { saveCompleted(); LS.set('mk_log', JSON.stringify(S.log)); }
+    render();
+  }
+  setInterval(trackRead, 1000);
   $('rBody').addEventListener('touchstart', function () { if (scrollTimer) stopScroll(); }, { passive: true });
   $('btnMushaf').onclick = showMushaf;
   $('hijriBox').onclick = showHijriAdjust;

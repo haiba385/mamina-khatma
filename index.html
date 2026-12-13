@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="/style.css?v=2.0.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.9.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.9.0">
+<link rel="stylesheet" href="/theme.css?v=2.9.1">
+<link rel="stylesheet" href="/theme-c.css?v=2.9.1">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -48,10 +48,24 @@
   <header class="hdr">
     <div class="hdr-row">
       <div class="brand">
-        <img src="/icons/icon-192.png" alt="" class="brand-logo" width="40" height="40">
+        <svg class="brand-badge" viewBox="0 0 64 76" aria-hidden="true">
+          <defs>
+            <linearGradient id="bbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c7a50"/><stop offset="1" stop-color="#0a4a31"/></linearGradient>
+            <linearGradient id="bbO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d98c"/><stop offset=".55" stop-color="#d1a743"/><stop offset="1" stop-color="#a27a2b"/></linearGradient>
+          </defs>
+          <path d="M37 6.5 a6 6 0 1 1 -5.2 -3 a4.6 4.6 0 1 0 5.2 3 z" fill="url(#bbO)"/>
+          <path d="M32 12 C 24 18 8 22 5 34 V 62 L 32 73 L 59 62 V 34 C 56 22 40 18 32 12 Z" fill="url(#bbG)" stroke="url(#bbO)" stroke-width="3"/>
+          <path d="M32 18 C 26 23 13 26 10.5 36 V 59 L 32 67.5 L 53.5 59 V 36 C 51 26 38 23 32 18 Z" fill="none" stroke="#e9cd85" stroke-width=".8" opacity=".55"/>
+          <path d="M14 50 C 20 46 27 46 32 49 C 37 46 44 46 50 50 V 58 C 44 54.5 37 54.5 32 57 C 27 54.5 20 54.5 14 58 Z" fill="#8a5a22"/>
+          <path d="M15 37 C 21 34 27 35 31.4 38.5 V 54 C 27 51 21 50.5 15 52.5 Z" fill="#fbf3dc"/>
+          <path d="M49 37 C 43 34 37 35 32.6 38.5 V 54 C 37 51 43 50.5 49 52.5 Z" fill="#fbf3dc"/>
+          <g stroke="#2a6b48" stroke-width=".7" opacity=".7"><path d="M18 41 h10 M18 44 h10 M18 47 h10 M36 41 h10 M36 44 h10 M36 47 h10"/></g>
+          <path d="M32 38.5 V 55" stroke="#d1a743" stroke-width=".9"/>
+        </svg>
         <div>
           <h1>ختمة مامين</h1>
-          <p class="sub" id="hdrSub">ختمة القرآن الكريم · رواية ورش</p>
+          <p class="sub" id="hdrSub">ختمة القرآن الكريم</p>
+          <span class="brand-orn" aria-hidden="true"></span>
         </div>
       </div>
       <div class="hdr-btns">
@@ -244,13 +258,13 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.9.0"></script>
-<script src="/app.js?v=2.9.0"></script>
-<script src="/adhkar.js?v=2.9.0"></script>
-<script src="/hifz.js?v=2.9.0"></script>
-<script src="/tajweed.js?v=2.9.0"></script>
-<script src="/ayah.js?v=2.9.0"></script>
-<script src="/tasmee.js?v=2.9.0"></script>
-<script src="/about.js?v=2.9.0"></script>
+<script src="/lock.js?v=2.9.1"></script>
+<script src="/app.js?v=2.9.1"></script>
+<script src="/adhkar.js?v=2.9.1"></script>
+<script src="/hifz.js?v=2.9.1"></script>
+<script src="/tajweed.js?v=2.9.1"></script>
+<script src="/ayah.js?v=2.9.1"></script>
+<script src="/tasmee.js?v=2.9.1"></script>
+<script src="/about.js?v=2.9.1"></script>
 </body>
 </html>
