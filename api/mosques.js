@@ -21,8 +21,10 @@ async function one(u, body) {
 }
 async function search(lat, lng, r) {
   const body = 'data=' + encodeURIComponent(q(lat, lng, r));
-  try { return await Promise.any([one(SRV[0], body), one(SRV[1], body)]); }
-  catch (e) { return await one(SRV[2], body); }
+  const errs = [];
+  const wrap = (i) => one(SRV[i], body).catch(e => { errs.push(i + ':' + (e && (e.cause && e.cause.code || e.message) || e)); throw e; });
+  try { return await Promise.any([wrap(0), wrap(1)]); }
+  catch (e) { try { return await wrap(2); } catch (e2) { console.error('overpass all failed', errs.join(' | ')); const er = new Error('all'); er.detail = errs; throw er; } }
 }
 export default async function handler(req, res) {
   const lat = Math.round(parseFloat(req.query.lat) * 1e3) / 1e3, lng = Math.round(parseFloat(req.query.lng) * 1e3) / 1e3;
@@ -33,6 +35,6 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
     res.status(200).json({ elements: j.elements.map(e => ({ lat: e.lat || (e.center && e.center.lat), lon: e.lon || (e.center && e.center.lon), name: e.tags && (e.tags['name:ar'] || e.tags.name) || null })) });
   } catch (e) {
-    res.status(502).json({ error: 'overpass unavailable' });
+    res.status(502).json({ error: 'overpass unavailable', detail: e.detail || [] });
   }
 }
