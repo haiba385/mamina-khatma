@@ -52,11 +52,11 @@
     stop(true);
     var R = rd(); cur = { s: s, a: a, r: R, t: null };
     bar(); $('rcN').textContent = R.n; $('rcA').textContent = 'جارٍ التحميل…';
-    audio = new Audio(R.f + pad(s) + '.mp3'); audio.preload = 'auto';
-    audio.addEventListener('play', function () { $('rcPP').textContent = '⏸'; });
-    audio.addEventListener('pause', function () { if ($('rcPP')) $('rcPP').textContent = '▶'; });
-    audio.addEventListener('ended', function () { if (cur && cur.s < 114) start(cur.s + 1, 1); else stop(); });
-    audio.addEventListener('error', function () { toast('تعذّر تحميل التلاوة. تحقق من الاتصال.', 'error'); stop(); });
+    var au = audio = new Audio(R.f + pad(s) + '.mp3'); audio.preload = 'auto';
+    audio.addEventListener('play', function () { if (audio === au) $('rcPP').textContent = '⏸'; });
+    audio.addEventListener('pause', function () { if (audio === au && $('rcPP')) $('rcPP').textContent = '▶'; });
+    audio.addEventListener('ended', function () { if (audio !== au) return; if (cur && cur.s < 114) start(cur.s + 1, 1); else stop(); });
+    audio.addEventListener('error', function () { if (audio !== au) return; toast('تعذّر تحميل التلاوة. تحقق من الاتصال.', 'error'); stop(); });
     timing(R.id, s).then(function (t) {
       if (!cur) return; cur.t = t;
       var seek = function () { var x = t.filter(function (q) { return q[0] === a; })[0]; if (x && a > 1) audio.currentTime = x[1] / 1000; };
@@ -102,7 +102,7 @@
   }
   function stop(keepBar) {
     cancelAnimationFrame(raf);
-    if (audio) { try { audio.pause(); audio.src = ''; } catch (e) { } audio = null; }
+    if (audio) { var a0 = audio; audio = null; try { a0.pause(); a0.removeAttribute('src'); a0.load(); } catch (e) { } }
     cur = null; lastK = null;
     var b = $('rBody'); if (b) b.querySelectorAll('.aya-play').forEach(function (x) { x.classList.remove('aya-play'); });
     if (!keepBar && $('rcBar')) $('rcBar').hidden = true;

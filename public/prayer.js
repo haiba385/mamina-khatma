@@ -93,9 +93,12 @@
   function mosques() {
     var lat = Math.round(C.lat * 1e3) / 1e3, lng = Math.round(C.lng * 1e3) / 1e3;
     MK.openModal('المساجد القريبة', '<p class="note">حول ' + esc(C.place || '') + ' (' + ll() + ')</p><div id="mqL"><div class="loading">جارٍ البحث في خريطة OpenStreetMap…</div></div>' +
-      '<p class="note">البيانات من خريطة OpenStreetMap التي يحررها متطوعون، فقد ينقص منها مسجد أو يختلف اسمه. يُرسل البحث موقعا مقرّبا إلى خادم Overpass العام فقط عند ضغطك هذا الزر. © OpenStreetMap contributors (ODbL).</p>');
+      '<p class="note">البيانات من خريطة OpenStreetMap التي يحررها متطوعون، فقد ينقص منها مسجد أو يختلف اسمه. يُرسل البحث موقعا مقرّبا إلى خوادم Overpass العامة فقط عند ضغطك هذا الزر. © OpenStreetMap contributors (ODbL).</p>');
     var q = function (r) { return '[out:json][timeout:20];nwr(around:' + r + ',' + lat + ',' + lng + ')["amenity"="place_of_worship"]["religion"="muslim"];out center 60;'; };
-    var get = function (r) { return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q(r)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).then(function (x) { if (!x.ok) throw x.status; return x.json(); }); };
+    /* خادمان عامّان مجانيان مذكوران في ويكي OpenStreetMap (تحقق 14/12/2026) : الرئيسي ثم Private.coffee احتياطا */
+    var SRV = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+    var one = function (u, r) { return fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q(r)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).then(function (x) { if (!x.ok) throw x.status; return x.json(); }).then(function (j) { if (!j || !j.elements || (j.remark && /error/i.test(j.remark) && !j.elements.length)) throw 'remark'; return j; }); };
+    var get = function (r) { return one(SRV[0], r).catch(function () { return one(SRV[1], r); }); };
     var hav = function (a, b, c, d) { var R = Math.PI / 180, x = Math.sin((c - a) * R / 2), y = Math.sin((d - b) * R / 2); return 2 * 6371000 * Math.asin(Math.sqrt(x * x + Math.cos(a * R) * Math.cos(c * R) * y * y)); };
     get(2500).then(function (j) { return (j.elements || []).length >= 3 ? j : get(8000); }).then(function (j) {
       var L = (j.elements || []).map(function (e) { var la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon); return { n: (e.tags && (e.tags['name:ar'] || e.tags.name)) || 'مسجد', la: la, lo: lo, d: hav(C.lat, C.lng, la, lo) }; }).filter(function (x) { return x.la; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 25);
