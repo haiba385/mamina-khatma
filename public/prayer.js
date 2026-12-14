@@ -17,8 +17,24 @@
   var dbP = null;
   function db() { if (!dbP) dbP = new Promise(function (res, rej) { var r = indexedDB.open('mk_adhan_db', 1); r.onupgradeneeded = function () { r.result.createObjectStore('f'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { dbP = null; rej(r.error); }; }); return dbP; }
   function idb(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('f', mode), o = fn(t.objectStore('f')); t.oncomplete = function () { res(o && o.result); }; t.onerror = function () { rej(t.error); }; }); }); }
-  var AU = new Audio(); AU.preload = 'auto'; var auUrl = null, auName = LS.get('mk_adhan_name') || '';
-  function loadFile() { return idb('readonly', function (st) { return st.get('adhan'); }).then(function (b) { if (b) { if (auUrl) URL.revokeObjectURL(auUrl); auUrl = URL.createObjectURL(b); AU.src = auUrl; } return !!b; }).catch(function () { return false; }); }
+  /* v2.20.1 — مشغّل الأذان محروس : لا يُحمَّل ملف الأذان فيه إلا وقت الأذان أو التجربة، ويُوقَف فورا أيّ تشغيل لم يأمر به التطبيق
+     (زر التشغيل في شاشة القفل أو مركز التحكم، سماعات بلوتوث، السيارة…)، ثم يُفرَّغ بعد الانتهاء فلا يبقى في مشغّل الهاتف. */
+  var AU = new Audio(); AU.preload = 'none'; var adhanUrl = null, armed = false;
+  var SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+  AU.addEventListener('play', function () { if (!armed) { try { AU.pause(); } catch (e) { } } });
+  AU.addEventListener('ended', function () { if (!AU.loop) stopAdhanAll(); });
+  function startAdhan(loop) {
+    if (!adhanUrl) return Promise.reject(new Error('no src'));
+    armed = true; AU.loop = !!loop; AU.muted = false; AU.src = adhanUrl; AU.currentTime = 0;
+    return AU.play().catch(function (e) { stopAdhanAll(); throw e; });
+  }
+  function stopAdhanAll() {
+    armed = false; AU.loop = false;
+    try { AU.pause(); AU.removeAttribute('src'); AU.load(); } catch (e) { }
+    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none'; } catch (e) { }
+  }
+  var auUrl = null, auName = LS.get('mk_adhan_name') || '';
+  function loadFile() { return idb('readonly', function (st) { return st.get('adhan'); }).then(function (b) { if (b) { if (auUrl) URL.revokeObjectURL(auUrl); auUrl = URL.createObjectURL(b); adhanUrl = auUrl; } return !!b; }).catch(function () { return false; }); }
   /* أذان مدمج : المسجد النبوي — enregistrement ejaz215 (Freesound) publié sur Wikimedia Commons sous CC BY 3.0 ; copie MP3 de Commons
      (lisible sur iPhone). Téléchargé une seule fois puis gardé dans IndexedDB : fonctionne ensuite sans connexion. */
   var NB = { url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7c/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg.mp3', name: 'أذان المسجد النبوي' };
@@ -32,25 +48,28 @@
       .catch(function () { nbBusy = false; return false; });
   }
   function setSrc() {
-    unlocked = false;
     if (C.al.src === 'file') return loadFile();
-    if (C.al.src === 'tone') { AU.removeAttribute('src'); return Promise.resolve(false); }
+    if (C.al.src === 'tone') { adhanUrl = null; return Promise.resolve(false); }
     return idb('readonly', function (st) { return st.get('nb'); }).then(function (b) {
-      if (b) { if (auUrl) URL.revokeObjectURL(auUrl); auUrl = URL.createObjectURL(b); AU.src = auUrl; return true; }
-      AU.src = NB.url; if (navigator.onLine !== false) setTimeout(fetchNB, 6000); return false;
-    }).catch(function () { AU.src = NB.url; return false; });
+      if (b) { if (auUrl) URL.revokeObjectURL(auUrl); auUrl = URL.createObjectURL(b); adhanUrl = auUrl; return true; }
+      adhanUrl = NB.url; if (navigator.onLine !== false) setTimeout(fetchNB, 6000); return false;
+    }).catch(function () { adhanUrl = NB.url; return false; });
   }
   function srcName() { return C.al.src === 'file' ? (auName || 'ملفي') : C.al.src === 'tone' ? 'نغمة قصيرة' : NB.name; }
   setTimeout(setSrc, 0);
   /* iPhone : un élément audio « déverrouillé » par un premier toucher peut ensuite jouer seul tant que l'application est ouverte */
   var unlocked = false;
-  function unlock() { if (unlocked || !AU.src) return; var v = AU.volume; AU.muted = true; AU.play().then(function () { AU.pause(); AU.currentTime = 0; AU.muted = false; AU.volume = v; unlocked = true; }, function () { AU.muted = false; }); }
+  function unlock() {
+    if (unlocked || armed) return;
+    armed = true; AU.loop = false; AU.muted = true; AU.src = SILENT;
+    AU.play().then(function () { unlocked = true; stopAdhanAll(); AU.muted = false; }, function () { stopAdhanAll(); AU.muted = false; });
+  }
   ['touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
   function chime() { try { var AC = window.AudioContext || window.webkitAudioContext, c = new AC(); [0, 0.45, 0.9].forEach(function (t, i) { var o = c.createOscillator(), g = c.createGain(); o.frequency.value = [660, 880, 660][i]; g.gain.setValueAtTime(0.0001, c.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, c.currentTime + t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t + 0.4); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.45); }); } catch (e) { } }
   function ring(k) {
     MK.openModal('🕌 حان وقت ' + (k === 'fajr' ? 'صلاة الفجر' : 'صلاة ' + NAMES[k]), '<p class="pt-ring">' + NAMES[k] + ' · ' + hm(new Date()) + '</p><div class="reader-nav"><button class="btn primary" id="ptStop">إيقاف الأذان</button></div>');
-    $('ptStop').onclick = function () { AU.pause(); AU.currentTime = 0; MK.closeModal(); };
-    if (AU.src) { AU.currentTime = 0; AU.play().catch(chime); } else chime();
+    $('ptStop').onclick = function () { stopAdhanAll(); MK.closeModal(); };
+    if (adhanUrl) startAdhan(false).catch(chime); else chime();
     try { if (window.__HAP) window.__HAP([40, 60, 40]); } catch (e) { }
   }
   var fired = LS.get('mk_pt_fired') || '';
@@ -137,7 +156,7 @@
     pick('ptSrc', function (v) { if (v === 'file' && !auName) { toast('اختر الملف أولا من زر «اختر أذانا من ملفاتك»', 'error'); return false; } C.al.src = v; setSrc(); $('ptAuN').textContent = srcName(); });
     pick('ptM', function (v) { C.m = v; }); pick('ptH', function (v) { C.h = +v; }); pick('ptAlOn', function (v) { C.al.on = +v; });
     $('ptAlP').onclick = function (e) { var c = e.target.closest('[data-k]'); if (!c) return; var k = c.getAttribute('data-k'); C.al.p[k] = C.al.p[k] ? 0 : 1; c.classList.toggle('on', !!C.al.p[k]); save(); };
-    $('ptAuT').onclick = function () { if (AU.src) { AU.currentTime = 0; AU.play().then(function () { setTimeout(function () { AU.pause(); }, 15000); }, chime); } else chime(); };
+    $('ptAuT').onclick = function () { if (adhanUrl) { startAdhan(false).then(function () { setTimeout(function () { if (armed) stopAdhanAll(); }, 15000); }, chime); } else chime(); };
     $('ptAuF').onchange = function (e) {
       var f = e.target.files[0]; if (!f) return;
       if (f.size > 15e6) { toast('الملف كبير جدا (أكثر من 15 ميغابايت)', 'error'); return; }
@@ -192,5 +211,5 @@
   card.onclick = showDetail;
   renderCard(); setInterval(renderCard, 30000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) renderCard(); });
-  window.__PT = { refresh: function () { try { renderCard(); } catch (e) { } }, asr: function (d) { return times(d).asr; }, times: times, hm: hm, playAdhan: function () { if (!AU.src) return Promise.reject(); AU.currentTime = 0; AU.loop = true; return AU.play(); }, stopAdhan: function () { AU.loop = false; AU.pause(); AU.currentTime = 0; }, mountSettings: function (box) { box.innerHTML = settingsHTML(); bindSettings(null); } };
+  window.__PT = { refresh: function () { try { renderCard(); } catch (e) { } }, asr: function (d) { return times(d).asr; }, times: times, hm: hm, playAdhan: function () { return startAdhan(true); }, stopAdhan: stopAdhanAll, unlock: unlock, _au: AU, _st: function () { return { armed: armed, src: AU.getAttribute('src') || '', paused: AU.paused, url: adhanUrl }; }, mountSettings: function (box) { box.innerHTML = settingsHTML(); bindSettings(null); } };
 })();

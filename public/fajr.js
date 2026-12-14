@@ -74,7 +74,7 @@
   function wakeOn() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () { }); } catch (e) { } }
   function nightMode() {
     actx(); /* le toucher qui ouvre ce mode autorise le son plus tard (iPhone) */
-    if (F.snd === 'adhan' && PT() && PT().playAdhan) PT().playAdhan().then(function () { PT().stopAdhan(); }, function () { });
+    if (PT() && PT().unlock) PT().unlock(); /* v2.20.1 : فتح الصوت بمقطع صامت بدل تشغيل الأذان */
     night = true; wakeOn();
     var ov = document.createElement('div'); ov.className = 'fj-night'; ov.id = 'fjNight';
     function upd() { var n = nextAlarm(); ov.innerHTML = '<div class="fj-nclock">' + hm(new Date()) + '</div><div class="fj-nnext">' + (F.on && n ? '⏰ المنبه ' + hm(n.at) + ' · الفجر ' + hm(n.fajr) : 'المنبه غير مفعّل') + '</div><div class="fj-nhint">اترك الهاتف على الشاحن والتطبيق مفتوحا · المس الشاشة للخروج</div>'; }
