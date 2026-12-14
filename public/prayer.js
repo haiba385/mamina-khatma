@@ -94,7 +94,7 @@
     var lat = Math.round(C.lat * 1e3) / 1e3, lng = Math.round(C.lng * 1e3) / 1e3;
     MK.openModal('المساجد القريبة', '<p class="note">حول ' + esc(C.place || '') + ' <bdi dir="ltr">(' + ll().replace('،', ',') + ')</bdi></p><div id="mqL"><div class="loading">جارٍ البحث في خريطة OpenStreetMap…</div></div>' +
       '<div class="mq-open"><a class="btn ghost" target="_blank" rel="noopener" href="https://maps.apple.com/?q=' + encodeURIComponent('مسجد') + '&sll=' + lat + ',' + lng + '">🗺 الخرائط (آبل)</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('مسجد') + '">🗺 خرائط Google</a></div>' +
-      '<p class="note">البيانات من خريطة OpenStreetMap التي يحررها متطوعون، فقد ينقص منها مسجد أو يختلف اسمه. يُرسل البحث موقعا مقرّبا إلى خوادم Overpass العامة فقط عند ضغطك هذا الزر. © OpenStreetMap contributors (ODbL).</p>');
+      '<p class="note">البيانات من خريطة OpenStreetMap التي يحررها متطوعون، فقد ينقص منها مسجد أو يختلف اسمه. يُرسل البحث موقعا مقرّبا (نحو 100 م) إلى خوادم OpenStreetMap العامة فقط عند ضغطك هذا الزر. © OpenStreetMap contributors (ODbL).</p>');
     var q = function (r) { return '[out:json][timeout:20];nwr(around:' + r + ',' + lat + ',' + lng + ')["amenity"="place_of_worship"]["religion"="muslim"];out center 60;'; };
     /* خوادم Overpass العامة المذكورة في ويكي OpenStreetMap (تحقق 14/12/2026) : الرئيسي وخادم VK Maps معا، ويؤخذ أسرعهما ردّا، ثم Private.coffee احتياطا ؛ مهلة 8 ثوان لكل خادم */
     var SRV = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
