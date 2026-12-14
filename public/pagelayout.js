@@ -4,14 +4,20 @@
    (برمجة ديناميكية). الأسطر الخالية : اسم السورة والبسملة. الآية الممتدة على صفحتين تُرتَّب صفحتاها معا. */
 (function () {
   'use strict';
-  var byPage = {};
+  var byPage = {}, allRows = null, EXACT = null, exactP = null;
+  /* v2.20.0 — مواضع بداية الأسطر كلمةً كلمة (Quran.ws quran-text، CC BY 4.0، من ملف مجمع الملك فهد UthmanicWarsh 3.0) :
+     لكل صفحة قائمة [رقم الآية في الترتيب العام، رقم الكلمة في الآية] لأول كلمة في كل سطر نصّي */
+  function loadExact() {
+    if (!exactP) exactP = fetch('/data/warsh-lines.json').then(function (r) { return r.json(); }).then(function (j) { if (Array.isArray(j) && j.length === 604) EXACT = j; }).catch(function () { });
+    return exactP;
+  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ayaWords(a) {
     var t = String(a[3]).replace(/\u00a0/g, ' ').trim(), m = t.match(/^([\s\S]*?)\s*([\u0660-\u0669]+)$/);
     var toks = (m ? m[1] : t).split(/\s+/).filter(Boolean);
     return { toks: toks, num: m ? m[2] : '' };
   }
-  function setRows(rows) { byPage = {}; rows.forEach(function (a) { (byPage[a[0]] = byPage[a[0]] || []).push(a); }); }
+  function setRows(rows) { byPage = {}; allRows = rows; rows.forEach(function (a) { (byPage[a[0]] = byPage[a[0]] || []).push(a); }); }
   var LAY = {}, layFam = '', cvs = null;
   function isSplit(a) { return /-/.test(a[6] || ''); }
   function maxLine(p) { return p <= 2 ? 8 : 15; }
@@ -74,11 +80,23 @@
       var cuts = [], e2 = N; for (var gj = G; gj > 0; gj--) { var s1 = B[gj][e2]; cuts.unshift([s1, e2]); e2 = s1; }
       return cuts;
     }
-    var tot = items.reduce(function (z, it) { return z + it.w; }, 0) + Math.max(0, N - G) * sp, cap = G ? tot / G : 1, cuts = G ? run(cap) : [];
+    /* الأسطر المطابقة للمطبوع إن توفرت بياناتها لكل صفحات المجموعة وتطابق عدد أسطرها */
+    var exact = null, out0why = '';
+    if (EXACT && allRows && g.every(function (p) { return p > 1 && EXACT[p - 1]; })) {
+      var pos = {}; items.forEach(function (it, ix) { if (it.i >= 0) pos[it.k + ':' + it.i] = ix; });
+      var starts = [], okx = true;
+      g.forEach(function (p) { EXACT[p - 1].forEach(function (b) { var r = allRows[b[0]]; var ix = r ? pos[r[1] + ':' + r[2] + ':' + b[1]] : undefined; if (ix === undefined) okx = false; else { while (ix > 0 && items[ix - 1].i === -1 && items[ix - 1].k === items[ix].k) ix--; starts.push(ix); } }); });
+      out0why = !okx ? 'lookup' : starts.length !== G ? 'G' + starts.length + '/' + G : starts[0] !== 0 ? 'first' + starts[0] : '';
+      if (okx && starts.length === G && starts[0] === 0) {
+        for (var si = 1; si < starts.length; si++) if (starts[si] <= starts[si - 1]) okx = false;
+        if (okx) exact = starts.map(function (st, si) { return [st, si + 1 < starts.length ? starts[si + 1] : N]; });
+      }
+    }
+    var tot = items.reduce(function (z, it) { return z + it.w; }, 0) + Math.max(0, N - G) * sp, cap = G ? tot / G : 1, cuts = exact || (G ? run(cap) : []);
     if (cuts) {
       var ws = cuts.map(function (c) { var w = 0; for (var i = c[0]; i < c[1]; i++) w += items[i].w + (i > c[0] ? sp : 0); return w; });
       var full = ws.filter(function (w, i) { return !shortOK[i]; }).sort(function (x, y) { return x - y; });
-      if (full.length) { cap = full[Math.min(full.length - 1, Math.floor(full.length * 0.9))]; var c2 = run(cap); if (c2) cuts = c2; }
+      if (full.length) { cap = full[Math.min(full.length - 1, Math.floor(full.length * 0.9))]; if (!exact) { var c2 = run(cap); if (c2) cuts = c2; } }
     }
     var out = { cap: cap, sp: sp, pages: {} };
     g.forEach(function (p) { out.pages[p] = []; });
@@ -106,7 +124,7 @@
         j = e;
       }
     });
-    out.ok = !!cuts;
+    out.ok = !!cuts; out.exact = !!exact; out.why = out0why;
     return (LAY[key] = out);
   }
   function suraName(s) { var M = window.__MK; return M && M.S.meta ? M.S.meta.suras[s] : String(s); }
@@ -135,7 +153,7 @@
   /* يرتّب الصفحات المطلوبة ويعيد { lay: {p: تخطيط} } أو null عند التعذّر */
   function prepare(pages, host) {
     var M = measureCtx(host);
-    return fontsReady(M.fam).then(function () {
+    return Promise.all([fontsReady(M.fam), loadExact()]).then(function () {
       M = measureCtx(host); var out = {}, ok = true;
       pages.forEach(function (p) { var l = layoutGroup(groupOf(p), M); if (!l.ok) ok = false; out[p] = l; });
       return ok ? out : null;
@@ -143,7 +161,7 @@
   }
   function check() {
     var M = measureCtx();
-    return fontsReady(M.fam).then(function () { M = measureCtx(); var bad = [], over = [], hdr = {}; for (var p = 1; p <= 604; p++) { var lay = layoutGroup(groupOf(p), M); if (!lay.ok) { bad.push(p); continue; } lay.pages[p].forEach(function (ln) { if (ln.type === 't') { var w = ln.items.reduce(function (z, it, i) { return z + it.w + (i ? lay.sp : 0); }, 0); if (w > lay.cap * 1.08) over.push(p + ':' + (w / lay.cap).toFixed(2)); } else hdr[ln.type] = (hdr[ln.type] || 0) + 1; }); } return { bad: bad, over: over, hdr: hdr }; });
+    return Promise.all([fontsReady(M.fam), loadExact()]).then(function () { M = measureCtx(); var bad = [], over = [], hdr = {}, ex = 0; for (var p = 1; p <= 604; p++) { var lay = layoutGroup(groupOf(p), M); if (!lay.ok) { bad.push(p); continue; } if (lay.exact) ex++; else (hdr.why = hdr.why || []).push(p + ':' + lay.why); lay.pages[p].forEach(function (ln) { if (ln.type === 't') { var w = ln.items.reduce(function (z, it, i) { return z + it.w + (i ? lay.sp : 0); }, 0); if (w > lay.cap * 1.08) over.push(p + ':' + (w / lay.cap).toFixed(2)); } else hdr[ln.type] = (hdr[ln.type] || 0) + 1; }); } return { bad: bad, over: over, hdr: hdr, exact: ex }; });
   }
   window.__PL = { setRows: setRows, prepare: prepare, linesHTML: linesHTML, fit: fit, check: check, hasRows: function () { return !!byPage[1]; } };
   window.addEventListener('resize', function () { fit(); });

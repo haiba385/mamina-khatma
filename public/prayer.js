@@ -88,6 +88,21 @@
   }
   /* ---- détail ---- */
   function chips(id, list, cur) { return '<div class="chips" id="' + id + '">' + list.map(function (x) { return '<button class="chip' + (String(x[0]) === String(cur) ? ' on' : '') + '" data-v="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>'; }
+  /* v2.20.0 — المساجد القريبة من خريطة OpenStreetMap (خادم Overpass) : لا تُطلب إلا بضغطك،
+     ويُرسل إليه موقع مقرَّب (3 منازل عشرية، نحو 100 م) لا غير */
+  function mosques() {
+    var lat = Math.round(C.lat * 1e3) / 1e3, lng = Math.round(C.lng * 1e3) / 1e3;
+    MK.openModal('المساجد القريبة', '<p class="note">حول ' + esc(C.place || '') + ' (' + ll() + ')</p><div id="mqL"><div class="loading">جارٍ البحث في خريطة OpenStreetMap…</div></div>' +
+      '<p class="note">البيانات من خريطة OpenStreetMap التي يحررها متطوعون، فقد ينقص منها مسجد أو يختلف اسمه. يُرسل البحث موقعا مقرّبا إلى خادم Overpass العام فقط عند ضغطك هذا الزر. © OpenStreetMap contributors (ODbL).</p>');
+    var q = function (r) { return '[out:json][timeout:20];nwr(around:' + r + ',' + lat + ',' + lng + ')["amenity"="place_of_worship"]["religion"="muslim"];out center 60;'; };
+    var get = function (r) { return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q(r)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).then(function (x) { if (!x.ok) throw x.status; return x.json(); }); };
+    var hav = function (a, b, c, d) { var R = Math.PI / 180, x = Math.sin((c - a) * R / 2), y = Math.sin((d - b) * R / 2); return 2 * 6371000 * Math.asin(Math.sqrt(x * x + Math.cos(a * R) * Math.cos(c * R) * y * y)); };
+    get(2500).then(function (j) { return (j.elements || []).length >= 3 ? j : get(8000); }).then(function (j) {
+      var L = (j.elements || []).map(function (e) { var la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon); return { n: (e.tags && (e.tags['name:ar'] || e.tags.name)) || 'مسجد', la: la, lo: lo, d: hav(C.lat, C.lng, la, lo) }; }).filter(function (x) { return x.la; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 25);
+      if (!$('mqL')) return;
+      $('mqL').innerHTML = L.length ? '<div class="mq-list">' + L.map(function (x) { return '<a class="mq" href="https://www.openstreetmap.org/?mlat=' + x.la + '&mlon=' + x.lo + '#map=18/' + x.la + '/' + x.lo + '" target="_blank" rel="noopener"><b>🕌 ' + esc(x.n) + '</b><span>' + (x.d < 1000 ? Math.round(x.d / 10) * 10 + ' م' : (x.d / 1000).toFixed(1) + ' كم') + '</span></a>'; }).join('') + '</div>' : '<p class="note">لم يُعثر على مساجد مسجلة في الخريطة ضمن 8 كم.</p>';
+    }).catch(function () { if ($('mqL')) $('mqL').innerHTML = '<p class="note" style="color:#b42318">تعذّر الاتصال بخادم الخريطة. تحقق من الاتصال ثم أعد المحاولة.</p>'; });
+  }
   function ll() { return Math.abs(C.lat).toFixed(4) + '° ' + (C.lat >= 0 ? 'N' : 'S') + '، ' + Math.abs(C.lng).toFixed(4) + '° ' + (C.lng >= 0 ? 'E' : 'W'); }
   function settingsHTML() {
     return '<div class="row"><label>طريقة الحساب</label></div>' + chips('ptM', METHODS, C.m) +
@@ -130,12 +145,14 @@
       '<h4>الليل</h4><div class="pt-list"><div class="pt-li"><span>منتصف الليل</span><b>' + hm(n.mid) + '</b></div><div class="pt-li"><span>الثلث الأخير من الليل</span><b>' + hm(n.last) + '</b></div></div>' +
       '<h4>القبلة</h4><div class="pt-qb"><div class="pt-cmp" id="ptCmp"><i class="pt-n">ش</i><span class="pt-arr" id="ptArr" style="transform:rotate(' + q.toFixed(1) + 'deg)">🕋</span></div>' +
       '<div><b>' + Math.round(q) + '° من الشمال</b><small class="note">المسافة إلى الكعبة: ' + Math.round(dist()) + ' كم</small><button class="chip" id="ptCmpOn">🧭 تشغيل البوصلة</button><small class="note" id="ptCmpN"></small></div></div>' +
+      '<button class="btn ghost" id="ptMosq" style="width:100%;margin:4px 0 4px">🕌 المساجد القريبة</button>' +
       '<button class="btn ghost" id="ptFajr" style="width:100%;margin:4px 0 10px">⏰ منبه الفجر الذكي' + (window.__FAJR && window.__FAJR.cfg().on && window.__FAJR.next() ? ' · ' + hm(window.__FAJR.next().at) : '') + '</button>' +
       '<h4>المعطيات</h4>' + settingsHTML() +
       '<p class="note">التوقيت: UTC' + (tz >= 0 ? '+' : '') + tz + ' · الأوقات محسوبة فلكيا على هاتفك (مكتبة adhan، رخصة MIT)، وقد تختلف دقيقة أو دقيقتين عن تقويم بلدك.</p>');
     bindSettings(showDetail);
     $('ptCmpOn').onclick = compass;
     $('ptFajr').onclick = function () { if (window.__FAJR) window.__FAJR.open(); };
+    if ($('ptMosq')) $('ptMosq').onclick = mosques;
   }
   /* ---- boussole (iPhone : autorisation demandée au toucher) ---- */
   var cmpOn = false;

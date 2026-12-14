@@ -166,13 +166,41 @@
       (r.t === 'miss' ? miss : sub).push(ref.w);
     });
     if (window.__HIFZ) window.__HIFZ.setHidden(false);
+    logSession({ n: refList.length, miss: miss.length, sub: sub.length, ms: ms });
     if (onResult) onResult({ text: text, miss: miss, sub: sub, extra: A.extra, ms: ms, n: refList.length });
     var ok = !miss.length && !sub.length;
     panel((ok ? '<p class="ts-sum">✓ لم يظهر ترك ولا اختلاف في الكلمات (' + refList.length + ' كلمة).</p>'
       : '<p class="ts-sum">' + (miss.length ? 'يبدو متروكا: <b>' + miss.length + '</b> · ' : '') + (sub.length ? 'يبدو مختلفا: <b>' + sub.length + '</b>' : '') + ' — من ' + refList.length + ' كلمة. المس الكلمة الملوّنة لترى حكمها، وراجع موضعها في المصحف.</p>') +
       '<details><summary class="note">ما سمعه النموذج</summary><p class="ts-heard">' + esc(text || '—') + '</p></details>' +
-      '<p class="note">تنبيه آلي تجريبي: قد يعدّ صوابا خطأ أو يفوته خطأ، خصوصا في مواضع ورش.</p>');
+      '<p class="note">تنبيه آلي تجريبي: قد يعدّ صوابا خطأ أو يفوته خطأ، خصوصا في مواضع ورش.</p>' + toolsHTML());
+    bindTools();
   }
+  /* v2.20.0 — خيار تظليل الأخطاء، وسجل جلسات التسميع، وملاحظات المقطع */
+  function LSget(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function LSset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  function segKey() { var H = window.__HIFZ, it = H && H.curItem ? H.curItem() : null; return it ? it.s1 + ':' + it.a1 + '-' + it.s2 + ':' + it.a2 : ''; }
+  function segLabel() { var H = window.__HIFZ; return H && H.curLabel ? H.curLabel() : ''; }
+  function logSession(r) {
+    var L = LSget('mk_tslog', []); L.push({ t: Date.now(), k: segKey(), l: segLabel(), n: r.n, m: r.miss, s: r.sub, ms: r.ms || 0 });
+    if (L.length > 400) L = L.slice(L.length - 400); LSset('mk_tslog', L);
+    if (MK.act) MK.act('s', 1);
+  }
+  function hlOn() { return LSget('mk_tsopt', { hl: 1 }).hl !== 0; }
+  function applyHl() { var b = $('hrBody'); if (b) b.classList.toggle('ts-nohl', !hlOn()); }
+  function fmtD(t) { var d = new Date(t); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function toolsHTML() {
+    var k = segKey(), L = LSget('mk_tslog', []).filter(function (x) { return x.k === k; }).slice(-8).reverse(), notes = LSget('mk_segnotes', {});
+    return '<div class="ts-tools"><label class="ts-sw"><input type="checkbox" id="tsHl"' + (hlOn() ? ' checked' : '') + '> تظليل الأخطاء</label></div>' +
+      '<details class="ts-acc"' + (L.length ? '' : '') + '><summary>🕘 سجل التسميع لهذا المقطع (' + L.length + ')</summary>' +
+      (L.length ? '<ul class="ts-log">' + L.map(function (x) { var e = x.m + x.s; return '<li><span>' + fmtD(x.t) + '</span><b class="' + (e ? 'bad' : 'good') + '">' + (e ? (x.m ? 'متروك ' + x.m : '') + (x.m && x.s ? ' · ' : '') + (x.s ? 'مختلف ' + x.s : '') : '✓ بلا خطأ') + '</b><small>' + x.n + ' كلمة</small></li>'; }).join('') + '</ul>' : '<p class="note">لا جلسات بعد.</p>') + '</details>' +
+      '<details class="ts-acc"' + (notes[k] ? ' open' : '') + '><summary>✍ ملاحظاتي على المقطع</summary><textarea class="field" id="tsNote" rows="3" placeholder="مواضع تحتاج مراجعة، متشابهات، تنبيهات…">' + esc(notes[k] || '') + '</textarea></details>';
+  }
+  function bindTools() {
+    applyHl();
+    var c = $('tsHl'); if (c) c.onchange = function () { LSset('mk_tsopt', { hl: c.checked ? 1 : 0 }); applyHl(); };
+    var n = $('tsNote'); if (n) n.oninput = function () { var o = LSget('mk_segnotes', {}), k = segKey(); if (!k) return; if (n.value.trim()) o[k] = n.value; else delete o[k]; LSset('mk_segnotes', o); };
+  }
+  function showTools() { if (st !== 'idle') return; panel(toolsHTML()); bindTools(); }
 
   /* ---------- test (aperçu seulement) : #tstest=jz:2:1:5 ---------- */
   function selfTest(spec) {
@@ -204,5 +232,5 @@
   var TSPEC = (location.search.match(/[?&]tstest=([^&]+)/) || location.hash.match(/tstest=([^&]+)/) || [])[1];
   if (TSPEC) setTimeout(function () { selfTest(decodeURIComponent(TSPEC)); }, 800);
 
-  window.__TASMEE = { toggle: toggle, cancel: cancel, refresh: btn, _align: align, _sk: sk };
+  window.__TASMEE = { toggle: toggle, cancel: cancel, refresh: btn, tools: showTools, applyHl: applyHl, _align: align, _sk: sk };
 })();

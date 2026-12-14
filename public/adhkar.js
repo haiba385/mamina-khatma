@@ -187,9 +187,11 @@
     var ch = chapterOf(seg), it = ch.i[k], st = adkState()[seg];
     var n = Math.max(0, Math.min(it.c, (st[it.key] || 0) + delta));
     if (n === (st[it.key] || 0)) return;
+    var was = (st[it.key] || 0) >= it.c;
     st[it.key] = n; saveAdk();
     var el = $('adkList').querySelector('.dk[data-k="' + k + '"]');
     var done = n >= it.c;
+    if (done && !was && MK.act) MK.act('a', 1);
     el.classList.toggle('done', done);
     el.querySelector('.dk-pills').innerHTML = pills(n, it.c);
     var top = el.querySelector('.dk-top'), u = top.querySelector('.dk-undo');

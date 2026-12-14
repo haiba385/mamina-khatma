@@ -10,15 +10,15 @@
 <meta name="apple-mobile-web-app-title" content="ختمة مامين">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
 <title>ختمة مامين</title>
-<link rel="manifest" href="/manifest.json?v=2.19.0">
-<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.19.0">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.19.0">
+<link rel="manifest" href="/manifest.json?v=2.20.0">
+<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.20.0">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.20.0">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="/style.css?v=2.0.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.19.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.19.0">
-<link rel="stylesheet" href="/theme-dark.css?v=2.19.0">
+<link rel="stylesheet" href="/theme.css?v=2.20.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.20.0">
+<link rel="stylesheet" href="/theme-dark.css?v=2.20.0">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -129,6 +129,7 @@
         <div class="stat"><b id="sStreak">0</b><span>أيام متتالية</span></div>
         <div class="progress"><div class="bar" id="sBar"></div></div>
         <div class="pct" id="sPct"></div>
+        <div class="act-box" id="actBox"></div>
       </section>
 
       <section class="card wpanel" id="pJuz" hidden>
@@ -143,6 +144,7 @@
       </section>
 
       <section class="card actions">
+        <button class="btn ghost" id="btnKhatm">🤲 عند ختم القرآن</button>
         <button class="btn ghost" id="btnArchiveNow"><svg class="ico"><use href="#i-flag"/></svg> حفظ الختمة وبدء ختمة جديدة</button>
         <button class="btn ghost" id="btnShare"><svg class="ico"><use href="#i-share"/></svg> مشاركة التطبيق عبر واتساب</button>
       </section>
@@ -291,17 +293,18 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.19.0"></script>
-<script src="/app.js?v=2.19.0"></script>
-<script src="/adhkar.js?v=2.19.0"></script>
-<script src="/pagelayout.js?v=2.19.0"></script>
-<script src="/hifz.js?v=2.19.0"></script>
-<script src="/tajweed.js?v=2.19.0"></script>
-<script src="/ayah.js?v=2.19.0"></script>
-<script src="/tasmee.js?v=2.19.0"></script>
+<script src="/lock.js?v=2.20.0"></script>
+<script src="/app.js?v=2.20.0"></script>
+<script src="/adhkar.js?v=2.20.0"></script>
+<script src="/pagelayout.js?v=2.20.0"></script>
+<script src="/hifz.js?v=2.20.0"></script>
+<script src="/tajweed.js?v=2.20.0"></script>
+<script src="/ayah.js?v=2.20.0"></script>
+<script src="/tasmee.js?v=2.20.0"></script>
 <script src="/vendor/adhan-4.4.6.min.js"></script>
-<script src="/prayer.js?v=2.19.0"></script>
-<script src="/fajr.js?v=2.19.0"></script>
-<script src="/about.js?v=2.19.0"></script>
+<script src="/prayer.js?v=2.20.0"></script>
+<script src="/fajr.js?v=2.20.0"></script>
+<script src="/recite.js?v=2.20.0"></script>
+<script src="/about.js?v=2.20.0"></script>
 </body>
 </html>

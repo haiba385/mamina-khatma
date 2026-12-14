@@ -235,13 +235,12 @@
     var b = $('hrBody'); b.classList.toggle('masked', hidden); $('hrHide').classList.toggle('on', hidden); $('hrReHide').hidden = !hidden;
     b.querySelectorAll('.rev,.shown').forEach(function (x) { x.classList.remove('rev', 'shown'); });
   }
+  /* v2.20.0 — الكشف كلمةً كلمة : يظهر ما تحت الإصبع فقط، بسرعة قراءتك */
   function revealAt(x, y) {
     if (!hidden) return;
     var el = document.elementFromPoint(x, y); if (!el) return;
-    var a = el.closest('.pa.pin,.hz-aya'); if (!a || !$('hrBody').contains(a)) return;
-    if (a.classList.contains('hz-aya')) { a.classList.add('shown'); return; }
-    if (a.classList.contains('rev')) return;
-    $('hrBody').querySelectorAll('.pa[data-k="' + a.getAttribute('data-k') + '"]').forEach(function (z) { z.classList.add('rev'); });
+    var a = el.closest('.pa.pin,.hz-aya .w'); if (!a || !$('hrBody').contains(a)) return;
+    a.classList.add('rev');
   }
   $('hrBody').addEventListener('touchmove', function (e) { if (hidden && e.touches[0]) revealAt(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   $('hrBody').addEventListener('touchstart', function (e) { if (hidden && e.touches[0]) revealAt(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
@@ -278,7 +277,7 @@
   }
   function closeReader() { setFs(false); if (window.__TASMEE) window.__TASMEE.cancel(); stopQari(); stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
   $('hrClose').onclick = closeReader;
-  $('hrHide').onclick = function () { hidden = !hidden; if (hidden) { stopQari(); stopPlay(); } applyTest(); toast(hidden ? 'اختبار الحفظ: اقرأ من حفظك، ثم مرّر إصبعك على موضع الآية لتظهر' : 'انتهى الاختبار — النص ظاهر'); };
+  $('hrHide').onclick = function () { hidden = !hidden; if (hidden) { stopQari(); stopPlay(); } applyTest(); toast(hidden ? 'اختبار الحفظ: اقرأ من حفظك، ومرّر إصبعك بسرعة قراءتك فتظهر الكلمة التي تحته' : 'انتهى الاختبار — النص ظاهر'); };
   $('hrReHide').onclick = function () { applyTest(); toast('أُخفيت الآيات من جديد'); };
   $('hrView').onclick = function () { H.view = H.view === 'list' ? 'page' : 'list'; save(); paintView(); };
   $('hrFs').onclick = function () { setFs(true); };
@@ -318,7 +317,7 @@
     renderCnt();
     $('hdRec').onclick = function () { if (rec) stopRec(); else startRec(); };
     $('hdTs').onclick = function () { if (window.__TASMEE) window.__TASMEE.toggle(); };
-    if (window.__TASMEE) window.__TASMEE.refresh(); else $('hdTs').hidden = true;
+    if (window.__TASMEE) { window.__TASMEE.refresh(); window.__TASMEE.tools(); } else $('hdTs').hidden = true;
     $('hdRate').onclick = function (e) { var c = e.target.closest('[data-rate]'); if (c) setRate(+c.getAttribute('data-rate')); };
     $('hdQ').onchange = function () { H.qr = $('hdQ').value; save(); stopQari(); };
     $('hdAr').onchange = function () { H.ar = +$('hdAr').value; save(); };
@@ -485,7 +484,7 @@
     Q.rep = 0; Q.i++; if (Q.i >= Q.list.length) return stopQari(); setTimeout(qStep, 300);
   });
 
-  window.__HIFZ = { render: render, openReader: openReader, openRange: openRange, ayaWords: ayaWords, rowOf: rowOf, cur: function () { return curIt ? rangeRows(curIt) : []; }, setHidden: function (v) { if (v !== hidden) $('hrHide').click(); } };
+  window.__HIFZ = { curItem: function () { return curIt; }, curLabel: function () { return curIt ? rangeText(curIt) : ''; }, render: render, openReader: openReader, openRange: openRange, ayaWords: ayaWords, rowOf: rowOf, cur: function () { return curIt ? rangeRows(curIt) : []; }, setHidden: function (v) { if (v !== hidden) $('hrHide').click(); } };
   if (document.body.getAttribute('data-tab') === 'hifz') render();
   window.__HIFZSET = { rate: rate, setRate: setRate, rates: RATES, fs: function () { return H.fs || 32; }, setFs: function (v) { H.fs = Math.max(20, Math.min(48, v)); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); return H.fs; } };
 })();

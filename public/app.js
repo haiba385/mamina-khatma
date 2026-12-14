@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.19.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.20.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.19.0';
+  var VERSION = '2.20.0';
   var VERSION_DATE = '14/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -92,7 +92,12 @@
   function saveCompleted() { LS.set('completed_pages', JSON.stringify(S.completed)); }
   if (!Array.isArray(S.readPages)) S.readPages = [];
   var READ = {}; S.readPages.forEach(function (p) { READ[p] = 1; });
-  function saveRead() { S.readPages = Object.keys(READ).map(Number).sort(function (a, b) { return a - b; }); LS.set('mk_read', JSON.stringify(S.readPages)); }
+  setTimeout(function () { lastReadN = S.readPages.length; }, 0);
+  /* v2.20.0 — سجل النشاط اليومي : { 'YYYY-MM-DD': { p: صفحات قُرئت، a: أذكار اكتملت } } ؛ التسبيح من سجل المسبحة، والتسميع من سجله */
+  var ACT = (function () { try { return JSON.parse(LS.get('mk_act') || '{}') || {}; } catch (e) { return {}; } })();
+  function actAdd(f, n) { var d = localISO(); var o = ACT[d] = ACT[d] || {}; o[f] = (o[f] || 0) + n; LS.set('mk_act', JSON.stringify(ACT)); }
+  var lastReadN = null;
+  function saveRead() { S.readPages = Object.keys(READ).map(Number).sort(function (a, b) { return a - b; }); LS.set('mk_read', JSON.stringify(S.readPages)); var n = S.readPages.length; if (lastReadN != null && n > lastReadN) actAdd('p', n - lastReadN); lastReadN = n; }
   function clearRead() { READ = {}; saveRead(); }
   function readCount(d) { var r = dayRange(d), n = 0; for (var p = r.start; p <= r.end; p++) if (READ[p]) n++; return n; }
   function saveArchive() { LS.set('archived_khatmas', JSON.stringify(S.archive)); }
@@ -237,6 +242,7 @@
 
     var t = totals();
     $('sPages').textContent = t.pages; $('sDays').textContent = t.days; $('sStreak').textContent = streak();
+    try { renderActivity(); } catch (e) { }
     $('sBar').style.width = t.pct + '%'; if ($('sRing')) { var C = 2 * Math.PI * 42; $('sRing').style.strokeDasharray = C; $('sRing').style.strokeDashoffset = C * (1 - t.pct / 100); $('sRingPct').textContent = t.pct + '%'; } $('sPct').textContent = 'الإنجاز ' + t.pct + '% · ' + t.pages + ' / ' + TOTAL_PAGES + ' صفحة';
 
     var g = '';
@@ -278,7 +284,7 @@
     KH = { id: k.id, name: k.name, days: clampDays(k.days) }; DAYS = KH.days;
     S.cycleStart = k.start || localISO(); LS.set('cycle_start', S.cycleStart);
     S.completed = k.completed && typeof k.completed === 'object' ? k.completed : {}; saveCompleted();
-    READ = {}; (k.read || []).forEach(function (p) { READ[p] = 1; }); saveRead();
+    READ = {}; (k.read || []).forEach(function (p) { READ[p] = 1; }); lastReadN = null; saveRead();
     S.last = k.last || null; LS.set('mk_last', JSON.stringify(S.last));
     saveKH(); S.sel = null; render();
   }
@@ -411,7 +417,7 @@
       if (gotoPage) scrollToPage(gotoPage);
       if (pendingAya) { var ak = pendingAya; pendingAya = null; var el = $('rBody').querySelector('.aya[data-k="' + ak + '"]'); if (el) { if (pendingResume) { el.scrollIntoView({ block: 'start', inline: 'nearest' }); var sc = el.closest('.qpage'), bb = $('rBody'); if (bb.classList.contains('slide') && sc) sc.scrollTop = Math.max(0, sc.scrollTop - 40); else bb.scrollTop = Math.max(0, bb.scrollTop - 40); } else el.scrollIntoView({ block: 'center', inline: 'nearest' }); el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 2600); } }
       if (pendingResume) { pendingResume = false; toast('⏩ تابعت من ' + lastLabel(S.last)); }
-      saveLast(); readerProg(); footPage();
+      saveLast(); readerProg(); footPage(); paintNotes();
       };
       if (S.view === 'print') printify(rows).then(post, post); else post();
       $('rDone').onclick = function () { if (!isDone(d)) { toggleDay(d); closeReader(); } };
@@ -421,7 +427,7 @@
       $('rBody').innerHTML = '<div class="loading">تعذّر تحميل نص الورد. تحقق من الاتصال ثم أعد المحاولة؛ بعد أول تحميل يعمل الورد دون اتصال.</div>';
     });
   }
-  function closeReader() { saveLast(); stopScroll(); setRHide(false); closeLoupe(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render(); }
+  function closeReader() { if (readerApi.closeHook) try { readerApi.closeHook(); } catch (e) { } saveLast(); stopScroll(); setRHide(false); closeLoupe(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render(); }
   var QFONTS = { k: 'خط مجمع الملك فهد (ورش)', s: 'شهرزاد — واضح على الآيفون', a: 'أميري قرآن' };
   /* Safari (iPhone/iPad/Mac) ne place pas les signes du خط مجمع الملك فهد pour ورش : شهرزاد par défaut sur Apple */
   var IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !/Chrome|CriOS|Android/.test(navigator.userAgent) || (/iPhone|iPad|iPod/.test(navigator.userAgent));
@@ -685,13 +691,15 @@
   function showMushaf(target, opt) {
     opt = opt || {};
     var h = '';
-    if (opt.reader) h += '<div class="rm-acts"><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🎧 اسمع وكرّر هذه الصفحة</button></div>';
+    if (opt.reader) h += '<div class="rm-acts"><button class="btn primary" id="rmRecite">🎧 استمع للسورة مع تظليل الآية</button><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🔁 اسمع وكرّر هذه الصفحة</button></div>';
     h += '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔎 ابحث في نص القرآن: كلمة أو عبارة"><div id="qsOut"></div></div>';
     if (S.last) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">⏩ متابعة القراءة: ' + esc(lastLabel(S.last)) + '</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604"><button id="goBtn">↩</button></div></div>';
     if (S.marks.length) {
       h += '<h4>العلامات</h4>' + S.marks.map(function (m, i) { var d = new Date(m.t || 0); return '<div class="mk-item"><button class="mk-go" data-gomark="' + i + '"><b>🔖 ' + esc(markLabel(m)) + '</b><small>' + (m.k ? 'سورة ' + esc(S.meta ? S.meta.suras[+m.k.split(':')[0]] : m.k.split(':')[0]) + ' · آية ' + m.k.split(':')[1] + ' · ' : '') + 'صفحة ' + m.page + (m.t ? ' · ' + d.getDate() + '/' + (d.getMonth() + 1) : '') + '</small></button><button class="mk-btn" data-renmark="' + i + '" aria-label="تعديل العلامة">✎</button></div>'; }).join('');
     }
+    var nk = Object.keys(NOTES).sort(function (x, y) { var a = x.split(':'), b = y.split(':'); return a[0] - b[0] || a[1] - b[1]; });
+    if (nk.length) h += '<details class="nt-list"><summary><h4 style="display:inline">✍ ملاحظاتي (' + nk.length + ')</h4></summary>' + nk.map(function (k) { var n = NOTES[k], s = k.split(':'); return '<button class="mk-go nt-go" data-note="' + k + '"><b>سورة ' + esc(S.meta ? S.meta.suras[+s[0]] : s[0]) + ' · الآية ' + s[1] + (n.p ? ' · ص ' + n.p : '') + '</b><small>' + esc(n.x.length > 110 ? n.x.slice(0, 110) + '…' : n.x) + '</small></button>'; }).join('') + '</details>';
     var hzp = hizbPages();
     if (S.meta && S.meta.juzPage) {
       h += '<h4>الأجزاء</h4><div class="grid">' + S.meta.juzPage.map(function (p, i) { return '<button class="dcell" data-page="' + p + '">' + (i + 1) + '<small>' + p + '</small></button>'; }).join('') + '</div>';
@@ -706,12 +714,14 @@
     var q = function (id) { return b.querySelector('#' + id); };
     if (q('goLast')) q('goLast').onclick = resumeLast;
     if (q('rmMark')) q('rmMark').onclick = function () { closeModal(); addMark(); };
+    if (q('rmRecite')) q('rmRecite').onclick = function () { closeModal(); if (window.__RECITE) window.__RECITE.choose(); };
     if (q('rmListen')) q('rmListen').onclick = function () {
       var els = $('rBody').querySelectorAll('.aya[data-p="' + opt.reader + '"]'); if (!els.length || !window.__HIFZ || !window.__HIFZ.openRange) return;
       var f = els[0].getAttribute('data-k').split(':'), l = els[els.length - 1].getAttribute('data-k').split(':');
       closeModal(); window.__HIFZ.openRange(+f[0], +f[1], +l[0], +l[1]);
     };
     if (opt.focus && q('goNum')) setTimeout(function () { q('goNum').focus(); }, 60);
+    b.querySelectorAll('[data-note]').forEach(function (x) { x.onclick = function () { var k = x.getAttribute('data-note'), n = NOTES[k]; pendingAya = k; if (n && n.p) openPage(n.p); else loadAll().then(function (rows) { for (var i = 0; i < rows.length; i++) if (rows[i][1] + ':' + rows[i][2] === k) { openPage(rows[i][0]); break; } }); }; });
     q('goBtn').onclick = function () { var n = parseInt(q('goNum').value, 10); if (n >= 1 && n <= 604) openPage(n); else toast('أدخل رقم صفحة من 1 إلى 604', 'error'); };
     b.querySelectorAll('[data-page]').forEach(function (x) { x.onclick = function () { openPage(parseInt(x.getAttribute('data-page'), 10)); }; });
     b.querySelectorAll('[data-gomark]').forEach(function (x) { x.onclick = function () { goMark(S.marks[+x.getAttribute('data-gomark')]); }; });
@@ -796,7 +806,7 @@
   }
 
   /* ---------- sauvegarde / restauration ---------- */
-  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin', 'mk_fajr', 'mk_cont', 'mk_crfs', 'mk_view', 'mk_turn', 'mk_ink', 'mk_theme'];
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin', 'mk_fajr', 'mk_cont', 'mk_crfs', 'mk_view', 'mk_turn', 'mk_ink', 'mk_theme', 'mk_tslog', 'mk_tsopt', 'mk_segnotes', 'mk_notes', 'mk_act'];
   function exportData() {
     var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
@@ -969,6 +979,7 @@
   renderPin();
   $('btnArchive').onclick = showArchive;
   $('btnArchiveNow').onclick = function () { guard(archiveNow); };
+  $('btnKhatm').onclick = showKhatm;
   if ($('khBar')) $('khBar').addEventListener('click', function (e) { var c = e.target.closest('[data-kh]'); if (c) switchKh(c.getAttribute('data-kh')); });
   $('btnSettings').onclick = showSettings;
   $('btnShare').onclick = function () { window.open('https://wa.me/?text=' + encodeURIComponent('📖 MAMINA-Khatma — ختمة القرآن الكريم في 30 يوما برواية ورش\n' + APP_URL), '_blank'); };
@@ -1020,13 +1031,23 @@
   $('rBody').addEventListener('scroll', function () { if (LP) { LP.sec = null; drawLoupe(); } }, { passive: true });
   window.__LOUPE = { open: openLoupe, close: closeLoupe };
   /* اختبار في المصحف : الآيات مستورة، وتظهر بتمرير الإصبع */
-  function setRHide(on) { $('rBody').classList.toggle('masked', on); $('rHide').classList.toggle('on', on); $('rReHide').hidden = !on; $('rBody').querySelectorAll('.rev').forEach(function (x) { x.classList.remove('rev'); }); if (on) stopScroll(); }
-  $('rHide').onclick = function () { var on = !$('rBody').classList.contains('masked'); setRHide(on); toast(on ? 'اقرأ من حفظك، ثم مرّر إصبعك على موضع الآية لتظهر' : 'النص ظاهر'); };
+  function setRHide(on) { if (on) wordify(); $('rBody').classList.toggle('masked', on); $('rHide').classList.toggle('on', on); $('rReHide').hidden = !on; $('rBody').querySelectorAll('.rev').forEach(function (x) { x.classList.remove('rev'); }); if (on) stopScroll(); }
+  $('rHide').onclick = function () { var on = !$('rBody').classList.contains('masked'); setRHide(on); toast(on ? 'اقرأ من حفظك، ومرّر إصبعك بسرعة قراءتك فتظهر الكلمة التي تحته' : 'النص ظاهر'); };
   $('rReHide').onclick = function () { setRHide(true); };
+  /* v2.20.0 — الكشف كلمةً كلمة : في صفحات المطبوع كل كلمة عنصر مستقل ؛ وفي الخط الكبير والمتصل تُقسَّم الآيات إلى كلمات عند بدء الاختبار */
+  function wordify() {
+    $('rBody').querySelectorAll('.aya:not(.pa):not(.wz)').forEach(function (a) {
+      a.classList.add('wz');
+      [].slice.call(a.childNodes).forEach(function (n) {
+        if (n.nodeType === 3) { var f = document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(function (t) { if (!t) return; if (/^\s+$/.test(t)) f.appendChild(document.createTextNode(t)); else { var sp = document.createElement('span'); sp.className = 'mw'; sp.textContent = t; f.appendChild(sp); } }); a.replaceChild(f, n); }
+        else if (n.nodeType === 1 && n.classList.contains('ano')) n.classList.add('mw');
+      });
+    });
+  }
   function rReveal(x, y) {
     if (!$('rBody').classList.contains('masked')) return;
-    var el = document.elementFromPoint(x, y), a = el && el.closest('.aya[data-k]'); if (!a || a.classList.contains('rev')) return;
-    $('rBody').querySelectorAll('.aya[data-k="' + a.getAttribute('data-k') + '"]').forEach(function (z) { z.classList.add('rev'); });
+    var el = document.elementFromPoint(x, y), a = el && el.closest('.mw,.aya.pa'); if (!a || !$('rBody').contains(a)) return;
+    a.classList.add('rev');
   }
   $('rBody').addEventListener('touchmove', function (e) { if (e.touches.length === 1) rReveal(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   $('rBody').addEventListener('touchstart', function (e) { if (e.touches.length === 1) rReveal(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
@@ -1134,5 +1155,62 @@
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
   if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
-  window.__MK = { basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate };
+  /* v2.20.0 — الملاحظات الشخصية على الآيات : { 's:a': { x: النص، p: الصفحة، t: الوقت } } */
+  var NOTES = (function () { try { return JSON.parse(LS.get('mk_notes') || '{}') || {}; } catch (e) { return {}; } })();
+  var notesApi = {
+    all: function () { return NOTES; },
+    set: function (k, x, p) { if (String(x).trim()) NOTES[k] = { x: String(x), p: p || (NOTES[k] && NOTES[k].p) || null, t: Date.now() }; else delete NOTES[k]; LS.set('mk_notes', JSON.stringify(NOTES)); paintNotes(); },
+    count: function () { return Object.keys(NOTES).length; }
+  };
+  function paintNotes() { var b = $('rBody'); if (!b) return; b.querySelectorAll('.aya.has-note').forEach(function (x) { x.classList.remove('has-note'); }); Object.keys(NOTES).forEach(function (k) { var els = b.querySelectorAll('.aya[data-k="' + k + '"]'); if (els.length) els[els.length - 1].classList.add('has-note'); }); }
+  /* «نشاطي» : آخر 14 يوما، يوما بيوم */
+  function actDays(n) {
+    var T = {}, tsb = {}, tsl = [];
+    try { T = JSON.parse(LS.get('mk_tasbih') || '{}') || {}; } catch (e) { }
+    Object.keys(T.hist || {}).forEach(function (id) { var h = T.hist[id]; Object.keys(h).forEach(function (d) { tsb[d] = (tsb[d] || 0) + h[d]; }); });
+    try { tsl = JSON.parse(LS.get('mk_tslog') || '[]') || []; } catch (e) { }
+    var tsd = {}; tsl.forEach(function (x) { var d = new Date(x.t), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); tsd[k] = (tsd[k] || 0) + 1; });
+    var out = [], now = new Date();
+    for (var i = 0; i < n; i++) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), a = ACT[k] || {};
+      out.push({ d: d, k: k, p: a.p || 0, a: a.a || 0, t: tsb[k] || 0, s: tsd[k] || 0, w: S.log[k] ? 1 : 0 });
+    }
+    return out;
+  }
+  function renderActivity() {
+    var box = $('actBox'); if (!box) return;
+    var D = actDays(14), mx = Math.max.apply(null, D.map(function (x) { return x.p; }).concat([1])), sum = function (f) { return D.reduce(function (z, x) { return z + x[f]; }, 0); };
+    var DN = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    box.innerHTML = '<h3 class="act-h">📊 نشاطي — آخر 14 يوما</h3>' +
+      '<div class="act-sum"><div><b>' + sum('p') + '</b><span>صفحة</span></div><div><b>' + sum('t').toLocaleString('en-US') + '</b><span>تسبيحة</span></div><div><b>' + sum('a') + '</b><span>ذكرا مكتملا</span></div><div><b>' + sum('s') + '</b><span>جلسة تسميع</span></div></div>' +
+      '<div class="act-tbl"><div class="act-r act-hd"><span>اليوم</span><span>الصفحات</span><span>تسبيح</span><span>أذكار</span><span>تسميع</span></div>' +
+      D.map(function (x, i) { return '<div class="act-r' + (i === 0 ? ' today' : '') + '"><span>' + (i === 0 ? 'اليوم' : i === 1 ? 'أمس' : DN[x.d.getDay()]) + ' <small>' + x.d.getDate() + '/' + (x.d.getMonth() + 1) + '</small></span><span class="act-p"><i style="width:' + Math.round(x.p / mx * 100) + '%"></i><b>' + (x.p || '·') + (x.w ? ' ✓' : '') + '</b></span><span>' + (x.t ? x.t.toLocaleString('en-US') : '·') + '</span><span>' + (x.a || '·') + '</span><span>' + (x.s || '·') + '</span></div>'; }).join('') + '</div>' +
+      '<p class="note">الصفحات والأذكار تُسجَّل يوما بيوم ابتداء من هذا الإصدار؛ التسبيح والتسميع من سجلّيهما. ✓ = اكتمل ورد ذلك اليوم.</p>';
+  }
+  /* v2.20.0 — «عند ختم القرآن» : ما ثبت فقط، بمصادره (تحقق 14/12/2026 من الموسوعة الحديثية dorar.net)
+     ثم أدعية من القرآن نفسه، تُعرض بنص المصحف (ترقيم ورش) */
+  var KHATM_DUA = ['2:199', '2:285', '3:8', '7:22', '14:43', '25:74'];
+  function showKhatm() {
+    var h = '<div class="kd">' +
+      '<p class="kd-lead">لم يثبت عن النبي ﷺ دعاء مخصوص يُقال عند ختم القرآن.</p>' +
+      '<blockquote class="kd-q">كان أنسُ بنُ مالكٍ رضي الله عنه إذا ختمَ القرآنَ جمعَ ولدَه وأهلَ بيتِه فدعا لهم.</blockquote>' +
+      '<p class="note">رواه الدارمي في سننه (كتاب فضائل القرآن، باب في ختم القرآن) وابن أبي شيبة وغيرهما. قال النووي في «التبيان» و«الأذكار»: إسناده صحيح، وقال ابن حجر في «نتائج الأفكار»: موقوف صحيح. أما نسبة ذلك إلى النبي ﷺ فقال فيها البيهقي في «شعب الإيمان»: ليس بشيء، وفي إسناده مجاهيل.</p>' +
+      '<p>فيُستحب أن تجمع أهلك عند الختم وتدعو بما شئت من خيري الدنيا والآخرة. ومن أجمع الدعاء ما جاء في القرآن نفسه:</p>' +
+      '<div id="kdAyat"><div class="loading">…</div></div>' +
+      '<div class="reader-nav"><button class="btn ghost" id="kdJami">🤲 الدعاء الجامع من السنة</button></div></div>';
+    openModal('عند ختم القرآن', h);
+    $('kdJami').onclick = function () { closeModal(); var t = document.querySelector('[data-tab="adhkar"]'); if (t) t.click(); setTimeout(function () { var j = document.querySelector('[data-adk="j"]'); if (j) j.click(); }, 150); };
+    loadAll().then(function (rows) {
+      var by = {}; rows.forEach(function (a) { by[a[1] + ':' + a[2]] = a; });
+      $('kdAyat').innerHTML = KHATM_DUA.map(function (k) { var a = by[k]; if (!a) return ''; return '<div class="kd-a"><div class="qtext">' + ayaHTML(a[3]) + '</div><small>سورة ' + esc(S.meta ? S.meta.suras[a[1]] : a[1]) + ' · الآية ' + arNum(a[2]) + '</small></div>'; }).join('');
+    }).catch(function () { $('kdAyat').innerHTML = '<p class="note">تعذّر تحميل نص المصحف.</p>'; });
+  }
+  var readerApi = {
+    open: function () { return !$('reader').hidden; },
+    top: function () { var p = pageInView(); return p ? topAya(p) : null; },
+    has: function (k) { return !!$('rBody').querySelector('.aya[data-k="' + k + '"]'); },
+    go: function (k, p) { pendingAya = null; openReader(dayOfPage(p), p); },
+    closeHook: null
+  };
+  window.__MK = { reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate };
 })();
