@@ -1,0 +1,10 @@
+/* ---- ضبط يدوي للمظهر الليلي (يُلحق بالملف المولَّد) ---- */
+html.dark{color-scheme:dark}
+html.dark body{background:#0c1511!important;color:#e3ebe6}
+html.dark .tabbar{background:rgba(14,24,19,.94)!important;border-top-color:#22342b!important}
+html.dark .chip.on{background:#1f7a55!important;border-color:#2c9468!important;color:#fff!important}
+html.dark .seg button.on,html.dark .seg .on{background:#24412f!important;color:#f3e7c4!important;box-shadow:0 1px 4px rgba(0,0,0,.4)!important}
+html.dark .wpie::before{background:#15241c!important}
+html.dark .wpie span{color:#e9cd85!important}
+html.dark .wpie small{color:#9db0a5!important}
+html.dark .vp-chip.on{background:#1f7a55;color:#fff}

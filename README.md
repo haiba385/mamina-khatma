@@ -4,6 +4,15 @@ Application web de khatma du Coran en 30 jours (rawaya Warsh 'an Nafi', mushaf K
 
 Production : https://mamina-khatma.vercel.app
 
+## v2.19.0 — 14/12/2026 (phase 1 du lot du 14/12)
+- Moteur de pages imprimées (15 lignes) extrait dans `pagelayout.js`, partagé par le lecteur et le Hifz. Largeur des numéros d'âya cerclés (police Scheherazade, iPhone) prise en compte.
+- Lecteur : trois affichages (pages imprimées, grande police, continu), défilement ou glissement page par page (flèches latérales), encre unique, loupe à deux doigts (×2,2, déplaçable, fermeture ×).
+- Barre inférieure : › page précédente, n° de page / 604, ‹ page suivante, « عرض », 👁 test (révélation au doigt), ☰ menu (marque, « اسمع وكرّر » la page, juz, hizb, sourates).
+- Reprise de lecture par âya : la position enregistre l'âya en haut de l'écran ; le bouton indique sourate, âya et page, et la reprise place cette âya en haut et la surligne.
+- Barre d'outils du lecteur : tient à 320 px (le bouton de gauche n'est plus coupé).
+- Paramètres : sections « المظهر » (automatique, jour, nuit) et « عرض المصحف ».
+- Mode nuit de toute l'application : `theme-dark.css` généré par `tools/gen_dark.py` (+ `tools/dark_manual.css`) ; à régénérer après toute modification des feuilles.
+
 ## v2.18.0 — 13/12/2026
 - En-tête : l'image (minaret, palmier) descend avec la barre d'état (application installée sur iPhone) ; sur écran étroit, les icônes restent dans l'espace entre le palmier et le minaret.
 - Carte de la date : plus d'action au toucher. Carte « التقويم الهجري » : prochaine occasion seule, complète, sans troncature. Réglage de la date conservé dans les paramètres.
