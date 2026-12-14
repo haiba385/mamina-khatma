@@ -31,13 +31,14 @@
   function open(s, a, page) {
     var name = MK.S.meta ? MK.S.meta.suras[s] : s, cur = pref();
     MK.openModal('سورة ' + name + ' · الآية ' + a,
-      '<div class="ay-actions"><button class="btn ghost sm" id="ayMark">🔖 علامة عند هذه الآية</button></div>' +
+      '<div class="ay-actions"><button class="btn primary sm" id="ayRec">📖 سأبدأ من هذه الآية في المرة القادمة</button><button class="btn ghost sm" id="ayMark">🔖 علامة عند هذه الآية</button></div>' +
       /* v2.20.0 — ملاحظة شخصية على الآية */
       '<div class="ay-note"><label class="hd-lbl">✍ ملاحظتي على هذه الآية</label><textarea class="field" id="ayNote" rows="2" placeholder="فائدة، متشابه، موضع مراجعة…"></textarea><small class="note" id="ayNoteS"></small></div>' +
       '<label class="hd-lbl">التفسير</label><select class="field" id="aySel">' + TAFS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === cur ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
       '<div id="ayTf" class="tf-body"><div class="loading">جارٍ تحميل التفسير…</div></div>' +
       '<p class="note tf-src">نص التفسير من مشروع tafsir_api المفتوح (المأخوذ من quran.com)، ويُعرض كما هو دون تعديل. يحتاج إلى اتصال عند أول فتح.</p>');
     $('ayMark').onclick = function () { MK.closeModal(); if (page) MK.addMarkAt(page, s + ':' + a); };
+    $('ayRec').onclick = function () { MK.closeModal(); if (page && MK.recordAt) MK.recordAt(s + ':' + a, page); };
     var NK = s + ':' + a, notes = MK.notes ? MK.notes.all() : {};
     $('ayNote').value = notes[NK] ? notes[NK].x : '';
     $('ayNoteS').textContent = notes[NK] ? 'آخر تعديل ' + new Date(notes[NK].t).toLocaleDateString('ar') : '';

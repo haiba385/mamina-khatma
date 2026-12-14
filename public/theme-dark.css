@@ -388,6 +388,10 @@ html.dark .mq{border:1px solid #453c27;background:#192921;color:#cae9dc}
 html.dark .mq span{color:#e1d4b5}
 html.dark .hr-body.masked .hz-aya .w:not(.rev){background:#241e11}
 html.dark .hr-body.masked .hz-aya .w.rev{background:#17261f}
+html.dark .reader .rec-btn{background:linear-gradient(180deg,#201b0d,#c9a24a)!important;color:#cfebe3!important}
+html.dark #btnResume{background:#262215;color:#cae9dc}
+html.dark .rec-log>div{border:1px solid #453c27;background:#192921}
+html.dark .rec-log small{color:#e1d4b5}
 /* ---- ضبط يدوي للمظهر الليلي (يُلحق بالملف المولَّد) ---- */
 html.dark{color-scheme:dark}
 html.dark body{background:#0c1511!important;color:#e3ebe6}
