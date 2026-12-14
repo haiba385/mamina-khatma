@@ -238,7 +238,7 @@
     $('btnDone').textContent = done ? '✓ مكتمل — إلغاء' : '✓ تمّ ورد اليوم';
     if (d !== cur) $('btnDone').textContent = done ? '✓ مكتمل — إلغاء' : '✓ تمّ هذا الورد';
     $('btnBackToday').hidden = d === cur;
-    var rl = $('btnResume'); if (S.last && S.last.page) { rl.hidden = false; rl.textContent = '⏩ متابعة القراءة: ' + lastLabel(S.last); } else rl.hidden = true;
+    var rl = $('btnResume'), RT = resumeTarget(); if (RT && RT.page) { rl.hidden = false; rl.textContent = '⏩ متابعة القراءة: ' + lastLabel(RT); } else rl.hidden = true;
 
     var t = totals();
     $('sPages').textContent = t.pages; $('sDays').textContent = t.days; $('sStreak').textContent = streak();
@@ -416,7 +416,7 @@
       var post = function () {
       if (gotoPage) scrollToPage(gotoPage);
       if (pendingAya) { var ak = pendingAya; pendingAya = null; var el = $('rBody').querySelector('.aya[data-k="' + ak + '"]'); if (el) { if (pendingResume) { el.scrollIntoView({ block: 'start', inline: 'nearest' }); var sc = el.closest('.qpage'), bb = $('rBody'); if (bb.classList.contains('slide') && sc) sc.scrollTop = Math.max(0, sc.scrollTop - 40); else bb.scrollTop = Math.max(0, bb.scrollTop - 40); } else el.scrollIntoView({ block: 'center', inline: 'nearest' }); el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 2600); } }
-      if (pendingResume) { pendingResume = false; toast('⏩ تابعت من ' + lastLabel(S.last)); }
+      if (pendingResume) { var pr = pendingResume; pendingResume = false; toast('⏩ تابعت من ' + lastLabel(pr)); }
       saveLast(); readerProg(); footPage(); paintNotes();
       };
       if (S.view === 'print') printify(rows).then(post, post); else post();
@@ -473,12 +473,25 @@
     if (L.k) { var k = L.k.split(':'); return 'سورة ' + (S.meta ? S.meta.suras[+k[0]] : k[0]) + ' · الآية ' + arNum(+k[1]) + ' · ص ' + arNum(L.page); }
     return 'ص ' + arNum(L.page) + ' (' + suraOfPage(L.page) + ')';
   }
-  function resumeLast() { if (!S.last) return; if (S.last.k) pendingAya = S.last.k; pendingResume = true; openPage(S.last.page); }
+  /* v2.20.0 — المتابعة بالترتيب : نقطة المتابعة هي أول صفحة غير مقروءة في ترتيب الأوراد (frontier).
+     لا يغيّرها فتح ورد لاحق أو سابق خطأً ؛ ويُحفظ موضع الآية فقط إذا كان عند هذه النقطة. */
+  function frontier() {
+    for (var d = 1; d <= DAYS; d++) { if (isDone(d)) continue; var r = dayRange(d); for (var p = r.start; p <= r.end; p++) if (!READ[p]) return { day: d, page: p }; }
+    return null;
+  }
+  function inSeq(p, f) { return !f || (p >= f.page - 1 && p <= f.page + 1); }
+  function resumeTarget() {
+    var f = frontier();
+    if (!f) return S.last && S.last.page ? S.last : null;
+    if (S.last && S.last.page && S.last.page >= f.page - 1 && S.last.page <= f.page) return S.last;
+    return { day: f.day, page: f.page, k: null };
+  }
+  function resumeLast() { var L = resumeTarget(); if (!L) return; pendingAya = L.k || null; pendingResume = L; openPage(L.page); }
   var pendingResume = false;
   function saveLast() {
     if (curDay == null || $('reader').hidden) return;
     var p = pageInView(); if (!p) return;
-    S.last = { day: curDay, page: p, k: topAya(p), t: Date.now() }; LS.set('mk_last', JSON.stringify(S.last));
+    if (inSeq(p, frontier())) { S.last = { day: curDay, page: p, k: topAya(p), t: Date.now() }; LS.set('mk_last', JSON.stringify(S.last)); }
     $('rPage').textContent = 'ص ' + p; $('rEdgeP').textContent = arNum(p);
   }
   /* v2.18.0 / v2.19.0 — عرض المصحف :
@@ -693,7 +706,7 @@
     var h = '';
     if (opt.reader) h += '<div class="rm-acts"><button class="btn primary" id="rmRecite">🎧 استمع للسورة مع تظليل الآية</button><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🔁 اسمع وكرّر هذه الصفحة</button></div>';
     h += '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔎 ابحث في نص القرآن: كلمة أو عبارة"><div id="qsOut"></div></div>';
-    if (S.last) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">⏩ متابعة القراءة: ' + esc(lastLabel(S.last)) + '</button>';
+    var RT2 = resumeTarget(); if (RT2) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">⏩ متابعة القراءة: ' + esc(lastLabel(RT2)) + '</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604"><button id="goBtn">↩</button></div></div>';
     if (S.marks.length) {
       h += '<h4>العلامات</h4>' + S.marks.map(function (m, i) { var d = new Date(m.t || 0); return '<div class="mk-item"><button class="mk-go" data-gomark="' + i + '"><b>🔖 ' + esc(markLabel(m)) + '</b><small>' + (m.k ? 'سورة ' + esc(S.meta ? S.meta.suras[+m.k.split(':')[0]] : m.k.split(':')[0]) + ' · آية ' + m.k.split(':')[1] + ' · ' : '') + 'صفحة ' + m.page + (m.t ? ' · ' + d.getDate() + '/' + (d.getMonth() + 1) : '') + '</small></button><button class="mk-btn" data-renmark="' + i + '" aria-label="تعديل العلامة">✎</button></div>'; }).join('');
@@ -1087,7 +1100,9 @@
     if (p !== stopP) { stopP = p; stopT = now; return false; }
     if (now - stopT < STOP_MS) return false;
     var r = dayRange(curDay), ch = false; if (p < r.start || p > r.end) return false;
-    for (var q = r.start; q <= p; q++) if (!READ[q]) { READ[q] = 1; ch = true; }
+    /* v2.20.0 — التوقف لا يحسب صفحاتٍ مقروءة إلا في ترتيب القراءة (عند أول صفحة غير مقروءة أو التي تليها) ؛ فتح ورد لاحق خطأً لا يقدّم شيئا */
+    var f = frontier(); if (!f || p < f.page || p > f.page + 1) return false;
+    for (var q = f.page; q <= p; q++) if (!READ[q]) { READ[q] = 1; ch = true; }
     return ch;
   }
   function trackRead() {
