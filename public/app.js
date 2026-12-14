@@ -446,7 +446,7 @@
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(put, 30); }); } catch (e) { }
     setTimeout(function () { stop = true; bb.removeEventListener('scroll', user); }, 3200);
   }
-  function closeReader() { var pos0 = null; try { pos0 = curPos(); } catch (e) { } if (readerApi.closeHook) try { readerApi.closeHook(); } catch (e) { } saveLast(); stopScroll(); setRHide(false); closeLoupe(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render();  askRecOnClose(pos0); }
+  function closeReader() { var pos0 = null; try { pos0 = curPos(); } catch (e) { } if (readerApi.closeHook) try { readerApi.closeHook(); } catch (e) { } saveLast(); stopScroll(); setRHide(false); closeLoupe(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render();  /* v2.21.0 — بطلب أحمد (22:36) : لا سؤال عند الإغلاق ؛ التسجيل بزر 📖 أو من نافذة الآية فقط */ }
   var QFONTS = { k: 'خط مجمع الملك فهد (ورش)', s: 'شهرزاد — واضح على الآيفون', a: 'أميري قرآن' };
   /* Safari (iPhone/iPad/Mac) ne place pas les signes du خط مجمع الملك فهد pour ورش : شهرزاد par défaut sur Apple */
   var IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !/Chrome|CriOS|Android/.test(navigator.userAgent) || (/iPhone|iPad|iPod/.test(navigator.userAgent));
@@ -565,7 +565,7 @@
   }
   function showRecLog() {
     var h = '<p>موضعك المسجّل: <b>' + (REC ? esc(recLabel(REC)) : 'لم تسجّل بعد') + '</b>' + (REC ? '<br><small>' + esc(recWhen(REC.t)) + '</small>' : '') + '</p>' +
-      '<p class="note">لا يتغير هذا الموضع إلا حين تسجّل أنت: بزر 📖 في أعلى المصحف، أو من نافذة الآية، أو بالإجابة «نعم» عند إغلاق المصحف. «اقرأ الورد» يفتح عنده دائما.</p>';
+      '<p class="note">لا يتغير هذا الموضع إلا حين تسجّل أنت: بزر 📖 في أعلى المصحف، أو من نافذة الآية. «اقرأ الورد» يفتح عنده دائما.</p>';
     if (RECLOG.length) h += '<h4>آخر التسجيلات</h4><div class="rec-log">' + RECLOG.slice(0, 15).map(function (x) { return '<div><span>' + esc(recLabel(x)) + '</span><small>' + esc(recWhen(x.t)) + '</small></div>'; }).join('') + '</div>';
     if (RECLOG[0] && RECLOG[0].prev) h += '<div class="reader-nav"><button class="btn ghost" id="rcUndo">↩ تراجع عن آخر تسجيل</button></div>';
     openModal('📖 موضع الورد', h);
