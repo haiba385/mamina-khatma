@@ -92,7 +92,7 @@
      ويُرسل إليه موقع مقرَّب (3 منازل عشرية، نحو 100 م) لا غير */
   function mosques() {
     var lat = Math.round(C.lat * 1e3) / 1e3, lng = Math.round(C.lng * 1e3) / 1e3;
-    MK.openModal('المساجد القريبة', '<p class="note">حول ' + esc(C.place || '') + ' <bdi dir="ltr">(' + ll() + ')</bdi></p><div id="mqL"><div class="loading">جارٍ البحث في خريطة OpenStreetMap…</div></div>' +
+    MK.openModal('المساجد القريبة', '<p class="note">حول ' + esc(C.place || '') + ' <bdi dir="ltr">(' + ll().replace('،', ',') + ')</bdi></p><div id="mqL"><div class="loading">جارٍ البحث في خريطة OpenStreetMap…</div></div>' +
       '<div class="mq-open"><a class="btn ghost" target="_blank" rel="noopener" href="https://maps.apple.com/?q=' + encodeURIComponent('مسجد') + '&sll=' + lat + ',' + lng + '">🗺 الخرائط (آبل)</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('مسجد') + '">🗺 خرائط Google</a></div>' +
       '<p class="note">البيانات من خريطة OpenStreetMap التي يحررها متطوعون، فقد ينقص منها مسجد أو يختلف اسمه. يُرسل البحث موقعا مقرّبا إلى خوادم Overpass العامة فقط عند ضغطك هذا الزر. © OpenStreetMap contributors (ODbL).</p>');
     var q = function (r) { return '[out:json][timeout:20];nwr(around:' + r + ',' + lat + ',' + lng + ')["amenity"="place_of_worship"]["religion"="muslim"];out center 60;'; };
@@ -105,7 +105,13 @@
         .then(function (j) { clearTimeout(tm); if (!j || !j.elements || (j.remark && /error/i.test(j.remark) && !j.elements.length)) throw 'remark'; return j; }, function (e) { clearTimeout(tm); throw e; });
     };
     var any = function (ps) { return new Promise(function (ok, ko) { var n = ps.length; ps.forEach(function (p) { p.then(ok, function () { if (--n === 0) ko('all'); }); }); }); };
-    var get = function (r) { return any([one(SRV[0], r), one(SRV[1], r)]).catch(function () { return one(SRV[2], r); }); };
+    /* الطريق الأول : وسيط التطبيق على Vercel (/api/mosques) يستعلم الخوادم من جهته، فلا تعيقه قيود المتصفح ؛ والثاني : الخوادم مباشرة */
+    var viaApi = function (r) {
+      var ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(function () { ac.abort(); }, 20000);
+      return fetch('/api/mosques?lat=' + lat + '&lng=' + lng + '&r=' + r, { signal: ac ? ac.signal : undefined }).then(function (x) { clearTimeout(tm); if (!x.ok) throw x.status; return x.json(); })
+        .then(function (j) { if (!j || !Array.isArray(j.elements)) throw 'bad'; return { elements: j.elements.map(function (e) { return { lat: e.lat, lon: e.lon, tags: e.name ? { name: e.name } : {} }; }) }; });
+    };
+    var get = function (r) { return viaApi(r).catch(function () { return any([one(SRV[0], r), one(SRV[1], r)]).catch(function () { return one(SRV[2], r); }); }); };
     var hav = function (a, b, c, d) { var R = Math.PI / 180, x = Math.sin((c - a) * R / 2), y = Math.sin((d - b) * R / 2); return 2 * 6371000 * Math.asin(Math.sqrt(x * x + Math.cos(a * R) * Math.cos(c * R) * y * y)); };
     get(2500).then(function (j) { return (j.elements || []).length >= 3 ? j : get(8000); }).then(function (j) {
       var L = (j.elements || []).map(function (e) { var la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon); return { n: (e.tags && (e.tags['name:ar'] || e.tags.name)) || 'مسجد', la: la, lo: lo, d: hav(C.lat, C.lng, la, lo) }; }).filter(function (x) { return x.la; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 25);

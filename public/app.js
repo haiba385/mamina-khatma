@@ -483,6 +483,7 @@
   function resumeTarget() {
     var f = frontier();
     if (!f) return S.last && S.last.page ? S.last : null;
+    if (f.page === 1 && !(S.last && S.last.page)) return null;
     if (S.last && S.last.page && S.last.page >= f.page - 1 && S.last.page <= f.page) return S.last;
     return { day: f.day, page: f.page, k: null };
   }
