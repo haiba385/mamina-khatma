@@ -92,19 +92,26 @@
      ويُرسل إليه موقع مقرَّب (3 منازل عشرية، نحو 100 م) لا غير */
   function mosques() {
     var lat = Math.round(C.lat * 1e3) / 1e3, lng = Math.round(C.lng * 1e3) / 1e3;
-    MK.openModal('المساجد القريبة', '<p class="note">حول ' + esc(C.place || '') + ' (' + ll() + ')</p><div id="mqL"><div class="loading">جارٍ البحث في خريطة OpenStreetMap…</div></div>' +
+    MK.openModal('المساجد القريبة', '<p class="note">حول ' + esc(C.place || '') + ' <bdi dir="ltr">(' + ll() + ')</bdi></p><div id="mqL"><div class="loading">جارٍ البحث في خريطة OpenStreetMap…</div></div>' +
+      '<div class="mq-open"><a class="btn ghost" target="_blank" rel="noopener" href="https://maps.apple.com/?q=' + encodeURIComponent('مسجد') + '&sll=' + lat + ',' + lng + '">🗺 الخرائط (آبل)</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('مسجد') + '">🗺 خرائط Google</a></div>' +
       '<p class="note">البيانات من خريطة OpenStreetMap التي يحررها متطوعون، فقد ينقص منها مسجد أو يختلف اسمه. يُرسل البحث موقعا مقرّبا إلى خوادم Overpass العامة فقط عند ضغطك هذا الزر. © OpenStreetMap contributors (ODbL).</p>');
     var q = function (r) { return '[out:json][timeout:20];nwr(around:' + r + ',' + lat + ',' + lng + ')["amenity"="place_of_worship"]["religion"="muslim"];out center 60;'; };
-    /* خادمان عامّان مجانيان مذكوران في ويكي OpenStreetMap (تحقق 14/12/2026) : الرئيسي ثم Private.coffee احتياطا */
-    var SRV = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-    var one = function (u, r) { return fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q(r)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).then(function (x) { if (!x.ok) throw x.status; return x.json(); }).then(function (j) { if (!j || !j.elements || (j.remark && /error/i.test(j.remark) && !j.elements.length)) throw 'remark'; return j; }); };
-    var get = function (r) { return one(SRV[0], r).catch(function () { return one(SRV[1], r); }); };
+    /* خوادم Overpass العامة المذكورة في ويكي OpenStreetMap (تحقق 14/12/2026) : الرئيسي وخادم VK Maps معا، ويؤخذ أسرعهما ردّا، ثم Private.coffee احتياطا ؛ مهلة 8 ثوان لكل خادم */
+    var SRV = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+    var one = function (u, r) {
+      var ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(function () { ac.abort(); }, 8000);
+      return fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q(r)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac ? ac.signal : undefined })
+        .then(function (x) { if (!x.ok) throw x.status; return x.json(); })
+        .then(function (j) { clearTimeout(tm); if (!j || !j.elements || (j.remark && /error/i.test(j.remark) && !j.elements.length)) throw 'remark'; return j; }, function (e) { clearTimeout(tm); throw e; });
+    };
+    var any = function (ps) { return new Promise(function (ok, ko) { var n = ps.length; ps.forEach(function (p) { p.then(ok, function () { if (--n === 0) ko('all'); }); }); }); };
+    var get = function (r) { return any([one(SRV[0], r), one(SRV[1], r)]).catch(function () { return one(SRV[2], r); }); };
     var hav = function (a, b, c, d) { var R = Math.PI / 180, x = Math.sin((c - a) * R / 2), y = Math.sin((d - b) * R / 2); return 2 * 6371000 * Math.asin(Math.sqrt(x * x + Math.cos(a * R) * Math.cos(c * R) * y * y)); };
     get(2500).then(function (j) { return (j.elements || []).length >= 3 ? j : get(8000); }).then(function (j) {
       var L = (j.elements || []).map(function (e) { var la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon); return { n: (e.tags && (e.tags['name:ar'] || e.tags.name)) || 'مسجد', la: la, lo: lo, d: hav(C.lat, C.lng, la, lo) }; }).filter(function (x) { return x.la; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 25);
       if (!$('mqL')) return;
       $('mqL').innerHTML = L.length ? '<div class="mq-list">' + L.map(function (x) { return '<a class="mq" href="https://www.openstreetmap.org/?mlat=' + x.la + '&mlon=' + x.lo + '#map=18/' + x.la + '/' + x.lo + '" target="_blank" rel="noopener"><b>🕌 ' + esc(x.n) + '</b><span>' + (x.d < 1000 ? Math.round(x.d / 10) * 10 + ' م' : (x.d / 1000).toFixed(1) + ' كم') + '</span></a>'; }).join('') + '</div>' : '<p class="note">لم يُعثر على مساجد مسجلة في الخريطة ضمن 8 كم.</p>';
-    }).catch(function () { if ($('mqL')) $('mqL').innerHTML = '<p class="note" style="color:#b42318">تعذّر الاتصال بخادم الخريطة. تحقق من الاتصال ثم أعد المحاولة.</p>'; });
+    }).catch(function () { if ($('mqL')) $('mqL').innerHTML = '<p class="note" style="color:#b42318">تعذّر الاتصال بخوادم الخريطة الآن. أعد المحاولة بعد قليل، أو افتح البحث في تطبيق الخرائط بالزرين أدناه.</p>'; });
   }
   function ll() { return Math.abs(C.lat).toFixed(4) + '° ' + (C.lat >= 0 ? 'N' : 'S') + '، ' + Math.abs(C.lng).toFixed(4) + '° ' + (C.lng >= 0 ? 'E' : 'W'); }
   function settingsHTML() {
