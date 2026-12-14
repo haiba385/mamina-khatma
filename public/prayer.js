@@ -111,7 +111,7 @@
       return fetch('/api/mosques?lat=' + lat + '&lng=' + lng + '&r=' + r, { signal: ac ? ac.signal : undefined }).then(function (x) { clearTimeout(tm); if (!x.ok) throw x.status; return x.json(); })
         .then(function (j) { if (!j || !Array.isArray(j.elements)) throw 'bad'; return { elements: j.elements.map(function (e) { return { lat: e.lat, lon: e.lon, tags: e.name ? { name: e.name } : {} }; }) }; });
     };
-    var get = function (r) { return viaApi(r).catch(function () { return any([one(SRV[0], r), one(SRV[1], r)]).catch(function () { return one(SRV[2], r); }); }); };
+    var get = function (r) { return viaApi(r).catch(function () { return viaApi(r); }).catch(function () { return any([one(SRV[0], r), one(SRV[1], r)]).catch(function () { return one(SRV[2], r); }); }); };
     var hav = function (a, b, c, d) { var R = Math.PI / 180, x = Math.sin((c - a) * R / 2), y = Math.sin((d - b) * R / 2); return 2 * 6371000 * Math.asin(Math.sqrt(x * x + Math.cos(a * R) * Math.cos(c * R) * y * y)); };
     get(2500).then(function (j) { return (j.elements || []).length >= 3 ? j : get(8000); }).then(function (j) {
       var L = (j.elements || []).map(function (e) { var la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon); return { n: (e.tags && (e.tags['name:ar'] || e.tags.name)) || 'مسجد', la: la, lo: lo, d: hav(C.lat, C.lng, la, lo) }; }).filter(function (x) { return x.la; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 25);
