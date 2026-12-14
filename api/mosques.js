@@ -17,6 +17,7 @@ async function one(u, body) {
     if (!x.ok) throw new Error('status ' + x.status);
     const j = await x.json();
     if (!j || !Array.isArray(j.elements) || (j.remark && /error/i.test(j.remark) && !j.elements.length)) throw new Error('remark');
+    if (!j.elements.length) throw new Error('empty');
     return j;
   } finally { clearTimeout(t); }
 }
@@ -30,7 +31,7 @@ async function nominatim(lat, lng, r) {
   try {
     const x = await fetch(u, { headers: { 'User-Agent': 'MAMINA-Khatma/2.20 (+https://mamina-khatma.vercel.app)', 'Referer': 'https://mamina-khatma.vercel.app/' }, signal: ac.signal });
     if (!x.ok) throw new Error('nominatim ' + x.status);
-    const a = await x.json(); if (!Array.isArray(a)) throw new Error('nominatim bad');
+    const a = await x.json(); if (!Array.isArray(a)) throw new Error('nominatim bad'); if (!a.length) throw new Error('empty');
     return { elements: a.map(e => ({ lat: +e.lat, lon: +e.lon, tags: { name: e.name || null } })) };
   } finally { clearTimeout(t); }
 }
@@ -41,6 +42,8 @@ async function search(lat, lng, r) {
   try { return await Promise.any([wrap(0), wrap(1)]); }
   catch (e) { try { return await wrap(2); } catch (e2) {
     try { return await nominatim(lat, lng, r); } catch (e3) { errs.push('N:' + (e3.cause && e3.cause.code || e3.message)); }
+    /* كل المصادر ردّت بقائمة فارغة دون عطل : لا مساجد مسجّلة في هذا النطاق */
+    if (errs.length && errs.every(x => /empty/.test(x))) return { elements: [], empty: true };
     console.error('all failed', errs.join(' | ')); const er = new Error('all'); er.detail = errs; throw er; } }
 }
 export default async function handler(req, res) {
@@ -49,7 +52,7 @@ export default async function handler(req, res) {
   if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { res.status(400).json({ error: 'bad position' }); return; }
   try {
     const j = await search(lat, lng, r);
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+    res.setHeader('Cache-Control', j.elements.length ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'no-store');
     res.status(200).json({ elements: j.elements.map(e => ({ lat: e.lat || (e.center && e.center.lat), lon: e.lon || (e.center && e.center.lon), name: e.tags && (e.tags['name:ar'] || e.tags.name) || null })) });
   } catch (e) {
     res.status(502).json({ error: 'overpass unavailable', detail: e.detail || [] });
