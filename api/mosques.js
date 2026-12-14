@@ -9,10 +9,11 @@ const SRV = [
 function q(lat, lng, r) {
   return '[out:json][timeout:20];nwr(around:' + r + ',' + lat + ',' + lng + ')["amenity"="place_of_worship"]["religion"="muslim"];out center 60;';
 }
+export const config = { maxDuration: 30 };
 async function one(u, body) {
-  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 9000);
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 20000);
   try {
-    const x = await fetch(u, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'MAMINA-Khatma/2.20 (mamina-khatma.vercel.app)' }, signal: ac.signal });
+    const x = await fetch(u + '?' + body, { headers: { 'User-Agent': 'MAMINA-Khatma/2.20 (+https://mamina-khatma.vercel.app)', 'Accept': 'application/json' }, signal: ac.signal });
     if (!x.ok) throw new Error('status ' + x.status);
     const j = await x.json();
     if (!j || !Array.isArray(j.elements) || (j.remark && /error/i.test(j.remark) && !j.elements.length)) throw new Error('remark');
