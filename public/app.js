@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.22.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.22.1 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.22.0';
+  var VERSION = '2.22.1';
   var VERSION_DATE = '20/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -436,7 +436,7 @@
           '<button class="btn ' + (done ? 'done on' : 'primary') + '" id="rDone">' + (done ? '✓ هذا الورد مكتمل' : '✓ تمّ ورد اليوم ' + d) + '</button>' +
           '<div class="reader-nav"><button class="btn ghost" id="rPrev"' + (d <= 1 ? ' disabled' : '') + '>اليوم السابق</button><button class="btn ghost" id="rNext">اليوم التالي</button></div>') +
         '<p class="note">النص: مجمع الملك فهد لطباعة المصحف الشريف — رواية ورش عن نافع، الإصدار 10. ترقيم الصفحات وفق مصحف المدينة برواية ورش (604 صفحات).</p></div>';
-      $('rBody').innerHTML = html.replace(/<div class="qtext"><\/div>/g, '');
+      $('rBody').innerHTML = html.replace(/<div class="qtext"><\/div>/g, ''); MW = null; revTo = -1; if ($('rBody').classList.contains('masked')) wordify();
       $('rBody').scrollTop = 0; $('rBody').scrollLeft = 0;
       var post = function () {
       if (gotoPage) scrollToPage(gotoPage);
@@ -718,12 +718,24 @@
     if (b.classList.contains('slide')) { el.scrollTop = 0; var dx = el.getBoundingClientRect().left - b.getBoundingClientRect().left; b.scrollTo({ left: b.scrollLeft + dx, behavior: smooth ? 'smooth' : 'auto' }); return; }
     if (smooth) b.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' }); else b.scrollTop = el.offsetTop - 8;
   }
-  function stopScroll() { if (scrollTimer) { cancelAnimationFrame(scrollTimer); scrollTimer = null; } $('rPlay').textContent = '▶'; $('rPlay').classList.remove('on'); }
+  /* v2.22.1 — الحركة التلقائية : ملء الشاشة أثناءها؛ اللمس العابر وكشف الكلمات لا يوقفانها؛
+     الإيقاف بنقرتين سريعتين على النص أو بزر ⏸ (من لسان الحافة). سحب الصفحة بالإصبع في القراءة العادية يحرّكها ثم تستأنف الحركة. */
+  var autoFs = false, holdScroll = false, holdT = null;
+  function stopScroll() {
+    if (scrollTimer) { cancelAnimationFrame(scrollTimer); scrollTimer = null; }
+    $('rPlay').textContent = '▶'; $('rPlay').classList.remove('on');
+    var R = $('reader'); R.classList.remove('scrolling'); holdScroll = false; clearTimeout(holdT);
+    if (autoFs) { autoFs = false; R.classList.remove('fs'); $('rEdge').classList.remove('open'); $('rEdge').hidden = !S.cont; }
+  }
   function startScroll() {
-    var body = $('rBody'), lastT = null;
+    var body = $('rBody'), lastT = null, R = $('reader');
     $('rPlay').textContent = '⏸'; $('rPlay').classList.add('on');
+    R.classList.add('scrolling');
+    if (!R.classList.contains('fs')) { autoFs = true; R.classList.add('fs'); }
+    $('rEdge').hidden = false; $('rEdge').classList.remove('open');
+    if (!LS.get('mk_scroll_hint')) { LS.set('mk_scroll_hint', '1'); toast('للإيقاف: انقر مرتين بسرعة على النص، أو المس لسان الحافة ثم ⏸'); }
     function step(t) {
-      if (lastT != null) { scrollAcc += (t - lastT) / 1000 * (6 + S.speed * 6); var px = Math.floor(scrollAcc); if (px) { body.scrollTop += px; scrollAcc -= px; } }
+      if (lastT != null && !holdScroll) { scrollAcc += (t - lastT) / 1000 * (6 + S.speed * 6); var px = Math.floor(scrollAcc); if (px) { body.scrollTop += px; scrollAcc -= px; } }
       lastT = t;
       if (body.scrollTop + body.clientHeight >= body.scrollHeight - 2) { stopScroll(); return; }
       scrollTimer = requestAnimationFrame(step);
@@ -1268,8 +1280,8 @@
   $('rBody').addEventListener('scroll', function () { if (LP) { LP.sec = null; drawLoupe(); } }, { passive: true });
   window.__LOUPE = { open: openLoupe, close: closeLoupe };
   /* اختبار في المصحف : الآيات مستورة، وتظهر بتمرير الإصبع */
-  function setRHide(on) { if (on) wordify(); $('rBody').classList.toggle('masked', on); $('rHide').classList.toggle('on', on); $('rReHide').hidden = !on; $('rBody').querySelectorAll('.rev').forEach(function (x) { x.classList.remove('rev'); }); if (on) stopScroll(); }
-  $('rHide').onclick = function () { var on = !$('rBody').classList.contains('masked'); setRHide(on); toast(on ? 'اقرأ من حفظك، ومرّر إصبعك بسرعة قراءتك فتظهر الكلمة التي تحته' : 'النص ظاهر'); };
+  function setRHide(on) { MW = null; revTo = -1; if (on) wordify(); $('rBody').classList.toggle('masked', on); $('rHide').classList.toggle('on', on); $('rReHide').hidden = !on; $('rBody').querySelectorAll('.rev').forEach(function (x) { x.classList.remove('rev'); }); }
+  $('rHide').onclick = function () { var on = !$('rBody').classList.contains('masked'); setRHide(on); toast(on ? 'اقرأ من حفظك، ثم المس الكلمة التي وصلت إليها فيظهر كل ما قبلها' : 'النص ظاهر'); };
   $('rReHide').onclick = function () { setRHide(true); };
   /* v2.20.0 — الكشف كلمةً كلمة : في صفحات المطبوع كل كلمة عنصر مستقل ؛ وفي الخط الكبير والمتصل تُقسَّم الآيات إلى كلمات عند بدء الاختبار */
   function wordify() {
@@ -1281,10 +1293,16 @@
       });
     });
   }
+  /* v2.22.1 — لمس كلمة يُظهرها ويُظهر كل ما قبلها في ترتيب القراءة؛ فلا حاجة إلى تمرير الإصبع على كل الكلمات */
+  var MW = null, revTo = -1;
+  function mwList() { if (!MW) { MW = [].slice.call($('rBody').querySelectorAll('.mw,.aya.pa')); MW.forEach(function (w, i) { w._mi = i; }); } return MW; }
   function rReveal(x, y) {
     if (!$('rBody').classList.contains('masked')) return;
     var el = document.elementFromPoint(x, y), a = el && el.closest('.mw,.aya.pa'); if (!a || !$('rBody').contains(a)) return;
-    a.classList.add('rev');
+    var L = mwList(), i = a._mi; if (i == null) { MW = null; L = mwList(); i = a._mi; } if (i == null) { a.classList.add('rev'); return; }
+    if (i <= revTo) return;
+    for (var j = Math.max(0, revTo + 1); j <= i; j++) L[j].classList.add('rev');
+    revTo = i;
   }
   $('rBody').addEventListener('touchmove', function (e) { if (e.touches.length === 1) rReveal(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   $('rBody').addEventListener('touchstart', function (e) { if (e.touches.length === 1) rReveal(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
@@ -1310,7 +1328,24 @@
     $('rProgBar').style.width = Math.round(n / tot * 100) + '%';
     $('rProgT').textContent = isDone(d) ? '✓ اكتمل ورد اليوم ' + d : 'قرأت ' + n + ' من ' + tot + ' صفحة';
   }
-  $('rBody').addEventListener('touchstart', function () { if (scrollTimer) stopScroll(); }, { passive: true });
+  /* أثناء الحركة : لا يوقفها اللمس العابر. في القراءة العادية يتوقف التقدّم ما دام الإصبع يسحب الصفحة ثم يُستأنف؛ وفي الإخفاء يبقى مستمرا مع الكشف */
+  var tapX = 0, tapY = 0, lastTapT = 0, lastTapX = 0, lastTapY = 0;
+  $('rBody').addEventListener('touchstart', function (e) {
+    if (!scrollTimer || e.touches.length !== 1) return;
+    tapX = e.touches[0].clientX; tapY = e.touches[0].clientY;
+    if (!$('rBody').classList.contains('masked')) { holdScroll = true; clearTimeout(holdT); }
+  }, { passive: true });
+  $('rBody').addEventListener('touchend', function () { if (holdScroll) { clearTimeout(holdT); holdT = setTimeout(function () { holdScroll = false; }, 700); } }, { passive: true });
+  $('rBody').addEventListener('touchcancel', function () { holdScroll = false; }, { passive: true });
+  /* النقر أثناء الحركة لا يفتح نافذة الآية؛ ونقرتان سريعتان متقاربتان توقفان الحركة */
+  $('rBody').addEventListener('click', function (e) {
+    if (!scrollTimer) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    var now = Date.now(), near = Math.abs(e.clientX - lastTapX) < 60 && Math.abs(e.clientY - lastTapY) < 60;
+    if (now - lastTapT < 380 && near) { lastTapT = 0; stopScroll(); toast('⏸ توقفت الحركة'); return; }
+    lastTapT = now; lastTapX = e.clientX; lastTapY = e.clientY;
+    if ($('rBody').classList.contains('masked')) rReveal(e.clientX, e.clientY);
+  }, true);
   $('btnMushaf').onclick = showMushaf;
   /* v2.18.0 — بطاقة التاريخ لا تفتح شيئا ؛ مدخل التقويم والمواعيد هو بطاقة «التقويم الهجري» وزر الإعدادات */
   if ($('qCal')) $('qCal').onclick = showHijriAdjust;
