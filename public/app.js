@@ -1,10 +1,10 @@
-/* MAMINA-Khatma v2.21.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.22.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.21.0';
-  var VERSION_DATE = '14/12/2026';
+  var VERSION = '2.22.0';
+  var VERSION_DATE = '20/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function vnewer(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
@@ -132,7 +132,8 @@
   function totals() {
     var pages = 0, days = 0;
     for (var d = 1; d <= DAYS; d++) { pages += pagesRead(d); if (isDone(d)) days++; }
-    return { pages: pages, days: days, pct: Math.round(pages / TOTAL_PAGES * 100) };
+    /* v2.22.0 — لا تبلغ النسبة 100٪ قبل اكتمال الصفحات كلها */
+    return { pages: pages, days: days, pct: pages >= TOTAL_PAGES ? 100 : Math.floor(pages / TOTAL_PAGES * 100) };
   }
   function streak() {
     var dates = {}; Object.keys(S.log).forEach(function (k) { dates[k] = 1; });
@@ -186,8 +187,8 @@
     $('gdOk').onclick = go; $('gdIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
     $('gdNo').onclick = function () { closeModal(); if (onCancel) onCancel(); };
   }
-  function confirmBox(msg, onOk, okLabel) {
-    openModal('تأكيد', '<p>' + esc(msg) + '</p><div class="reader-nav"><button class="btn ghost" id="cNo">إلغاء</button><button class="btn primary" id="cYes">' + esc(okLabel || 'تأكيد') + '</button></div>');
+  function confirmBox(msg, onOk, okLabel, raw) {
+    openModal('تأكيد', '<p>' + (raw ? msg : esc(msg)) + '</p><div class="reader-nav"><button class="btn ghost" id="cNo">إلغاء</button><button class="btn primary" id="cYes">' + esc(okLabel || 'تأكيد') + '</button></div>');
     $('cNo').onclick = closeModal; $('cYes').onclick = function () { closeModal(); onOk(); };
   }
 
@@ -238,7 +239,15 @@
     $('btnDone').textContent = done ? '✓ مكتمل — إلغاء' : '✓ تمّ ورد اليوم';
     if (d !== cur) $('btnDone').textContent = done ? '✓ مكتمل — إلغاء' : '✓ تمّ هذا الورد';
     $('btnBackToday').hidden = d === cur;
-    var rl = $('btnResume'); if (REC && REC.page) { rl.hidden = false; rl.textContent = '📖 موضعك: ' + recLabel(REC) + ' · سُجّل ' + recWhen(REC.t); } else { rl.hidden = false; rl.textContent = '📖 لم تسجّل موضعا بعد — سجّله بزر 📖 في المصحف'; }
+    var rl = $('btnResume');
+    if (REC && REC.page && REC.page <= TOTAL_PAGES) { var rd = dayOfPage(REC.page); rl.hidden = false; rl.innerHTML = '<span class="rl-main">📖 موضعك: ' + esc(recLabel(REC)) + '</span><span class="rl-sub"><button class="rl-day" id="rlDay" data-d="' + rd + '">الورد ' + arNum(rd) + '</button> · سُجّل ' + esc(recWhen(REC.t)) + '</span>'; }
+    else if (REC && REC.page > TOTAL_PAGES) { rl.hidden = false; rl.innerHTML = '<span class="rl-main">📖 قرأت الختمة كلها</span>'; }
+    else { rl.hidden = false; rl.innerHTML = '<span class="rl-main">📖 لم تسجّل موضعا بعد — اضغط 📖 في أعلى المصحف</span>'; }
+    if ($('rlDay')) $('rlDay').onclick = function (e) { e.stopPropagation(); selectDay(+this.getAttribute('data-d')); };
+    /* v2.22.0 — نهاية الختمة في الصفحة الرئيسية */
+    (function () { var T = totals(), cd = currentDay(), eb = $('khEndBox'); if (!eb) return; var full = T.pages >= TOTAL_PAGES, last = cd >= DAYS || overdueDays() > 0;
+      eb.hidden = !(full || last); if (!eb.hidden) $('khEndT').textContent = full ? '🌙 تمّت الختمة بحمد الله' : (overdueDays() > 0 ? '🌙 انتهت مدة الختمة' : '🌙 اليوم آخر ورد من الختمة'); })();
+    var bm = $('btnMarks'); if (bm) { bm.hidden = !S.marks.length; bm.textContent = '📑 علاماتي (' + arNum(S.marks.length) + ')'; }
 
     var t = totals();
     $('sPages').textContent = t.pages; $('sDays').textContent = t.days; $('sStreak').textContent = streak();
@@ -328,6 +337,7 @@
   }
 
   /* مؤشر الالتزام بالخطة : التأخر محسوب على الأيام الماضية (قبل اليوم) بالصفحات المقروءة فعلا */
+  function pagesAr(n) { return n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتان' : n <= 10 ? n + ' صفحات' : n + ' صفحة'; }
   function daysGen(n) { return n === 2 ? 'يومين' : daysAr(n); }
   function daysAr(n) { if (n === 1) return 'يوم واحد'; if (n === 2) return 'يومان'; if (n >= 3 && n <= 10) return n + ' أيام'; return n + ' يوما'; }
   function renderLag(cur) {
@@ -337,14 +347,19 @@
       var tp = dayPages(i), rp = isDone(i) ? tp : Math.min(tp, pagesRead(i));
       if (rp < tp) { lag += 1 - rp / tp; lagPages += tp - rp; if (!first) first = i; }
     }
-    var lv = lag < 0.05 ? 0 : lag <= 1 ? 1 : lag <= 3 ? 2 : 3;
+    /* v2.22.0 — أي صفحة فائتة تُعدّ تأخرا (كان ما دون 5٪ من يوم يُهمَل فيظهر «اكتملت الختمة» مع صفحة ناقصة) */
+    var T = totals(), full = T.pages >= TOTAL_PAGES;
+    var lv = lagPages === 0 ? 0 : lag <= 1 ? 1 : lag <= 3 ? 2 : 3;
     var dd = Math.round(lag * 10) / 10, txt;
-    if (el < 1) txt = 'تبدأ الختمة بعد ' + daysGen(1 - el);
-    else if (lv === 0) txt = od ? '✓ اكتملت الختمة' : isDone(cur) ? '✓ في الموعد — ورد اليوم مكتمل' : '✓ في الموعد';
-    else txt = (lv === 3 ? '⚠ ' : '') + 'تأخر ' + (dd === Math.round(dd) ? daysAr(dd) : dd + ' يوم') + ' · ' + lagPages + ' صفحة' + (od ? ' · انتهت مدة الختمة منذ ' + daysGen(od) : '');
+    var remDays = Math.max(0, DAYS - Math.max(el, 1) + 1), pace = remDays ? Math.ceil((TOTAL_PAGES - T.pages) / remDays) : 0;
+    if (full) txt = '✓ اكتملت الختمة بحمد الله';
+    else if (el < 1) txt = 'تبدأ الختمة بعد ' + daysGen(1 - el);
+    else if (lv === 0) txt = isDone(cur) ? '✓ في الموعد — ورد اليوم مكتمل' : '✓ في الموعد';
+    else txt = (lv === 3 ? '⚠ ' : '') + 'متأخر ' + (dd < 1 ? pagesAr(lagPages) + ' (أقل من ورد واحد)' : (dd === Math.round(dd) ? daysAr(dd) : dd + ' يوم') + ' · ' + pagesAr(lagPages)) + (od ? ' · انتهت مدة الختمة منذ ' + daysGen(od) : (pace ? ' · لتلحق: ' + pace + ' صفحة يوميا حتى نهاية الختمة' : ''));
     var box = $('wBarBox'); box.className = 'wbar lag' + lv;
     /* lv0 : barre pleine verte (à jour) ; sinon la longueur mesure le retard (15 jours ou plus = barre pleine) */
     $('wBar').style.width = (lv === 0 ? 100 : Math.max(8, Math.min(100, Math.round(lag / 15 * 100)))) + '%'; $('wBarT').textContent = txt;
+    if (full) first = 0;
     var go = $('wLagGo'); go.hidden = !first; if (first) { go.textContent = 'ابدأ الاستدراك ← ورد اليوم ' + first; go.onclick = function () { openReader(first); }; }
   }
   function toggleDay(d) {
@@ -410,8 +425,16 @@
       flush();
       var done = isDone(d);
       html += '<div class="reader-end">' +
-        '<button class="btn ' + (done ? 'done on' : 'primary') + '" id="rDone">' + (done ? '✓ هذا الورد مكتمل' : '✓ تمّ ورد اليوم ' + d) + '</button>' +
-        '<div class="reader-nav"><button class="btn ghost" id="rPrev"' + (d <= 1 ? ' disabled' : '') + '>اليوم السابق</button><button class="btn ghost" id="rNext"' + (d >= DAYS ? ' disabled' : '') + '>اليوم التالي</button></div>' +
+        (d >= DAYS ?
+          /* v2.22.0 — آخر ورد من الختمة : تمام الختمة ودعاؤها والختمة الجديدة بدل «اليوم التالي» */
+          '<div class="kh-end"><div class="kh-end-t">🌙 آخر ورد من الختمة</div>' +
+          '<button class="btn ' + (done ? 'done on' : 'primary') + '" id="rDone">' + (done ? '✓ تمّت الختمة بحمد الله' : '✓ تمّت الختمة') + '</button>' +
+          '<button class="btn gold" id="rKhatm">🤲 دعاء ختم القرآن</button>' +
+          '<button class="btn ghost" id="rNewKh">📿 ابدأ ختمة جديدة</button>' +
+          '<div class="reader-nav"><button class="btn ghost" id="rPrev"' + (d <= 1 ? ' disabled' : '') + '>اليوم السابق</button></div></div>'
+        :
+          '<button class="btn ' + (done ? 'done on' : 'primary') + '" id="rDone">' + (done ? '✓ هذا الورد مكتمل' : '✓ تمّ ورد اليوم ' + d) + '</button>' +
+          '<div class="reader-nav"><button class="btn ghost" id="rPrev"' + (d <= 1 ? ' disabled' : '') + '>اليوم السابق</button><button class="btn ghost" id="rNext">اليوم التالي</button></div>') +
         '<p class="note">النص: مجمع الملك فهد لطباعة المصحف الشريف — رواية ورش عن نافع، الإصدار 10. ترقيم الصفحات وفق مصحف المدينة برواية ورش (604 صفحات).</p></div>';
       $('rBody').innerHTML = html.replace(/<div class="qtext"><\/div>/g, '');
       $('rBody').scrollTop = 0; $('rBody').scrollLeft = 0;
@@ -424,8 +447,11 @@
       if (S.view === 'print') printify(rows).then(post, post); else post();
       $('rDone').onclick = function () { if (!isDone(d)) { toggleDay(d); closeReader(); } };
       $('rPrev').onclick = function () { if (d > 1) { openReader(d - 1); } };
-      $('rNext').onclick = function () { if (d < DAYS) { openReader(d + 1); } };
-    }).catch(function () {
+      if ($('rNext')) $('rNext').onclick = function () { if (d < DAYS) { openReader(d + 1); } };
+      if ($('rKhatm')) $('rKhatm').onclick = function () { showKhatm(); };
+      if ($('rNewKh')) $('rNewKh').onclick = function () { closeReader(); setTimeout(archiveNow, 200); };
+    }).catch(function (e) {
+      try { console.error("reader-load", e && (e.stack || e)); } catch (x) { }
       $('rBody').innerHTML = '<div class="loading">تعذّر تحميل نص الورد. تحقق من الاتصال ثم أعد المحاولة؛ بعد أول تحميل يعمل الورد دون اتصال.</div>';
     });
   }
@@ -470,23 +496,43 @@
   function applyFont() { document.documentElement.style.setProperty('--qfs', S.font + 'px'); applyTheme(); }
   /* ---------- outils du lecteur : position, signets, defilement, veille ---------- */
   var curDay = null, scrollTimer = null, scrollAcc = 0, wake = null, saveT = null;
-  function pageInView() {
-    var body = $('rBody'), secs = body.querySelectorAll('.qpage'), br = body.getBoundingClientRect(), top = br.top + 60, p = null;
-    if (body.classList.contains('slide')) {
-      var best = -1;
-      for (var k = 0; k < secs.length; k++) { var rr = secs[k].getBoundingClientRect(), ov = Math.min(rr.right, br.right) - Math.max(rr.left, br.left); if (ov > best) { best = ov; p = +secs[k].getAttribute('data-p'); } }
-      return p;
+  /* v2.22.0 — حساب الموضع الموحّد : الآية التي تحت سطر القراءة (90 بكسل تحت أعلى المصحف)، من عناصر الآيات نفسها لا من إطارات الصفحات.
+     كانت الصفحة تُحسب من إطاراتها، فتخطئ في «القراءة المتصلة» على الآيفون (الإطار سطري فيُعاد دائما آخر صفحة 604). */
+  function slideSec() {
+    var body = $('rBody'), br = body.getBoundingClientRect(), secs = body.querySelectorAll('.qpage'), best = -1, out = null;
+    for (var k = 0; k < secs.length; k++) { var rr = secs[k].getBoundingClientRect(), ov = Math.min(rr.right, br.right) - Math.max(rr.left, br.left); if (ov > best) { best = ov; out = secs[k]; } }
+    return out;
+  }
+  /* الموضع = أول آية تبدأ في أول سطر ظاهر (ظهوره 60٪ فأكثر) أعلى المصحف ؛ فإن لم تبدأ فيه آية فالآية التي يظهر منها ذلك السطر.
+     يُحسب من مستطيلات أسطر الآيات نفسها (getClientRects)، فيصلح للخط الكبير والقراءة المتصلة وصفحات المطبوع. */
+  function readingAya() {
+    var body = $('rBody'); if (!body || $('reader').hidden) return null;
+    var br = body.getBoundingClientRect(); if (!br.height) return null;
+    var scope = body;
+    if (body.classList.contains('slide')) { scope = slideSec(); if (!scope) return null; }
+    var ay = scope.querySelectorAll('.aya[data-k][data-p]'), Y = null, owner = null, prevK = null;
+    for (var i = 0; i < ay.length; i++) {
+      var el = ay[i], k = el.getAttribute('data-k'), isStart = k !== prevK; prevK = k;
+      var rs = el.getClientRects();
+      for (var j = 0; j < rs.length; j++) {
+        var r = rs[j]; if (!r.width || !r.height) continue;
+        if (r.right < br.left || r.left > br.right) continue;
+        if (r.bottom - br.top < 0.6 * r.height) continue;
+        if (Y === null) { Y = r.top; owner = el; }
+        if (r.top > Y + 8) return owner ? { el: owner, k: owner.getAttribute('data-k'), page: +owner.getAttribute('data-p') } : null;
+        if (isStart && j === 0) return { el: el, k: k, page: +el.getAttribute('data-p') };
+      }
     }
-    for (var i = 0; i < secs.length; i++) { if (secs[i].getBoundingClientRect().top <= top) p = parseInt(secs[i].getAttribute('data-p'), 10); }
-    if (p == null && secs.length) p = parseInt(secs[0].getAttribute('data-p'), 10);
-    return p;
+    return owner ? { el: owner, k: owner.getAttribute('data-k'), page: +owner.getAttribute('data-p') } : null;
+  }
+  function pageInView() {
+    var body = $('rBody');
+    if (body.classList.contains('slide')) { var sc = slideSec(); return sc ? +sc.getAttribute('data-p') : null; }
+    var R = readingAya(); if (R) return R.page;
+    var secs = body.querySelectorAll('.qpage'); return secs.length ? +secs[0].getAttribute('data-p') : null;
   }
   /* v2.19.0 — موضع المتابعة بالآية : أول آية ظاهرة في أعلى الشاشة من الصفحة الحالية */
-  function topAya(p) {
-    var b = $('rBody'), br = b.getBoundingClientRect(), els = b.querySelectorAll('.aya[data-p="' + p + '"]'), first = null;
-    for (var i = 0; i < els.length; i++) { var r = els[i].getBoundingClientRect(); if (r.width === 0) continue; if (!first) first = els[i]; if (r.bottom > br.top + 36 && r.right > br.left && r.left < br.right) return els[i].getAttribute('data-k'); }
-    return first ? first.getAttribute('data-k') : null;
-  }
+  function topAya(p) { var R = readingAya(); return R && (!p || R.page === p) ? R.k : null; }
   function lastLabel(L) {
     if (!L || !L.page) return '';
     if (L.k) { var k = L.k.split(':'); return 'سورة ' + (S.meta ? S.meta.suras[+k[0]] : k[0]) + ' · الآية ' + arNum(+k[1]) + ' · ص ' + arNum(L.page); }
@@ -498,7 +544,7 @@
     for (var d = 1; d <= DAYS; d++) { if (isDone(d)) continue; var r = dayRange(d); for (var p = r.start; p <= r.end; p++) if (!READ[p]) return { day: d, page: p }; }
     return null;
   }
-  function inSeq(p, f) { return !f || (p >= f.page - 1 && p <= f.page + 1); }
+  /* v2.22.0 — frontier و resumeTarget لا يُستعملان إلا لنقل الموضع القديم إلى mk_rec عند أول تشغيل */
   function resumeTarget() {
     var f = frontier();
     if (!f) return S.last && S.last.page ? S.last : null;
@@ -506,7 +552,6 @@
     if (S.last && S.last.page && S.last.page >= f.page - 1 && S.last.page <= f.page) return S.last;
     return { day: f.day, page: f.page, k: null };
   }
-  function resumeLast() { var L = resumeTarget(); if (!L) return; pendingAya = L.k || null; pendingResume = L; openPage(L.page); }
   /* v2.21.0 — «سجّل قراءتي إلى هنا» : موضع الورد الثابت (mk_rec).
      لا يتغير إلا بتسجيلك : كل ما قبله مقروء وكل ما بعده غير مقروء. «اقرأ الورد» يفتح عنده دائما.
      ألغي الحساب التلقائي بالتخمين (مدة بقاء الصفحة). سجل التسجيلات mk_rec_log مع إمكان التراجع عن الأخير. */
@@ -517,6 +562,16 @@
   function recCmp(a, b) { if (!a) return b ? -1 : 0; if (!b) return 1; return a.page !== b.page ? a.page - b.page : ayOrd(a.k) - ayOrd(b.k); }
   function recLabel(R) { return R ? lastLabel(R) : ''; }
   function recWhen(t) { var d = new Date(t || Date.now()); return WEEKDAYS[d.getDay()] + ' ' + d.getDate() + ' ' + GMONTHS[d.getMonth()] + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function wirdPages() { return Math.ceil(TOTAL_PAGES / DAYS); }
+  function recLabelFull(R) { return R ? lastLabel(R) + ' · الورد ' + arNum(dayOfPage(Math.min(R.page, TOTAL_PAGES))) : ''; }
+  var recBanT = null;
+  function recBanner(html, undo) {
+    var b = $('recBan'); if (!b) { b = document.createElement('div'); b.id = 'recBan'; b.className = 'rec-ban'; document.body.appendChild(b); }
+    b.innerHTML = '<span>' + html + '</span>' + (undo ? '<button id="recBanUndo">↩ تراجع</button>' : '');
+    b.hidden = false; b.classList.remove('out');
+    if (undo) $('recBanUndo').onclick = function () { b.hidden = true; undoRec(); };
+    clearTimeout(recBanT); recBanT = setTimeout(function () { b.classList.add('out'); setTimeout(function () { b.hidden = true; }, 300); }, undo ? 7000 : 4000);
+  }
   function applyRec(R, why) {
     var prev = { rec: REC, read: S.readPages ? S.readPages.slice() : Object.keys(READ).map(Number), completed: JSON.parse(JSON.stringify(S.completed || {})) };
     READ = {}; for (var q = 1; q < R.page; q++) READ[q] = 1;
@@ -528,7 +583,9 @@
     RECLOG = RECLOG.slice(0, 30); RECLOG.forEach(function (x, i) { if (i >= 5) delete x.prev; });
     LS.set('mk_rec_log', JSON.stringify(RECLOG));
     render(); try { if (!$('reader').hidden) readerProg(); } catch (e) { }
-    toast('📖 سُجّل موضعك: ' + recLabel(REC));
+    try { if (R.el) { R.el.classList.add('aya-flash'); setTimeout(function () { R.el.classList.remove('aya-flash'); }, 1400); } } catch (e) { }
+    try { if (window.__HAP) window.__HAP(20); } catch (e) { }
+    recBanner('📖 سُجّل: <b>' + esc(recLabelFull(REC)) + '</b>', true);
   }
   function undoRec() {
     var e = RECLOG[0]; if (!e || !e.prev) { toast('لا يوجد تسجيل يمكن التراجع عنه', 'error'); return; }
@@ -541,27 +598,36 @@
   }
   /* تسجيل موضع : إذا كان قبل الموضع المسجّل يُطلب التأكيد */
   function recordAt(R, why) {
-    if (!R || !R.page) return;
-    if (REC && recCmp(R, REC) === 0) { toast('📖 هذا هو موضعك المسجّل: ' + recLabel(REC)); return; }
-    if (REC && recCmp(R, REC) < 0) { confirmBox('هذا الموضع (' + recLabel(R) + ') قبل موضعك المسجّل (' + recLabel(REC) + '). هل تريد الرجوع إليه؟ ستُعدّ الصفحات بعده غير مقروءة.', function () { applyRec(R, why); }, 'نعم، سجّل'); return; }
+    if (!R || !R.page || !R.k) { toast('تعذّر تحديد الآية تحت سطر القراءة؛ حرّك الصفحة قليلا ثم أعد الضغط', 'error'); return; }
+    if (REC && recCmp(R, REC) === 0) { recBanner('📖 موضعك مسجّل هنا أصلا: <b>' + esc(recLabelFull(REC)) + '</b>', false); return; }
+    var far = REC && REC.page <= TOTAL_PAGES && Math.abs(R.page - REC.page) > wirdPages();
+    if (far) {
+      confirmBox('انتبه: هذا الموضع بعيد عن موضعك المسجّل بأكثر من ورد.<br>المسجّل الآن: <b>' + esc(recLabelFull(REC)) + '</b><br>الجديد: <b>' + esc(recLabelFull(R)) + '</b><br>هل تريد تسجيل الجديد؟' + (R.page < REC.page ? ' ستُعدّ الصفحات بعده غير مقروءة.' : ''), function () { applyRec(R, why); }, 'نعم، سجّل', true);
+      return;
+    }
     applyRec(R, why);
   }
-  function curPos() { if ($('reader').hidden) return null; var p = pageInView(); return p ? { page: p, k: topAya(p) } : null; }
+  /* الضغطة المطوّلة على 📖 : العلامات الدائمة */
+  function openMarkMenu() {
+    var pos = curPos();
+    openModal('📖 العلامات', '<p class="note">الضغطة العادية على 📖 تسجّل موضع وردك، وهو نفسه موضعك في الصلاة.' + (REC ? '<br>المسجّل الآن: <b>' + esc(recLabelFull(REC)) + '</b>' : '') + '</p>' +
+      '<div class="mm-acts">' + (pos ? '<button class="btn primary" id="mmRec">📖 سجّل موضع الورد هنا<br><small>' + esc(recLabelFull(pos)) + '</small></button><button class="btn ghost" id="mmMark">🔖 علامة دائمة باسم هنا</button>' : '') +
+      '<button class="btn ghost" id="mmList">📑 علاماتي (' + arNum(S.marks.length) + ')</button></div>');
+    if ($('mmRec')) $('mmRec').onclick = function () { closeModal(); recordAt(pos, 'menu'); };
+    if ($('mmMark')) $('mmMark').onclick = function () { closeModal(); setTimeout(function () { addMarkAt(pos.page, pos.k); }, 60); };
+    $('mmList').onclick = function () { closeModal(); setTimeout(showMyMarks, 60); };
+  }
+  function showMyMarks() {
+    var h = '<p class="note">العلامات الدائمة المسمّاة. لإضافة علامة: اضغط مطوّلا على 📖 في المصحف ثم «علامة دائمة باسم هنا».</p>';
+    h += S.marks.length ? '<div class="mk-list">' + S.marks.map(function (m, i) { var d = new Date(m.t || 0); return '<div class="mk-item"><button class="mk-go" data-gom="' + i + '"><b>🔖 ' + esc(markLabel(m)) + '</b><small>' + (m.k ? 'سورة ' + esc(S.meta ? S.meta.suras[+m.k.split(':')[0]] : '') + ' · آية ' + arNum(+m.k.split(':')[1]) + ' · ' : '') + 'ص ' + arNum(m.page) + ' · الورد ' + arNum(dayOfPage(m.page)) + (m.t ? ' · ' + esc(recWhen(m.t)) : '') + '</small></button><button class="mk-ed" data-edm="' + i + '" aria-label="تعديل">✎</button></div>'; }).join('') + '</div>' : '<p>لا توجد علامات دائمة بعد.</p>';
+    openModal('📑 علاماتي', h);
+    document.querySelectorAll('[data-gom]').forEach(function (x) { x.onclick = function () { closeModal(); goMark(S.marks[+x.getAttribute('data-gom')]); }; });
+    document.querySelectorAll('[data-edm]').forEach(function (x) { x.onclick = function () { editMark(+x.getAttribute('data-edm'), function () { setTimeout(showMyMarks, 60); }); }; });
+  }
+  function curPos() { var R = readingAya(); return R ? { page: R.page, k: R.k, el: R.el } : null; }
   function openRec() {
     if (REC && REC.page <= TOTAL_PAGES && totals().days < DAYS) { pendingAya = REC.k || null; pendingResume = REC; openPage(REC.page); }
     else openReader(S.sel || currentDay());
-  }
-  /* سؤال عند الإغلاق : إذا تقدّمت بعد موضعك المسجّل (في حدود 40 صفحة) */
-  function askRecOnClose(pos) {
-    if (!pos || !pos.page) return;
-    if (REC && recCmp(pos, REC) <= 0) return;
-    if (REC && pos.page - REC.page > 40) return;
-    if (!REC && pos.page > 40) return;
-    setTimeout(function () {
-      openModal('📖 تسجيل موضع القراءة', '<p>وصلتَ إلى <b>' + esc(recLabel(pos)) + '</b>.</p><p class="note">هل أسجّل أنك قرأت إلى هنا؟ فيفتح «اقرأ الورد» عند هذه الآية في المرة القادمة.' + (REC ? '<br>الموضع المسجّل الآن: ' + esc(recLabel(REC)) : '') + '</p>' +
-        '<div class="reader-nav"><button class="btn ghost" id="rcNo">لا</button><button class="btn primary" id="rcYes">📖 نعم، سجّل</button></div>');
-      $('rcNo').onclick = closeModal; $('rcYes').onclick = function () { closeModal(); recordAt(pos, 'close'); };
-    }, 120);
   }
   function showRecLog() {
     var h = '<p>موضعك المسجّل: <b>' + (REC ? esc(recLabel(REC)) : 'لم تسجّل بعد') + '</b>' + (REC ? '<br><small>' + esc(recWhen(REC.t)) + '</small>' : '') + '</p>' +
@@ -574,9 +640,9 @@
   var pendingResume = false;
   function saveLast() {
     if (curDay == null || $('reader').hidden) return;
-    var p = pageInView(); if (!p) return;
-    if (inSeq(p, frontier())) { S.last = { day: curDay, page: p, k: topAya(p), t: Date.now() }; LS.set('mk_last', JSON.stringify(S.last)); }
-    $('rPage').textContent = 'ص ' + p; $('rEdgeP').textContent = arNum(p);
+    var R = readingAya(), p = R ? R.page : pageInView();
+    if (p) { $('rPage').textContent = 'ص ' + p; $('rEdgeP').textContent = arNum(p); }
+    if (R) { S.last = { day: curDay, page: R.page, k: R.k, t: Date.now() }; LS.set('mk_last', JSON.stringify(S.last)); }
   }
   /* v2.18.0 / v2.19.0 — عرض المصحف :
      view = print (صفحات المصحف المطبوع، 15 سطرا) | big (خط كبير يتكيّف مع الشاشة) | cont (قراءة متصلة بملء الشاشة)
@@ -700,29 +766,6 @@
   function addMark() { var p = pageInView(); if (p) addMarkAt(p, null); }
   /* v2.16.0 — علامة الصلاة السريعة : لمسة واحدة تحفظ الآية التي عند سطر القراءة، ولمسة واحدة تعيدك إليها (في الركعة التالية) */
   var PIN = LS.json('mk_pin', null);
-  function pinLabel() { return PIN ? (PIN.k ? 'آية ' + PIN.k.split(':')[1] + ' · ' : '') + 'ص ' + PIN.p : ''; }
-  function renderPin() {
-    var on = !!PIN;
-    if ($('rPinBox')) { $('rPinBox').hidden = !on; if (on) $('rPinGo').textContent = '↩ الموضع المحفوظ · ' + pinLabel(); }
-    if ($('btnPin')) { $('btnPin').hidden = !on; if (on) $('btnPin').textContent = '📍 العودة إلى موضع الصلاة · ' + pinLabel(); }
-  }
-  function pinSave() {
-    var body = $('rBody'), line = body.getBoundingClientRect().top + 90, el = null, ay = body.querySelectorAll('.aya');
-    for (var i = 0; i < ay.length; i++) { var r = ay[i].getBoundingClientRect(); if (r.top <= line) el = ay[i]; else break; }
-    if (!el && ay.length) el = ay[0];
-    var p = el ? +el.getAttribute('data-p') : pageInView(); if (!p) return;
-    PIN = { k: el ? el.getAttribute('data-k') : null, p: p, off: el ? el.offsetTop - body.scrollTop : 80, t: Date.now() };
-    LS.set('mk_pin', JSON.stringify(PIN)); renderPin();
-    try { if (window.__HAP) window.__HAP(20); } catch (e) { }
-    if (el) { el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 1200); }
-    toast('📍 حُفظ موضعك · ' + pinLabel());
-  }
-  function pinGo() {
-    if (!PIN) return;
-    var el = !$('reader').hidden && PIN.k ? $('rBody').querySelector('.aya[data-k="' + PIN.k + '"]') : null;
-    if (el) { stopScroll(); $('rBody').scrollTop = el.offsetTop - (PIN.off != null ? PIN.off : 80); el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 1200); return; }
-    if (PIN.k) pendingAya = PIN.k; openPage(PIN.p);
-  }
   function goMark(m) { if (m.k) pendingAya = m.k; openPage(m.page); }
   function dayOfPage(p) {
     if (DAYS === 30) return Math.min(DAYS, Math.floor((p - 1) / PAGES_PER_DAY) + 1);
@@ -793,7 +836,7 @@
     if (REC) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">📖 إلى موضعك: ' + esc(recLabel(REC)) + '</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604"><button id="goBtn">↩</button></div></div>';
     if (S.marks.length) {
-      h += '<h4>العلامات</h4>' + S.marks.map(function (m, i) { var d = new Date(m.t || 0); return '<div class="mk-item"><button class="mk-go" data-gomark="' + i + '"><b>🔖 ' + esc(markLabel(m)) + '</b><small>' + (m.k ? 'سورة ' + esc(S.meta ? S.meta.suras[+m.k.split(':')[0]] : m.k.split(':')[0]) + ' · آية ' + m.k.split(':')[1] + ' · ' : '') + 'صفحة ' + m.page + (m.t ? ' · ' + d.getDate() + '/' + (d.getMonth() + 1) : '') + '</small></button><button class="mk-btn" data-renmark="' + i + '" aria-label="تعديل العلامة">✎</button></div>'; }).join('');
+      h += '<h4>📑 علاماتي (' + S.marks.length + ')</h4>' + S.marks.map(function (m, i) { var d = new Date(m.t || 0); return '<div class="mk-item"><button class="mk-go" data-gomark="' + i + '"><b>🔖 ' + esc(markLabel(m)) + '</b><small>' + (m.k ? 'سورة ' + esc(S.meta ? S.meta.suras[+m.k.split(':')[0]] : m.k.split(':')[0]) + ' · آية ' + m.k.split(':')[1] + ' · ' : '') + 'صفحة ' + m.page + (m.t ? ' · ' + d.getDate() + '/' + (d.getMonth() + 1) : '') + '</small></button><button class="mk-btn" data-renmark="' + i + '" aria-label="تعديل العلامة">✎</button></div>'; }).join('');
     }
     var nk = Object.keys(NOTES).sort(function (x, y) { var a = x.split(':'), b = y.split(':'); return a[0] - b[0] || a[1] - b[1]; });
     if (nk.length) h += '<details class="nt-list"><summary><h4 style="display:inline">✍ ملاحظاتي (' + nk.length + ')</h4></summary>' + nk.map(function (k) { var n = NOTES[k], s = k.split(':'); return '<button class="mk-go nt-go" data-note="' + k + '"><b>سورة ' + esc(S.meta ? S.meta.suras[+s[0]] : s[0]) + ' · الآية ' + s[1] + (n.p ? ' · ص ' + n.p : '') + '</b><small>' + esc(n.x.length > 110 ? n.x.slice(0, 110) + '…' : n.x) + '</small></button>'; }).join('') + '</details>';
@@ -864,29 +907,81 @@
   }
   function setFont(n) { S.font = Math.max(18, Math.min(44, n)); LS.set('mk_font', String(S.font)); applyFont(); }
 
+  /* v2.22.0 — جدولة الختمة : ثلاثة خيارات عند كل ختمة جديدة، وإعادة جدولة الختمة الحالية بالخيارات نفسها */
+  function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function hMonthInfo(ref) {
+    var t = dayStart(ref || new Date()), h = hijri(t), st = new Date(t); st.setDate(st.getDate() - (h.day - 1));
+    var n = 0, q = new Date(st), m0 = hijri(st).month; while (hijri(q).month === m0 && n < 31) { n++; q.setDate(q.getDate() + 1); }
+    var left = n - h.day + 1;
+    return { start: st, len: n, day: h.day, left: left, name: HMONTHS[h.month - 1], year: h.year };
+  }
+  function schedOptions() {
+    var today = dayStart(new Date()), M = hMonthInfo(today);
+    return [
+      { id: 'today', t: 'من اليوم، مدة 30 يوما', d: 'يبدأ الورد الأول اليوم · نحو ' + Math.round(TOTAL_PAGES / 30 * 10) / 10 + ' صفحة في اليوم', start: localISO(today), days: 30 },
+      { id: 'month', t: 'من أول شهر ' + M.name + ' (' + M.len + ' يوما)', d: M.day > 1 ? 'اليوم هو اليوم ' + arNum(M.day) + ' من الشهر، فيظهر تأخر ' + daysAr(M.day - 1) + ' تستدركه' : 'يبدأ اليوم مع أول الشهر', start: localISO(M.start), days: M.len },
+      { id: 'end', t: 'الإتمام بنهاية شهر ' + M.name + ' (' + M.left + ' يوما باقية)', d: 'يُوزَّع المصحف على الأيام الباقية · نحو ' + Math.round(TOTAL_PAGES / Math.max(1, M.left) * 10) / 10 + ' صفحة في اليوم', start: localISO(today), days: Math.max(1, M.left) }
+    ];
+  }
+  function hDateLabel(iso) { var g = isoDate(iso); if (!g) return iso || ''; var h = hijri(g); return h.day + ' ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ (' + g.getDate() + ' ' + GMONTHS[g.getMonth()] + ' ' + g.getFullYear() + ')'; }
+  function showSchedule(mode) {
+    var O = schedOptions(), resched = mode === 'resched';
+    openModal(resched ? '📅 إعادة جدولة الختمة' : '📿 ختمة جديدة',
+      '<p class="note">' + (resched ? 'اختر جدولا جديدا للختمة الحالية. تبقى الصفحات التي قرأتها محفوظة، ويُعاد تقسيم المصحف على المدة الجديدة.' : 'كيف تريد أن تجري الختمة الجديدة؟') + '</p><div class="sch-opts">' +
+      O.map(function (o, i) { return '<button class="sch-opt" data-sch="' + i + '"><b>' + esc(o.t) + '</b><small>' + esc(o.d) + '</small></button>'; }).join('') +
+      '</div><details class="sch-more"><summary>مدة وتاريخ آخران…</summary><div class="row"><label>المدة (أيام)</label><input class="field" style="width:100px" type="number" min="1" max="365" inputmode="numeric" id="schD" value="30"></div><div class="row"><label>تاريخ البدء</label><input class="field" style="width:auto" type="date" id="schS" value="' + localISO(new Date()) + '"></div><button class="btn primary" style="width:100%" id="schGo">اعتماد</button></details>');
+    function apply(start, days) {
+      guard(function () {
+        if (resched) { remapDays(days); S.cycleStart = start; LS.set('cycle_start', start); saveKH(); S.sel = null; render(); closeModal(); toast('أُعيدت جدولة الختمة: ' + days + ' يوما، من ' + hDateLabel(start)); }
+        else { S.cycleStart = start; LS.set('cycle_start', start); if (clampDays(days) !== DAYS) { DAYS = clampDays(days); KH.days = DAYS; saveKH(); } S.sel = null; render(); closeModal(); toast('بدأت الختمة الجديدة: ' + DAYS + ' يوما'); }
+      });
+    }
+    document.querySelectorAll('[data-sch]').forEach(function (b) { b.onclick = function () { var o = O[+b.getAttribute('data-sch')]; apply(o.start, o.days); }; });
+    $('schGo').onclick = function () { apply($('schS').value || localISO(new Date()), clampDays($('schD').value)); };
+  }
+
   /* ---------- archive des khatmas ---------- */
   function monthLabel(m) { if (typeof m === 'number' || /^\d+$/.test(String(m))) return HMONTHS[(parseInt(m, 10) - 1 + 12) % 12]; return m || ''; }
   function archiveNow() {
     var t = totals(); var h = hijri(isoDate(S.cycleStart) || new Date()) || { month: 1, year: '' };
     function doIt() {
-      S.archive = S.archive.concat([{ id: Date.now(), month: HMONTHS[h.month - 1], year: h.year, startDate: S.cycleStart, completedPages: t.pages, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: KHS.length || KH.name !== 'الختمة' ? KH.name + (DAYS !== 30 ? ' · ' + DAYS + ' يوما' : '') : '', manuallyAdded: false }]);
+      S.archive = S.archive.concat([{ id: Date.now(), month: HMONTHS[h.month - 1], year: h.year, startDate: S.cycleStart, endDate: localISO(new Date()), completedPages: t.pages, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: KHS.length || KH.name !== 'الختمة' ? KH.name + (DAYS !== 30 ? ' · ' + DAYS + ' يوما' : '') : '', manuallyAdded: false }]);
       saveArchive();
       S.completed = {}; saveCompleted(); clearRead(); REC = null; LS.set('mk_rec', 'null'); RECLOG = []; LS.set('mk_rec_log', '[]');
       S.cycleStart = localISO(); LS.set('cycle_start', S.cycleStart);
       S.sel = null; render();
       toast('تم حفظ ختمة ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ');
+      setTimeout(function () { showSchedule('new'); }, 400);
     }
     if (t.pages < TOTAL_PAGES) confirmBox('الختمة غير مكتملة (' + t.pages + '/' + TOTAL_PAGES + '). حفظها في السجل وبدء ختمة جديدة؟', doIt, 'حفظ وبدء ختمة');
     else doIt();
   }
+  /* v2.22.0 — سجل الختمات : تاريخا البدء والنهاية والمدة، وتعديل كل ختمة، وعدد الصفحات 604، والتنبيه إلى ما قد يكون مكررا */
+  function archNorm() {
+    var ch = false;
+    S.archive.forEach(function (k) {
+      if ((k.totalPages || 600) === 600 && (k.completedPages || 0) >= 600) { k.totalPages = TOTAL_PAGES; k.completedPages = TOTAL_PAGES; ch = true; }
+      else if (!k.totalPages) { k.totalPages = TOTAL_PAGES; ch = true; }
+      if (!k.endDate && !k.manuallyAdded && k.dateArchived) { var e = new Date(k.dateArchived); if (!isNaN(e)) { k.endDate = localISO(e); ch = true; } }
+    });
+    if (ch) saveArchive();
+  }
+  function archTitle(k) { return k.name ? k.name : monthLabel(k.month) + ' ' + k.year + ' هـ'; }
+  function archDays(k) { var a = isoDate(k.startDate), b = isoDate(k.endDate); if (!a || !b) return 0; return Math.round((dayStart(b) - dayStart(a)) / 864e5) + 1; }
   function showArchive() {
-    var list = S.archive.slice().sort(function (a, b) { return (b.id || 0) - (a.id || 0); });
+    archNorm();
+    var list = S.archive.slice().sort(function (a, b) { return (b.startDate || '').localeCompare(a.startDate || '') || (b.id || 0) - (a.id || 0); });
+    var seen = {}; S.archive.forEach(function (k) { var key = monthLabel(k.month) + '|' + k.year; seen[key] = (seen[key] || 0) + 1; });
     var h = list.length ? list.map(function (k) {
-      return '<div class="arch-item"><div><b>' + esc(monthLabel(k.month)) + ' ' + esc(k.year) + ' هـ</b><div class="note">' + esc(k.completedPages) + ' / ' + esc(k.totalPages || 600) + ' صفحة' + (k.notes ? ' · ' + esc(k.notes) : '') + (k.manuallyAdded ? ' · مضافة يدويا' : '') + '</div></div><button data-del="' + esc(k.id) + '">حذف</button></div>';
+      var dup = seen[monthLabel(k.month) + '|' + k.year] > 1, nd = archDays(k);
+      var dates = k.startDate || k.endDate
+        ? 'من ' + (k.startDate ? esc(hDateLabel(k.startDate)) : '—') + '<br>إلى ' + (k.endDate ? esc(hDateLabel(k.endDate)) : '—') + (nd > 0 ? ' · ' + daysAr(nd) : '')
+        : 'التاريخان غير مسجّلين — اضغط «تعديل» لإضافتهما';
+      return '<div class="arch-item"><div><b>' + esc(archTitle(k)) + '</b><div class="note">' + esc(k.completedPages) + ' / ' + esc(k.totalPages) + ' صفحة' + (k.notes ? ' · ' + esc(k.notes) : '') + (k.manuallyAdded ? ' · مضافة يدويا' : '') + '</div>' +
+        '<div class="ar-dates">' + dates + '</div>' + (dup ? '<div class="ar-warn">⚠ في السجل ختمة أخرى باسم الشهر نفسه؛ قد تكون مكررة. افتح «تعديل» للتأكد، واحذف المكررة إن شئت.</div>' : '') +
+        '</div><div class="ar-acts"><button class="ar-edit" data-edit="' + esc(k.id) + '">تعديل</button><button class="link danger" data-del="' + esc(k.id) + '">حذف</button></div></div>';
     }).join('') : '<p class="note">لا توجد ختمات محفوظة بعد.</p>';
-    var opts = HMONTHS.map(function (m) { return '<option>' + m + '</option>'; }).join('');
-    var hy = (hijri(new Date()) || {}).year || '';
-    h += '<h4>إضافة ختمة سابقة يدويا</h4><select class="field" id="aMonth"><option value="">الشهر الهجري</option>' + opts + '</select><input class="field" id="aYear" type="number" inputmode="numeric" placeholder="السنة الهجرية" value="' + hy + '"><input class="field" id="aNotes" placeholder="ملاحظة (اختياري)"><button class="btn primary" style="width:100%" id="aAdd">إضافة</button>';
+    h += '<button class="btn primary" style="width:100%;margin-top:10px" id="aNew">＋ إضافة ختمة سابقة يدويا</button>';
     openModal('سجل الختمات (' + list.length + ')', h);
     $('mBody').querySelectorAll('[data-del]').forEach(function (b) {
       b.onclick = function () {
@@ -894,11 +989,39 @@
         guard(function () { confirmBox('حذف هذه الختمة من السجل؟', function () { S.archive = S.archive.filter(function (x) { return String(x.id) !== id; }); saveArchive(); render(); showArchive(); }, 'حذف'); });
       };
     });
-    $('aAdd').onclick = function () {
-      var m = $('aMonth').value, y = parseInt($('aYear').value, 10);
-      if (!m || !y) { toast('يرجى اختيار الشهر والسنة', 'error'); return; }
-      S.archive = S.archive.concat([{ id: Date.now(), month: m, year: y, completedPages: TOTAL_PAGES, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: $('aNotes').value || '', manuallyAdded: true }]);
-      saveArchive(); render(); showArchive(); toast('تمت الإضافة');
+    $('mBody').querySelectorAll('[data-edit]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-edit'), k = null; S.archive.forEach(function (x) { if (String(x.id) === id) k = x; }); if (k) archForm(k); }; });
+    $('aNew').onclick = function () { archForm(null); };
+  }
+  function archForm(k) {
+    var isNew = !k, hy = (hijri(new Date()) || {}).year || '';
+    k = k || { month: '', year: hy, completedPages: TOTAL_PAGES, totalPages: TOTAL_PAGES, notes: '', manuallyAdded: true };
+    var opts = HMONTHS.map(function (m) { return '<option' + (monthLabel(k.month) === m ? ' selected' : '') + '>' + m + '</option>'; }).join('');
+    openModal(isNew ? 'إضافة ختمة سابقة' : 'تعديل الختمة',
+      '<label class="hd-lbl">اسم الختمة (اختياري)</label><input class="field" id="afName" maxlength="60" placeholder="' + esc(monthLabel(k.month) ? monthLabel(k.month) + ' ' + k.year + ' هـ' : 'مثلا: ختمة رمضان') + '" value="' + esc(k.name || '') + '">' +
+      '<div class="row"><label>الشهر الهجري</label><select class="field" style="width:auto" id="afMonth"><option value="">—</option>' + opts + '</select></div>' +
+      '<div class="row"><label>السنة الهجرية</label><input class="field" style="width:110px" type="number" inputmode="numeric" id="afYear" value="' + esc(k.year || '') + '"></div>' +
+      '<div class="row"><label>تاريخ البدء</label><input class="field" style="width:auto" type="date" id="afStart" value="' + esc(k.startDate || '') + '"></div>' +
+      '<div class="row"><label>تاريخ النهاية</label><input class="field" style="width:auto" type="date" id="afEnd" value="' + esc(k.endDate || '') + '"></div>' +
+      '<p class="note" id="afInfo"></p>' +
+      '<div class="row"><label>الصفحات المقروءة</label><input class="field" style="width:110px" type="number" min="0" max="' + TOTAL_PAGES + '" inputmode="numeric" id="afPages" value="' + esc(k.completedPages) + '"> / ' + TOTAL_PAGES + '</div>' +
+      '<input class="field" id="afNotes" placeholder="ملاحظة (اختياري)" value="' + esc(k.notes || '') + '">' +
+      '<div class="reader-nav"><button class="btn ghost" id="afNo">رجوع</button><button class="btn primary" id="afOk">' + (isNew ? 'إضافة' : 'حفظ التعديل') + '</button></div>');
+    function info() { var t = { startDate: $('afStart').value, endDate: $('afEnd').value }, n = archDays(t); $('afInfo').textContent = t.startDate && t.endDate ? (n > 0 ? 'المدة: ' + daysAr(n) + ' · من ' + hDateLabel(t.startDate) + ' إلى ' + hDateLabel(t.endDate) : 'تاريخ النهاية قبل تاريخ البدء') : ''; }
+    info(); $('afStart').oninput = info; $('afEnd').oninput = info;
+    $('afStart').onchange = function () { if (!$('afMonth').value && this.value) { var h = hijri(isoDate(this.value)); $('afMonth').value = HMONTHS[h.month - 1]; $('afYear').value = h.year; } info(); };
+    $('afNo').onclick = showArchive;
+    $('afOk').onclick = function () {
+      var m = $('afMonth').value, y = parseInt($('afYear').value, 10), st = $('afStart').value, en = $('afEnd').value, pg = Math.max(0, Math.min(TOTAL_PAGES, parseInt($('afPages').value, 10) || 0));
+      if (!m && st) { var hh = hijri(isoDate(st)); m = HMONTHS[hh.month - 1]; y = y || hh.year; }
+      if (!m || !y) { toast('اختر الشهر والسنة، أو أدخل تاريخ البدء', 'error'); return; }
+      if (st && en && en < st) { toast('تاريخ النهاية قبل تاريخ البدء', 'error'); return; }
+      guard(function () {
+        k.name = $('afName').value.trim(); if (!k.name) delete k.name;
+        k.month = m; k.year = y; k.completedPages = pg; k.totalPages = TOTAL_PAGES; k.notes = $('afNotes').value.trim();
+        if (st) k.startDate = st; else delete k.startDate; if (en) k.endDate = en; else delete k.endDate;
+        if (isNew) { k.id = Date.now(); k.dateArchived = new Date().toISOString(); S.archive = S.archive.concat([k]); }
+        saveArchive(); render(); showArchive(); toast(isNew ? 'أُضيفت الختمة' : 'حُفظ التعديل');
+      });
     };
   }
 
@@ -1003,6 +1126,7 @@
         '<div class="kh-set"><div class="kh-cur"><b>' + esc(KH.name) + '</b><small>' + DAYS + ' يوما · نحو ' + Math.round(TOTAL_PAGES / DAYS * 10) / 10 + ' صفحة في اليوم</small><button class="link sm" id="khEdit">تعديل</button></div>' +
         KHS.map(function (k) { return '<div class="kh-row"><span>' + esc(k.name) + ' <small>' + k.days + ' يوما</small></span><span><button class="link sm" data-khgo="' + esc(k.id) + '">فتح</button> <button class="link sm" data-khdel="' + esc(k.id) + '">حذف</button></span></div>'; }).join('') +
         '<button class="btn ghost" id="khAdd">＋ إضافة ختمة أخرى (تدبر، مراجعة…)</button></div>' +
+        '<button class="btn primary" style="width:100%;margin:8px 0" id="bResched">📅 إعادة جدولة الختمة الحالية</button>' +
         '<div class="row"><label>تاريخ بدء الختمة الحالية</label><input class="field" style="width:auto" type="date" id="cStart" value="' + esc(S.cycleStart) + '"></div>' +
         '<p class="note ks-info" id="cInfo"></p>' +
         '<div class="chips" id="cQuick"><button class="chip" data-cq="hm">أول الشهر الهجري الحالي</button><button class="chip" data-cq="hp">أول الشهر الهجري الماضي</button><button class="chip" data-cq="td">اليوم</button></div>' +
@@ -1030,6 +1154,7 @@
     function setStart(v) { guard(function () { S.cycleStart = v; LS.set('cycle_start', S.cycleStart); S.sel = null; render(); $('cStart').value = v; cInfo(); toast('تم تحديث تاريخ بدء الختمة'); }, function () { showSettings(); }); }
     cInfo();
     $('khEdit').onclick = function () { khForm(true); };
+    $('bResched').onclick = function () { showSchedule('resched'); };
     $('bHijri').onclick = showHijriAdjust;
     $('khAdd').onclick = function () { khForm(false); };
     $('mBody').querySelectorAll('[data-khgo]').forEach(function (b) { b.onclick = function () { switchKh(b.getAttribute('data-khgo')); showSettings(); }; });
@@ -1058,7 +1183,7 @@
     $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };
     $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { var txt = r.result; guard(function () { importData(txt); }); }; r.readAsText(f); };
     $('bImport').onclick = function () { var txt = $('bText').value.trim(); guard(function () { importData(txt); }); };
-    $('bReset').onclick = function () { guard(function () { confirmBox('بدء ختمة جديدة؟ سيُمسح تقدم الختمة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); clearRead(); S.cycleStart = localISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); toast('بدأت ختمة جديدة'); }, 'بدء'); }); };
+    $('bReset').onclick = function () { guard(function () { confirmBox('بدء ختمة جديدة؟ سيُمسح تقدم الختمة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); clearRead(); REC = null; LS.set('mk_rec', 'null'); RECLOG = []; LS.set('mk_rec_log', '[]'); S.cycleStart = localISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); setTimeout(function () { showSchedule('new'); }, 400); toast('بدأت ختمة جديدة'); }, 'بدء'); }); };
   }
 
   /* ---------- événements ---------- */
@@ -1071,12 +1196,13 @@
   $('btnRead').onclick = openRec;
   $('btnBackToday').onclick = function () { S.sel = null; render(); };
   $('btnResume').onclick = showRecLog;
-  $('rPin').onclick = pinSave; $('rPinGo').onclick = pinGo; $('btnPin').onclick = pinGo;
-  $('rPinX').onclick = function () { PIN = null; LS.set('mk_pin', 'null'); renderPin(); toast('أُزيلت العلامة السريعة'); };
-  renderPin();
+  /* v2.22.0 — أُلغيت العلامة السريعة للصلاة : علامة الورد 📖 هي علامة الصلاة نفسها. تُنقل علامة الصلاة القديمة إلى «علاماتي» */
+  if (PIN && PIN.p) { var pm = { page: PIN.p, day: dayOfPage(PIN.p), t: PIN.t || Date.now(), name: 'علامة الصلاة السابقة' }; if (PIN.k) pm.k = PIN.k; S.marks = [pm].concat(S.marks).slice(0, 100); saveMarks(); PIN = null; LS.set('mk_pin', 'null'); }
+  $('btnMarks').onclick = showMyMarks;
   $('btnArchive').onclick = showArchive;
   $('btnArchiveNow').onclick = function () { guard(archiveNow); };
   $('btnKhatm').onclick = showKhatm;
+  $('hKhatm').onclick = showKhatm; $('hNewKh').onclick = function () { guard(archiveNow); };
   if ($('khBar')) $('khBar').addEventListener('click', function (e) { var c = e.target.closest('[data-kh]'); if (c) switchKh(c.getAttribute('data-kh')); });
   $('btnSettings').onclick = showSettings;
   $('btnShare').onclick = function () { window.open('https://wa.me/?text=' + encodeURIComponent('📖 MAMINA-Khatma — ختمة القرآن الكريم في 30 يوما برواية ورش\n' + APP_URL), '_blank'); };
@@ -1157,80 +1283,19 @@
   $('rFaster').onclick = function () { setSpeed(S.speed + 1); };
   if ($('rQFont')) $('rQFont').onclick = function () { var ks = ['s', 'a', 'k'], i = (ks.indexOf(S.qf) + 1) % ks.length; setQFont(ks[i]); toast('خط المصحف: ' + QFONTS[S.qf]); };
   $('rNight').onclick = function () { setTheme(isDark() ? 'day' : 'night'); };
-  $('rMark').onclick = addMark;
+
   $('rBody').addEventListener('click', function (e) {
     if ($('rBody').classList.contains('masked')) { rReveal(e.clientX, e.clientY); return; }
     var a = e.target.closest('.aya[data-k]'); if (!a || !window.__AYAH) return;
     var k = a.getAttribute('data-k').split(':'); window.__AYAH.open(+k[0], +k[1], +a.getAttribute('data-p'));
   });
   $('rBody').addEventListener('scroll', function () { clearTimeout(saveT); saveT = setTimeout(function () { saveLast(); footPage(); }, 300); }, { passive: true });
-  /* ---------- تسجيل القراءة تلقائيا : تُحسب الصفحة مقروءة إذا بقيت أمامك 4 ثوان على الأقل ثم تجاوزتها،
-     أو بلغت آخر الورد وهي ظاهرة. إذا اكتملت صفحات يوم كلها سُجّل ذلك اليوم مكتملا. ---------- */
-  var dwell = {}, lastTick = 0, MIN_DWELL = 4000;
-  function visiblePages() {
-    var body = $('rBody'), br = body.getBoundingClientRect(), out = [];
-    body.querySelectorAll('.qpage').forEach(function (sec) { var r = sec.getBoundingClientRect(); if (r.bottom > br.top + 40 && r.top < br.bottom - 40) out.push({ p: +sec.getAttribute('data-p'), r: r }); });
-    return { list: out, br: br };
-  }
   function readerProg() {
     if (!curDay || !$('rProgBar')) return;
     var d = curDay, tot = dayPages(d), n = isDone(d) ? tot : Math.min(tot, pagesRead(d));
     $('rProgBar').style.width = Math.round(n / tot * 100) + '%';
     $('rProgT').textContent = isDone(d) ? '✓ اكتمل ورد اليوم ' + d : 'قرأت ' + n + ' من ' + tot + ' صفحة';
   }
-  var stopP = null, stopT = 0, STOP_MS = 3000;
-  function trackStop(now) {
-    var p = pageInView(); if (!p || curDay == null) return false;
-    if (p !== stopP) { stopP = p; stopT = now; return false; }
-    if (now - stopT < STOP_MS) return false;
-    var r = dayRange(curDay), ch = false; if (p < r.start || p > r.end) return false;
-    /* v2.20.0 — التوقف لا يحسب صفحاتٍ مقروءة إلا في ترتيب القراءة (عند أول صفحة غير مقروءة أو التي تليها) ؛ فتح ورد لاحق خطأً لا يقدّم شيئا */
-    var f = frontier(); if (!f || p < f.page || p > f.page + 1) return false;
-    for (var q = f.page; q <= p; q++) if (!READ[q]) { READ[q] = 1; ch = true; }
-    return ch;
-  }
-  function trackRead() {
-    return; /* v2.21.0 — لا تسجيل تلقائي : الموضع يُسجَّل بيدك فقط */
-    if ($('reader').hidden) { lastTick = 0; return; }
-    var now = Date.now(), dt = lastTick ? Math.min(now - lastTick, 2000) : 0; lastTick = now;
-    if (document.hidden) return;
-    var v = visiblePages(), changed = false, body = $('rBody');
-    var vh = Math.max(1, v.br.bottom - v.br.top);
-    if (body.classList.contains('slide')) {
-      /* انزلاق الصفحة : الصفحة الظاهرة تُحسب قراءتها، وتُعدّ مقروءة إذا انتقلت بعدها إلى صفحة لاحقة أو كانت آخر الورد */
-      var cur = pageInView(), secs = [].slice.call(body.querySelectorAll('.qpage')), ci = secs.map(function (x) { return +x.getAttribute('data-p'); }).indexOf(cur);
-      secs.forEach(function (sec, i) {
-        var p = +sec.getAttribute('data-p'); if (READ[p]) return;
-        if (i === ci) dwell[p] = (dwell[p] || 0) + dt;
-        if ((i < ci || (i === ci && i === secs.length - 1)) && (dwell[p] || 0) >= MIN_DWELL) { READ[p] = 1; changed = true; }
-      });
-      if (trackStop(now)) changed = true;
-      if (changed) { saveRead(); autoComplete(); readerProg(); }
-      return;
-    }
-    body.querySelectorAll('.qpage').forEach(function (sec) {
-      var p = +sec.getAttribute('data-p'); if (READ[p]) return;
-      var r = sec.getBoundingClientRect();
-      /* temps de lecture : la page occupe une part notable de l'écran (≥ 35 %) ou est presque entièrement visible */
-      var ov = Math.min(r.bottom, v.br.bottom) - Math.max(r.top, v.br.top);
-      if (ov > 0 && (ov >= 0.35 * vh || ov >= 0.8 * r.height)) dwell[p] = (dwell[p] || 0) + dt;
-      var passed = r.bottom < v.br.top + 60;
-      var atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 80 && r.bottom <= v.br.bottom + 10 && r.bottom > v.br.top;
-      if ((passed || atEnd) && (dwell[p] || 0) >= MIN_DWELL) { READ[p] = 1; changed = true; }
-    });
-    if (trackStop(now)) changed = true;
-    if (changed) { saveRead(); autoComplete(); readerProg(); }
-  }
-  function autoComplete() {
-    var any = false;
-    for (var d = 1; d <= DAYS; d++) {
-      if (isDone(d)) continue;
-      if (readCount(d) >= dayPages(d)) { S.completed['day_' + d] = PRAYERS.slice(); S.log[localISO()] = d; any = true; toast('✓ اكتمل ورد اليوم ' + d + ' تلقائيا'); }
-    }
-    if (any) { saveCompleted(); LS.set('mk_log', JSON.stringify(S.log)); }
-    render();
-  }
-  setInterval(trackRead, 1000);
   $('rBody').addEventListener('touchstart', function () { if (scrollTimer) stopScroll(); }, { passive: true });
   $('btnMushaf').onclick = showMushaf;
   /* v2.18.0 — بطاقة التاريخ لا تفتح شيئا ؛ مدخل التقويم والمواعيد هو بطاقة «التقويم الهجري» وزر الإعدادات */
@@ -1312,6 +1377,14 @@
     go: function (k, p) { pendingAya = null; openReader(dayOfPage(p), p); },
     closeHook: null
   };
-  $('rRec').onclick = function () { var pos = curPos(); if (pos) recordAt(pos, 'btn'); };
+  (function () {
+    var b = $('rRec'), lt = null, longd = false;
+    function start() { longd = false; clearTimeout(lt); lt = setTimeout(function () { longd = true; try { if (window.__HAP) window.__HAP(15); } catch (e) { } openMarkMenu(); }, 550); }
+    function cancel() { clearTimeout(lt); }
+    b.addEventListener('touchstart', start, { passive: true }); b.addEventListener('mousedown', start);
+    ['touchend', 'touchcancel', 'touchmove', 'mouseup', 'mouseleave'].forEach(function (ev) { b.addEventListener(ev, cancel); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    b.onclick = function () { if (longd) { longd = false; return; } recordAt(curPos(), 'btn'); };
+  })();
   window.__MK = { recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate };
 })();

@@ -10,15 +10,15 @@
 <meta name="apple-mobile-web-app-title" content="ختمة مامين">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
 <title>ختمة مامين</title>
-<link rel="manifest" href="/manifest.json?v=2.21.0">
-<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.21.0">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.21.0">
+<link rel="manifest" href="/manifest.json?v=2.22.0">
+<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.22.0">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.22.0">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="/style.css?v=2.0.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.21.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.21.0">
-<link rel="stylesheet" href="/theme-dark.css?v=2.21.0">
+<link rel="stylesheet" href="/theme.css?v=2.22.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.22.0">
+<link rel="stylesheet" href="/theme-dark.css?v=2.22.0">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -110,7 +110,8 @@
           <button class="btn done" id="btnDone">✓ تمّ ورد اليوم</button>
         </div>
         <button class="link" id="btnResume" hidden></button>
-        <button class="link pin-home" id="btnPin" hidden></button>
+        <div class="kh-end home" id="khEndBox" hidden><div class="kh-end-t" id="khEndT"></div><button class="btn gold" id="hKhatm">🤲 دعاء ختم القرآن</button><button class="btn ghost" id="hNewKh">📿 ابدأ ختمة جديدة</button></div>
+        <button class="link marks-home" id="btnMarks" hidden></button>
         <button class="link" id="btnBackToday" hidden>↩ العودة إلى ورد اليوم</button>
       </section>
 
@@ -248,9 +249,7 @@
   <div class="reader-bar">
     <button class="icon-btn dark" id="rClose" aria-label="إغلاق">✕</button>
     <div class="reader-title"><span id="rTitle"></span><small id="rPage"></small></div>
-    <button class="icon-btn dark rec-btn" id="rRec" aria-label="سجّل قراءتي إلى هنا">📖</button>
-    <button class="icon-btn dark pin-btn" id="rPin" aria-label="علامة سريعة للصلاة">📍</button>
-    <button class="icon-btn dark" id="rMark" aria-label="حفظ علامة">🔖</button>
+    <button class="icon-btn dark rec-btn" id="rRec" aria-label="سجّل موضع الورد هنا (اضغط مطوّلا للعلامات)">📖</button>
     <button class="icon-btn dark" id="rNight" aria-label="الوضع الليلي"><svg class="ico"><use href="#i-moon"/></svg></button>
   </div>
   <div class="r-prog" aria-hidden="true"><i id="rProgBar"></i><span id="rProgT"></span></div>
@@ -281,7 +280,6 @@
     <button class="rf-btn" id="rHide" aria-label="اختبار الحفظ: إخفاء الآيات"><svg class="ico"><use href="#i-eye"/></svg></button>
     <button class="rf-btn" id="rMenu" aria-label="قائمة المصحف">☰</button>
   </div>
-  <div class="pin-go" id="rPinBox" hidden><button id="rPinGo"></button><button id="rPinX" aria-label="إزالة العلامة السريعة">✕</button></div>
 </div>
 
 <!-- Modal -->
@@ -294,18 +292,18 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.21.0"></script>
-<script src="/app.js?v=2.21.0"></script>
-<script src="/adhkar.js?v=2.21.0"></script>
-<script src="/pagelayout.js?v=2.21.0"></script>
-<script src="/hifz.js?v=2.21.0"></script>
-<script src="/tajweed.js?v=2.21.0"></script>
-<script src="/ayah.js?v=2.21.0"></script>
-<script src="/tasmee.js?v=2.21.0"></script>
+<script src="/lock.js?v=2.22.0"></script>
+<script src="/app.js?v=2.22.0"></script>
+<script src="/adhkar.js?v=2.22.0"></script>
+<script src="/pagelayout.js?v=2.22.0"></script>
+<script src="/hifz.js?v=2.22.0"></script>
+<script src="/tajweed.js?v=2.22.0"></script>
+<script src="/ayah.js?v=2.22.0"></script>
+<script src="/tasmee.js?v=2.22.0"></script>
 <script src="/vendor/adhan-4.4.6.min.js"></script>
-<script src="/prayer.js?v=2.21.0"></script>
-<script src="/fajr.js?v=2.21.0"></script>
-<script src="/recite.js?v=2.21.0"></script>
-<script src="/about.js?v=2.21.0"></script>
+<script src="/prayer.js?v=2.22.0"></script>
+<script src="/fajr.js?v=2.22.0"></script>
+<script src="/recite.js?v=2.22.0"></script>
+<script src="/about.js?v=2.22.0"></script>
 </body>
 </html>
