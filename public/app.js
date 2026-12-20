@@ -569,7 +569,7 @@
     var b = $('recBan'); if (!b) { b = document.createElement('div'); b.id = 'recBan'; b.className = 'rec-ban'; document.body.appendChild(b); }
     b.innerHTML = '<span>' + html + '</span>' + (undo ? '<button id="recBanUndo">↩ تراجع</button>' : '');
     b.hidden = false; b.classList.remove('out');
-    if (undo) $('recBanUndo').onclick = function () { b.hidden = true; undoRec(); };
+    if (undo) { var ub = $('recBanUndo'); ub.disabled = true; setTimeout(function () { ub.disabled = false; }, 1200); ub.onclick = function () { b.hidden = true; askUndoRec(); }; }
     clearTimeout(recBanT); recBanT = setTimeout(function () { b.classList.add('out'); setTimeout(function () { b.hidden = true; }, 300); }, undo ? 7000 : 4000);
   }
   function applyRec(R, why) {
@@ -586,6 +586,20 @@
     try { if (R.el) { R.el.classList.add('aya-flash'); setTimeout(function () { R.el.classList.remove('aya-flash'); }, 1400); } } catch (e) { }
     try { if (window.__HAP) window.__HAP(20); } catch (e) { }
     recBanner('📖 سُجّل: <b>' + esc(recLabelFull(REC)) + '</b>', true);
+  }
+  /* v2.22.0 — التراجع محمي : نافذة تذكر الموضع الحالي والموضع الذي يُعاد إليه، وزر التأكيد لا يعمل إلا بعد ثانيتين، ورمز القفل إن كان مفعّلا */
+  function askUndoRec() {
+    var e = RECLOG[0]; if (!e || !e.prev) { toast('لا يوجد تسجيل يمكن التراجع عنه', 'error'); return; }
+    guard(function () {
+      openModal('↩ التراجع عن آخر تسجيل',
+        '<p>موضعك الآن: <b>' + esc(recLabel(REC)) + '</b></p>' +
+        '<p>سيعود إلى: <b>' + (e.prev.rec ? esc(recLabel(e.prev.rec)) : 'بداية الختمة') + '</b></p>' +
+        '<p class="note">تعود الصفحات والأوراد المقروءة إلى ما كانت عليه قبل هذا التسجيل.</p>' +
+        '<div class="reader-nav"><button class="btn primary" id="unNo">إبقاء الموضع</button><button class="btn ghost" id="unYes" disabled>↩ تراجع (٢)</button></div>');
+      var n = 2, y = $('unYes'), tm = setInterval(function () { n--; if (!document.body.contains(y)) { clearInterval(tm); return; } if (n > 0) y.textContent = '↩ تراجع (' + arNum(n) + ')'; else { clearInterval(tm); y.disabled = false; y.textContent = '↩ نعم، تراجع'; } }, 1000);
+      $('unNo').onclick = function () { clearInterval(tm); closeModal(); };
+      y.onclick = function () { if (y.disabled) return; clearInterval(tm); closeModal(); undoRec(); };
+    });
   }
   function undoRec() {
     var e = RECLOG[0]; if (!e || !e.prev) { toast('لا يوجد تسجيل يمكن التراجع عنه', 'error'); return; }
@@ -635,7 +649,7 @@
     if (RECLOG.length) h += '<h4>آخر التسجيلات</h4><div class="rec-log">' + RECLOG.slice(0, 15).map(function (x) { return '<div><span>' + esc(recLabel(x)) + '</span><small>' + esc(recWhen(x.t)) + '</small></div>'; }).join('') + '</div>';
     if (RECLOG[0] && RECLOG[0].prev) h += '<div class="reader-nav"><button class="btn ghost" id="rcUndo">↩ تراجع عن آخر تسجيل</button></div>';
     openModal('📖 موضع الورد', h);
-    if ($('rcUndo')) $('rcUndo').onclick = function () { closeModal(); confirmBox('التراجع عن آخر تسجيل (' + recLabel(RECLOG[0]) + ')؟', undoRec, 'تراجع'); };
+    if ($('rcUndo')) $('rcUndo').onclick = function () { closeModal(); setTimeout(askUndoRec, 60); };
   }
   var pendingResume = false;
   function saveLast() {
