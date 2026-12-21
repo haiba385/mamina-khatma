@@ -36,7 +36,9 @@
       '<div class="ay-note"><label class="hd-lbl">✍ ملاحظتي على هذه الآية</label><textarea class="field" id="ayNote" rows="2" placeholder="فائدة، متشابه، موضع مراجعة…"></textarea><small class="note" id="ayNoteS"></small></div>' +
       '<label class="hd-lbl">التفسير</label><select class="field" id="aySel">' + TAFS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === cur ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
       '<div id="ayTf" class="tf-body"><div class="loading">جارٍ تحميل التفسير…</div></div>' +
-      '<p class="note tf-src">نص التفسير من مشروع tafsir_api المفتوح (المأخوذ من quran.com)، ويُعرض كما هو دون تعديل. يحتاج إلى اتصال عند أول فتح.</p>');
+      '<p class="note tf-src">نص التفسير من مشروع tafsir_api المفتوح (المأخوذ من quran.com)، ويُعرض كما هو دون تعديل. يحتاج إلى اتصال عند أول فتح.</p>' +
+      (MK.canReport && MK.canReport() ? '<button class="link" id="ayRep" style="width:100%;margin-top:8px">⚠ أبلغ عن خطأ في هذه الآية أو تفسيرها</button>' : ''));
+    if ($('ayRep')) $('ayRep').onclick = function () { MK.report('الآية ' + s + ':' + a + (page ? ' · ص ' + page : '') + ' · التفسير: ' + ($('aySel') ? $('aySel').value : '')); };
     /* v2.23.0 — بطاقة الآية والتفسير بملء الشاشة */
     $('modal').classList.add('full'); $('mBody').parentNode.scrollTop = 0;
     $('ayMark').onclick = function () { MK.closeModal(); if (page) MK.addMarkAt(page, s + ':' + a); };

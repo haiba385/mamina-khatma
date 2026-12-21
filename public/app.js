@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.23.0 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.24.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.23.0';
+  var VERSION = '2.24.0';
   var VERSION_DATE = '21/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -78,6 +78,9 @@
   if (!S.completed || typeof S.completed !== 'object' || Array.isArray(S.completed)) S.completed = {};
   if (!Array.isArray(S.archive)) S.archive = [];
   if (!Array.isArray(S.marks)) S.marks = [];
+  /* v2.24.0 — أول تشغيل : لا بيانات سابقة على هذا الجهاز → شاشة ترحيب */
+  var FIRST_RUN = !LS.get('cycle_start') && !LS.get('mk_rec') && !LS.get('completed_pages') && !LS.get('mk_welcomed') && !LS.get('archived_khatmas');
+  if (!LS.get('mk_first_use')) LS.set('mk_first_use', String(Date.now()));
   if (!S.cycleStart) { S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); }
 
   /* v2.14.0 — ختمات متعددة. La ختمة active utilise les clés existantes (completed_pages, mk_read, cycle_start, mk_last) ;
@@ -377,12 +380,14 @@
   }
 
   /* ---------- lecteur Warsh ---------- */
-  var CDN = 'https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/';
+  /* v2.24.0 — نص المصحف (مجمع الملك فهد، ورش الإصدار 10) مستضاف مع التطبيق نفسه؛ والنسخة على jsDelivr احتياط */
+  var QD = '/qd/warsh/', CDN = 'https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/';
   var allRows = null, allPromise = null;
   function loadAll() {
     if (allRows) return Promise.resolve(allRows);
     if (!allPromise) {
-      allPromise = fetch(CDN + 'data/warshData_v10.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      allPromise = fetch(QD + 'data/warshData_v10.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .catch(function () { return fetch(CDN + 'data/warshData_v10.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); })
         .then(function (j) {
           /* [صفحة، سورة، آية، نص، سطر البداية، سطر النهاية، الصفحة كما في المصدر (مثل 85-86 للآية الممتدة على صفحتين)] */
           allRows = j.map(function (x) { return [parseInt(String(x.page).split('-')[0], 10), x.sura_no, x.aya_no, String(x.aya_text).trim(), x.line_start, x.line_end, String(x.page)]; });
@@ -438,13 +443,13 @@
           '<button class="btn ' + (done ? 'done on' : 'primary') + '" id="rDone">' + (done ? '✓ هذا الورد مكتمل' : '✓ تمّ ورد اليوم ' + d) + '</button>' +
           '<div class="reader-nav"><button class="btn ghost" id="rPrev"' + (d <= 1 ? ' disabled' : '') + '>اليوم السابق</button><button class="btn ghost" id="rNext">اليوم التالي</button></div>') +
         '<p class="note">النص: مجمع الملك فهد لطباعة المصحف الشريف — رواية ورش عن نافع، الإصدار 10. ترقيم الصفحات وفق مصحف المدينة برواية ورش (604 صفحات).</p></div>';
-      $('rBody').innerHTML = html.replace(/<div class="qtext"><\/div>/g, ''); MW = null; revTo = -1; if ($('rBody').classList.contains('masked')) wordify();
+      $('rBody').innerHTML = html.replace(/<div class="qtext"><\/div>/g, ''); MW = null; revTo = -1; if ($('rBody').classList.contains('masked')) wordify(); markRecAya();
       $('rBody').scrollTop = 0; $('rBody').scrollLeft = 0;
       var post = function () {
       if (gotoPage) scrollToPage(gotoPage);
       if (pendingAya) { var ak = pendingAya; pendingAya = null; var el = $('rBody').querySelector('.aya[data-k="' + ak + '"]'); if (el) { if (pendingResume) { anchorAya(el); } else el.scrollIntoView({ block: 'center', inline: 'nearest' }); el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 2600); } }
       if (pendingResume) { var pr = pendingResume; pendingResume = false; toast('📖 فتحت عند موضعك: ' + lastLabel(pr)); }
-      saveLast(); readerProg(); footPage(); paintNotes();
+      saveLast(); readerProg(); footPage(); paintNotes(); markRecAya();
       };
       if (S.view === 'print') printify(rows).then(post, post); else post();
       $('rDone').onclick = function () { if (!isDone(d)) { toggleDay(d); closeReader(); } };
@@ -574,6 +579,14 @@
     if (undo) { var ub = $('recBanUndo'); ub.disabled = true; setTimeout(function () { ub.disabled = false; }, 1200); ub.onclick = function () { b.hidden = true; askUndoRec(); }; }
     clearTimeout(recBanT); recBanT = setTimeout(function () { b.classList.add('out'); setTimeout(function () { b.hidden = true; }, 300); }, undo ? 7000 : 4000);
   }
+  /* v2.24.0 — خلفية ذهبية خفيفة خلف آية الورد المسجّلة كلها (لا يُضاف شيء إلى النص)، تنتقل مع كل تسجيل وتراجع */
+  function markRecAya() {
+    try {
+      var B = $('rBody'); if (!B) return;
+      B.querySelectorAll('.rec-aya').forEach(function (x) { x.classList.remove('rec-aya'); });
+      if (REC && REC.k) B.querySelectorAll('.aya[data-k="' + REC.k + '"]').forEach(function (x) { x.classList.add('rec-aya'); });
+    } catch (e) { }
+  }
   function applyRec(R, why) {
     var prev = { rec: REC, read: S.readPages ? S.readPages.slice() : Object.keys(READ).map(Number), completed: JSON.parse(JSON.stringify(S.completed || {})) };
     READ = {}; for (var q = 1; q < R.page; q++) READ[q] = 1;
@@ -587,6 +600,7 @@
     render(); try { if (!$('reader').hidden) readerProg(); } catch (e) { }
     try { if (R.el) { R.el.classList.add('aya-flash'); setTimeout(function () { R.el.classList.remove('aya-flash'); }, 1400); } } catch (e) { }
     try { if (window.__HAP) window.__HAP(20); } catch (e) { }
+    markRecAya();
     recBanner('📖 سُجّل: <b>' + esc(recLabelFull(REC)) + '</b>', true);
   }
   /* v2.22.0 — التراجع محمي : نافذة تذكر الموضع الحالي والموضع الذي يُعاد إليه، وزر التأكيد لا يعمل إلا بعد ثانيتين، ورمز القفل إن كان مفعّلا */
@@ -609,7 +623,7 @@
     S.completed = e.prev.completed || {}; saveCompleted();
     REC = e.prev.rec || null; LS.set('mk_rec', JSON.stringify(REC));
     if (REC) { S.last = { day: dayOfPage(REC.page), page: REC.page, k: REC.k, t: REC.t }; LS.set('mk_last', JSON.stringify(S.last)); }
-    RECLOG.shift(); LS.set('mk_rec_log', JSON.stringify(RECLOG));
+    RECLOG.shift(); LS.set('mk_rec_log', JSON.stringify(RECLOG)); markRecAya();
     render(); toast('↩ رجع الموضع إلى: ' + (REC ? recLabel(REC) : 'بداية الختمة'));
   }
   /* تسجيل موضع : إذا كان قبل الموضع المسجّل يُطلب التأكيد */
@@ -953,7 +967,7 @@
     ];
   }
   function hDateLabel(iso) { var g = isoDate(iso); if (!g) return iso || ''; var h = hijri(g); return h.day + ' ' + HMONTHS[h.month - 1] + ' ' + h.year + ' هـ (' + g.getDate() + ' ' + GMONTHS[g.getMonth()] + ' ' + g.getFullYear() + ')'; }
-  function showSchedule(mode) {
+  function showSchedule(mode, onDone) {
     var O = schedOptions(), resched = mode === 'resched';
     openModal(resched ? '📅 إعادة جدولة الختمة' : '📿 ختمة جديدة',
       '<p class="note">' + (resched ? 'اختر جدولا جديدا للختمة الحالية. تبقى الصفحات التي قرأتها محفوظة، ويُعاد تقسيم المصحف على المدة الجديدة.' : 'كيف تريد أن تجري الختمة الجديدة؟') + '</p><div class="sch-opts">' +
@@ -962,7 +976,7 @@
     function apply(start, days) {
       guard(function () {
         if (resched) { remapDays(days); S.cycleStart = start; LS.set('cycle_start', start); saveKH(); S.sel = null; render(); closeModal(); toast('أُعيدت جدولة الختمة: ' + days + ' يوما، من ' + hDateLabel(start)); }
-        else { S.cycleStart = start; LS.set('cycle_start', start); if (clampDays(days) !== DAYS) { DAYS = clampDays(days); KH.days = DAYS; saveKH(); } S.sel = null; render(); closeModal(); toast('بدأت الختمة الجديدة: ' + DAYS + ' يوما'); }
+        else { S.cycleStart = start; LS.set('cycle_start', start); if (clampDays(days) !== DAYS) { DAYS = clampDays(days); KH.days = DAYS; saveKH(); } S.sel = null; render(); closeModal(); if (onDone) setTimeout(onDone, 350); toast('بدأت الختمة الجديدة: ' + DAYS + ' يوما'); }
       });
     }
     document.querySelectorAll('[data-sch]').forEach(function (b) { b.onclick = function () { var o = O[+b.getAttribute('data-sch')]; apply(o.start, o.days); }; });
@@ -975,7 +989,7 @@
     var t = totals(); var h = hijri(isoDate(S.cycleStart) || new Date()) || { month: 1, year: '' };
     function doIt() {
       S.archive = S.archive.concat([{ id: Date.now(), month: HMONTHS[h.month - 1], year: h.year, startDate: S.cycleStart, endDate: localISO(new Date()), completedPages: t.pages, totalPages: TOTAL_PAGES, dateArchived: new Date().toISOString(), notes: KHS.length || KH.name !== 'الختمة' ? KH.name + (DAYS !== 30 ? ' · ' + DAYS + ' يوما' : '') : '', manuallyAdded: false }]);
-      saveArchive();
+      saveArchive(); LS.set('mk_tip_bk', '0');
       S.completed = {}; saveCompleted(); clearRead(); REC = null; LS.set('mk_rec', 'null'); RECLOG = []; LS.set('mk_rec_log', '[]');
       S.cycleStart = localISO(); LS.set('cycle_start', S.cycleStart);
       S.sel = null; render();
@@ -1082,6 +1096,7 @@
     }, 'استعادة');
   }
   function downloadBackup() {
+    LS.set('mk_last_backup', String(Date.now())); try { renderTips(); } catch (e) { }
     var txt = exportData(); var name = 'MAMINA-Khatma-sauvegarde-' + localISO() + '.json';
     var file = null;
     try { file = new File([txt], name, { type: 'application/json' }); } catch (e) { }
@@ -1359,7 +1374,7 @@
   /* ---------- démarrage ---------- */
   renderDate(); render();
   setTimeout(function () {
-    var L = window.__LOCK; if (!L || L.get()) return;
+    var L = window.__LOCK; if (!L || L.get() || FIRST_RUN) return;
     var ask = LS.get('mk_lock_ask'); if (ask === 'never') return; var last = +(ask || 0); if (Date.now() - last < 7 * 864e5) return;
     if (!$('modal').hidden || !$('reader').hidden) return;
     openModal('🔒 احمِ ختمتك', '<p>لحماية وردك وعلاماتك وأرشيفك من عبث الأطفال، أنشئ رمز دخول بسيطا: 4 أحرف أو أرقام على الأقل.</p><p class="note">الرمز اختياري. يُطلب عند فتح التطبيق وعند الإجراءات الحساسة فقط، ويمكنك تغييره أو إلغاؤه من الإعدادات.</p>' +
@@ -1372,6 +1387,84 @@
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
   if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
+  /* v2.24.0 — تنبيه عند صدور إصدار جديد : يُفحص عند العودة إلى التطبيق، ويظهر شريط «تحديث جديد متاح» */
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (had) showUpdateBar(); had = true; });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) try { navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }); } catch (e) { } });
+  })();
+  function showUpdateBar() {
+    if ($('updBar')) return;
+    var b = document.createElement('div'); b.id = 'updBar'; b.className = 'upd-bar';
+    b.innerHTML = '<span>✨ تحديث جديد للتطبيق متاح</span><button id="updGo">حدّث الآن</button><button id="updX" aria-label="لاحقا">✕</button>';
+    document.body.appendChild(b);
+    $('updGo').onclick = function () { try { saveLast(); } catch (e) { } location.reload(); };
+    $('updX').onclick = function () { b.remove(); };
+  }
+  /* v2.24.0 — حماية البيانات : طلب تخزين دائم حيث يدعمه المتصفح */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function (p) { if (!p) navigator.storage.persist(); }); } catch (e) { }
+  function isStandalone() { try { return !!(window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } }
+  function isIOS() { var u = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }
+  var installEvt = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; try { renderTips(); } catch (x) { } });
+  window.addEventListener('appinstalled', function () { installEvt = null; LS.set('mk_installed', '1'); try { renderTips(); } catch (x) { } });
+  function installHTML() {
+    if (isStandalone()) return '<p>✓ التطبيق مضاف إلى شاشتك الرئيسية، وبياناتك محفوظة فيه.</p>';
+    if (isIOS()) return '<ol class="wl-steps"><li>اضغط زر المشاركة <b>⬆︎</b> في شريط Safari.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li><li>افتح التطبيق بعد ذلك من أيقونته دائما، لا من Safari.</li></ol>' +
+      '<p class="note">مهم: إذا بقي التطبيق في Safari ولم تفتحه سبعة أيام من استعمالك Safari، قد يمحو Safari تقدّمك وعلاماتك. أما المضاف إلى الشاشة الرئيسية فلا يتأثر بذلك.</p>';
+    if (installEvt) return '<p>أضف التطبيق إلى شاشتك الرئيسية ليفتح مثل أي تطبيق، ويعمل دون اتصال، وتبقى بياناتك محفوظة.</p><button class="btn primary" id="wlInst" style="width:100%">📲 أضف التطبيق إلى الشاشة الرئيسية</button>';
+    return '<ol class="wl-steps"><li>افتح قائمة المتصفح <b>⋮</b>.</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>افتح التطبيق بعد ذلك من أيقونته.</li></ol>';
+  }
+  function bindInstall(after) { if ($('wlInst')) $('wlInst').onclick = function () { var e = installEvt; if (!e) return; e.prompt(); (e.userChoice || Promise.resolve()).then(function () { installEvt = null; if (after) after(); }); }; }
+  function showInstall() { openModal('📲 إضافة التطبيق إلى الشاشة الرئيسية', installHTML() + '<button class="btn ghost" id="wlOk" style="width:100%;margin-top:10px">حسنا</button>'); bindInstall(closeModal); $('wlOk').onclick = closeModal; }
+  /* شاشة الترحيب : أربع خطوات قصيرة، ويمكن إغلاقها في أي وقت */
+  function showWelcome(step) {
+    step = step || 0; LS.set('mk_welcomed', '1');
+    function dots(i) { return '<div class="wl-dots">' + [0, 1, 2, 3].map(function (j) { return '<i class="' + (j === i ? 'on' : '') + '"></i>'; }).join('') + '</div>'; }
+    if (step === 0) {
+      openModal('أهلا بك في ختمة مامين',
+        '<div class="wl">' + dots(0) + '<p class="wl-lead">رفيقك في ختم القرآن الكريم برواية ورش عن نافع.</p>' +
+        '<ul class="wl-list"><li>📖 وِرد يومي محسوب، تقرؤه من المصحف بصفحاته</li><li>📍 تسجّل موضعك بلمسة، فتعود إليه متى شئت</li><li>🧠 تراجع حفظك بإخفاء الآيات وكشفها</li><li>📿 أذكار وأدعية ومسبحة، ومواقيت الصلاة والأذان</li></ul>' +
+        '<p class="note">كل شيء يبقى على جهازك وحده، دون حساب ولا اتصال بأحد.</p>' +
+        '<button class="btn primary" id="wlNext" style="width:100%">ابدأ ←</button></div>');
+      $('wlNext').onclick = function () { showWelcome(1); };
+    } else if (step === 1) {
+      showSchedule('new', function () { showWelcome(2); });
+      var n = $('mBody'); if (n) n.insertAdjacentHTML('afterbegin', dots(1) + '<p class="wl-lead">متى تبدأ ختمتك؟ اختر ما يناسبك، ويمكنك تغييره لاحقا من الإعدادات.</p>');
+    } else if (step === 2) {
+      openModal('🕌 مواقيت الصلاة',
+        '<div class="wl">' + dots(2) + '<p class="wl-lead">تُحسب مواقيت الصلاة واتجاه القبلة حسب مدينتك.</p>' +
+        '<button class="btn primary" id="wlGeo" style="width:100%;margin-bottom:8px">📍 حدّد موقعي تلقائيا (مستحسن)</button>' +
+        '<button class="btn ghost" id="wlNkc" style="width:100%;margin-bottom:8px">أنا في نواكشوط</button>' +
+        '<button class="link" id="wlSkip" style="width:100%">لاحقا</button>' +
+        '<p class="note">يُستعمل الموقع لحساب المواقيت على جهازك فقط، ولا يُرسل إلى أحد.</p></div>');
+      $('wlGeo').onclick = function () { if (window.__PT && window.__PT.geo) window.__PT.geo(function () { showWelcome(3); }); else showWelcome(3); };
+      $('wlNkc').onclick = function () { if (window.__PT && window.__PT.setPlace) window.__PT.setPlace(18.0880, -15.9861, 'نواكشوط'); showWelcome(3); };
+      $('wlSkip').onclick = function () { showWelcome(3); };
+    } else {
+      openModal('📲 خطوة أخيرة', '<div class="wl">' + dots(3) + installHTML() +
+        '<button class="btn primary" id="wlDone" style="width:100%;margin-top:12px">ابدأ القراءة</button>' +
+        '<p class="note" style="text-align:center">تجد الدليل الكامل في «عن التطبيق وطريقة استعماله» أسفل الصفحة الرئيسية.</p></div>');
+      bindInstall(function () { showWelcome(3); });
+      $('wlDone').onclick = function () { closeModal(); render(); };
+    }
+  }
+  /* نصيحة واحدة في الرئيسية عند الحاجة : الإضافة إلى الشاشة الرئيسية، ثم حفظ نسخة احتياطية */
+  function renderTips() {
+    var box = $('homeTip'); if (!box) return;
+    var now = Date.now(), tip = null;
+    if (!isStandalone() && now > +(LS.get('mk_tip_inst') || 0)) tip = { k: 'mk_tip_inst', t: '📲 أضف التطبيق إلى شاشتك الرئيسية حتى تبقى بياناتك محفوظة', b: 'كيف؟', go: showInstall };
+    else {
+      var used = now - +(LS.get('mk_first_use') || now), lb = +(LS.get('mk_last_backup') || 0), has = !!(REC || (S.archive && S.archive.length) || Object.keys(READ).length);
+      if (has && used > 7 * 864e5 && now - lb > 30 * 864e5 && now > +(LS.get('mk_tip_bk') || 0)) tip = { k: 'mk_tip_bk', t: '💾 ' + (lb ? 'مضى شهر على آخر نسخة احتياطية' : 'لم تحفظ نسخة احتياطية بعد') + '. احفظها لتستعيد تقدّمك إن تغيّر الهاتف.', b: 'احفظ الآن', go: downloadBackup };
+    }
+    box.hidden = !tip; if (!tip) return;
+    box.innerHTML = '<span>' + esc(tip.t) + '</span><button class="tip-go">' + esc(tip.b) + '</button><button class="tip-x" aria-label="لاحقا">✕</button>';
+    box.querySelector('.tip-go').onclick = function () { tip.go(); };
+    box.querySelector('.tip-x').onclick = function () { LS.set(tip.k, String(Date.now() + 14 * 864e5)); renderTips(); };
+  }
+  setTimeout(function () { try { renderTips(); } catch (e) { } if (FIRST_RUN) showWelcome(0); }, 700);
   /* v2.20.0 — الملاحظات الشخصية على الآيات : { 's:a': { x: النص، p: الصفحة، t: الوقت } } */
   var NOTES = (function () { try { return JSON.parse(LS.get('mk_notes') || '{}') || {}; } catch (e) { return {}; } })();
   var notesApi = {
@@ -1438,5 +1531,13 @@
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     b.onclick = function () { if (longd) { longd = false; return; } recordAt(curPos(), 'btn'); };
   })();
-  window.__MK = { recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate };
+  /* v2.24.0 — «أبلغ عن خطأ» : يفتح رسالة بريد جاهزة (الإصدار والموضع والجهاز) إلى بريد التطبيق.
+     يبقى الزر مخفيا ما دام REPORT_EMAIL فارغا. */
+  var REPORT_EMAIL = '';
+  function reportError(where) {
+    if (!REPORT_EMAIL) return;
+    var body = 'اكتب هنا ما لاحظته:\n\n\n\n— معلومات تساعد على إصلاحه —\nالموضع: ' + (where || '—') + '\nالإصدار: ' + VERSION + '\nالجهاز: ' + (navigator.userAgent || '') + '\nالتاريخ: ' + new Date().toISOString().slice(0, 16).replace('T', ' ');
+    location.href = 'mailto:' + REPORT_EMAIL + '?subject=' + encodeURIComponent('ختمة مامين — ملاحظة أو خطأ') + '&body=' + encodeURIComponent(body);
+  }
+  window.__MK = { report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate };
 })();

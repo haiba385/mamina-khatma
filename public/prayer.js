@@ -211,5 +211,12 @@
   card.onclick = showDetail;
   renderCard(); setInterval(renderCard, 30000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) renderCard(); });
-  window.__PT = { refresh: function () { try { renderCard(); } catch (e) { } }, asr: function (d) { return times(d).asr; }, times: times, hm: hm, playAdhan: function () { return startAdhan(true); }, stopAdhan: stopAdhanAll, unlock: unlock, _au: AU, _st: function () { return { armed: armed, src: AU.getAttribute('src') || '', paused: AU.paused, url: adhanUrl }; }, mountSettings: function (box) { box.innerHTML = settingsHTML(); bindSettings(null); } };
+  /* v2.24.0 — لشاشة الترحيب : تحديد الموقع تلقائيا أو اختيار مدينة */
+  function geoSet(done) {
+    if (!navigator.geolocation) { toast('الموقع غير متاح في هذا المتصفح', 'error'); if (done) done(false); return; }
+    toast('جارٍ تحديد الموقع…');
+    navigator.geolocation.getCurrentPosition(function (p) { C.lat = Math.round(p.coords.latitude * 1e4) / 1e4; C.lng = Math.round(p.coords.longitude * 1e4) / 1e4; C.place = 'موقعي'; save(); renderCard(); toast('حُدِّد موقعك'); if (done) done(true); },
+      function () { toast('لم يُسمح بتحديد الموقع؛ يمكنك تحديده لاحقا من «أوقات الصلاة»', 'error'); if (done) done(false); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 6e5 });
+  }
+  window.__PT = { geo: geoSet, setPlace: function (lat, lng, pl) { C.lat = lat; C.lng = lng; C.place = pl; save(); renderCard(); }, refresh: function () { try { renderCard(); } catch (e) { } }, asr: function (d) { return times(d).asr; }, times: times, hm: hm, playAdhan: function () { return startAdhan(true); }, stopAdhan: stopAdhanAll, unlock: unlock, _au: AU, _st: function () { return { armed: armed, src: AU.getAttribute('src') || '', paused: AU.paused, url: adhanUrl }; }, mountSettings: function (box) { box.innerHTML = settingsHTML(); bindSettings(null); } };
 })();

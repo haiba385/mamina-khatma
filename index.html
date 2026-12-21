@@ -8,17 +8,28 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ختمة مامين">
+<!-- v2.24.0 — معاينة الرابط عند المشاركة (واتساب وغيره) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ختمة مامين">
+<meta property="og:title" content="ختمة مامين — ختم القرآن الكريم برواية ورش">
+<meta property="og:description" content="وِرد يومي من المصحف، ومراجعة الحفظ، وأذكار وأدعية، ومواقيت الصلاة. مجاني، بلا حساب ولا إعلانات.">
+<meta property="og:url" content="https://mamina-khatma.vercel.app/">
+<meta property="og:image" content="https://mamina-khatma.vercel.app/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_AR">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
 <title>ختمة مامين</title>
-<link rel="manifest" href="/manifest.json?v=2.23.0">
-<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.23.0">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.23.0">
+<link rel="manifest" href="/manifest.json?v=2.24.0">
+<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.24.0">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.24.0">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="/style.css?v=2.0.1">
+<link rel="stylesheet" href="/style.css?v=2.24.0">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.23.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.23.0">
-<link rel="stylesheet" href="/theme-dark.css?v=2.23.0">
+<link rel="stylesheet" href="/theme.css?v=2.24.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.24.0">
+<link rel="stylesheet" href="/theme-dark.css?v=2.24.0">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -110,6 +121,7 @@
           <button class="btn done" id="btnDone">✓ تمّ ورد اليوم</button>
         </div>
         <button class="link" id="btnResume" hidden></button>
+        <div class="home-tip" id="homeTip" hidden></div>
         <div class="kh-end home" id="khEndBox" hidden><div class="kh-end-t" id="khEndT"></div><button class="btn gold" id="hKhatm">🤲 دعاء ختم القرآن</button><button class="btn ghost" id="hNewKh">📿 ابدأ ختمة جديدة</button></div>
         <button class="link marks-home" id="btnMarks" hidden></button>
         <button class="link" id="btnBackToday" hidden>↩ العودة إلى ورد اليوم</button>
@@ -207,7 +219,7 @@
     </div>
 
     <p class="ayah" id="footAyah">﴿ إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ ﴾</p>
-    <footer class="foot"><button class="foot-about" data-about>عن التطبيق وطريقة استعماله · شارك التطبيق</button><br>MAMINA-Khatma © <a href="https://www.linkedin.com/in/ahmed-el-heiba-mamina-bb031a142/" target="_blank" rel="noopener" style="color:var(--teal);font-weight:600;text-decoration:underline">Pr Ahmed El Heiba Mamina</a> · نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10) · الأذكار والأدعية: حصن المسلم للقحطاني</footer>
+    <footer class="foot"><button class="foot-about" data-about>عن التطبيق وطريقة استعماله · شارك التطبيق</button><br><span class="foot-dua">رحم الله من دعا لي ولوالديّ ولمن أحب بخير</span><br>MAMINA-Khatma · نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10) · الأذكار والأدعية: حصن المسلم للقحطاني</footer>
   </main>
 
   <nav class="tabbar" id="tabbar" aria-label="الأقسام">
@@ -292,18 +304,18 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.23.0"></script>
-<script src="/app.js?v=2.23.0"></script>
-<script src="/adhkar.js?v=2.23.0"></script>
-<script src="/pagelayout.js?v=2.23.0"></script>
-<script src="/hifz.js?v=2.23.0"></script>
-<script src="/tajweed.js?v=2.23.0"></script>
-<script src="/ayah.js?v=2.23.0"></script>
-<script src="/tasmee.js?v=2.23.0"></script>
+<script src="/lock.js?v=2.24.0"></script>
+<script src="/app.js?v=2.24.0"></script>
+<script src="/adhkar.js?v=2.24.0"></script>
+<script src="/pagelayout.js?v=2.24.0"></script>
+<script src="/hifz.js?v=2.24.0"></script>
+<script src="/tajweed.js?v=2.24.0"></script>
+<script src="/ayah.js?v=2.24.0"></script>
+<script src="/tasmee.js?v=2.24.0"></script>
 <script src="/vendor/adhan-4.4.6.min.js"></script>
-<script src="/prayer.js?v=2.23.0"></script>
-<script src="/fajr.js?v=2.23.0"></script>
-<script src="/recite.js?v=2.23.0"></script>
-<script src="/about.js?v=2.23.0"></script>
+<script src="/prayer.js?v=2.24.0"></script>
+<script src="/fajr.js?v=2.24.0"></script>
+<script src="/recite.js?v=2.24.0"></script>
+<script src="/about.js?v=2.24.0"></script>
 </body>
 </html>

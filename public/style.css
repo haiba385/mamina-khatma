@@ -1,4 +1,4 @@
-@font-face{font-family:"warsh10";src:url("https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/font/warsh.10.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"warsh10";src:url("/qd/warsh/font/warsh.10.woff2") format("woff2"),url("https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/font/warsh.10.woff2") format("woff2");font-display:swap}
 :root{--em:#064e3b;--em2:#065f46;--teal:#0f766e;--gold:#f5c542;--ink:#0f172a;--mut:#64748b;--bg:#f1f5f4;--card:#fff;--ok:#059669;--warn:#d97706;--miss:#e11d48}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic","Geeza Pro",Arial,sans-serif}
