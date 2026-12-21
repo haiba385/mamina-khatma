@@ -1,10 +1,10 @@
-/* MAMINA-Khatma v2.22.1 — Pr Ahmed El Heiba Mamina
+/* MAMINA-Khatma v2.23.0 — Pr Ahmed El Heiba Mamina
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.22.1';
-  var VERSION_DATE = '20/12/2026';
+  var VERSION = '2.23.0';
+  var VERSION_DATE = '21/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function vnewer(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
@@ -174,8 +174,8 @@
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   var toastT;
   function toast(msg, type) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (type === 'error' ? ' error' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3000); }
-  function openModal(title, html) { $('mTitle').textContent = title; $('mBody').innerHTML = html; $('modal').hidden = false; }
-  function closeModal() { $('modal').hidden = true; $('mBody').innerHTML = ''; }
+  function openModal(title, html) { $('modal').classList.remove('full'); $('mTitle').textContent = title; $('mBody').innerHTML = html; $('modal').hidden = false; }
+  function closeModal() { $('modal').hidden = true; $('modal').classList.remove('full'); $('mBody').innerHTML = ''; }
   /* حماية الإجراءات الحساسة برمز الدخول (إن وُجد) — مهلة دقيقة بعد إدخال صحيح */
   var graceUntil = 0;
   function guard(fn, onCancel) {
@@ -407,6 +407,8 @@
     $('rBody').innerHTML = '<div class="loading">جارٍ تحميل الورد…</div>';
     $('reader').hidden = false; document.body.style.overflow = 'hidden';
     applyFont(); askWake(); $('rSpeed').textContent = S.speed; $('rPage').textContent = ''; $('rEdgeP').textContent = ''; applyCont();
+    /* v2.23.0 — القراءة بملء الشاشة في كل أوضاع العرض؛ لسان الحافة يُظهر الأشرطة والإعدادات. تغيير العرض من الشريط يُبقي حالته */
+    var fsOn = keepFs == null ? true : keepFs; keepFs = null; $('reader').classList.toggle('fs', fsOn); $('rEdge').classList.toggle('open', !fsOn);
     loadDay(d).then(function (rows) {
       var html = '', page = null, buf = '', psura = null;
       /* v2.17.0 — رأس كل صفحة : السورة والجزء والحزب (جدول quran-meta لورش، مطابق لترقيم مجمع الملك فهد صفحةً صفحة) */
@@ -666,12 +668,13 @@
   S.ink = LS.get('mk_ink') === 'mono' ? 'mono' : 'color';
   S.cont = S.view === 'cont';
   function isSlide() { return S.turn === 'slide' && S.view !== 'cont'; }
+  var keepFs = null;
   function applyCont() {
     S.cont = S.view === 'cont';
     var b = $('rBody'), rd = $('reader');
     b.classList.toggle('cont', S.cont); b.classList.toggle('slide', isSlide()); b.classList.toggle('ppv', S.view === 'print');
-    rd.classList.toggle('fs', S.cont); rd.classList.toggle('mono', S.ink === 'mono'); rd.classList.toggle('slidev', isSlide());
-    $('rEdge').hidden = !S.cont; $('rEdge').classList.remove('open');
+    rd.classList.toggle('mono', S.ink === 'mono'); rd.classList.toggle('slidev', isSlide());
+    $('rEdge').hidden = false;
     $('rCont').classList.toggle('on', S.cont); $('rViewP').classList.toggle('on', S.view === 'print'); $('rViewB').classList.toggle('on', S.view === 'big');
     $('rTurnS').classList.toggle('on', S.turn !== 'slide'); $('rTurnL').classList.toggle('on', S.turn === 'slide'); $('rTurnL').disabled = S.cont; $('rTurnS').disabled = S.cont;
     $('rInkC').classList.toggle('on', S.ink !== 'mono'); $('rInkM').classList.toggle('on', S.ink === 'mono');
@@ -681,7 +684,7 @@
     $('rViewPop').hidden = true;
     if (v === S.view) return;
     var p = pageInView(); S.view = v; LS.set('mk_view', v); LS.set('mk_cont', v === 'cont' ? '1' : '0');
-    if (!$('reader').hidden && curDay != null) { applyCont(); openReader(curDay, p); }
+    if (!$('reader').hidden && curDay != null) { keepFs = $('reader').classList.contains('fs'); applyCont(); openReader(curDay, p); }
     toast(v === 'cont' ? 'قراءة متصلة — الزر على الحافة اليسرى يُظهر الإعدادات' : v === 'print' ? 'صفحات المصحف المطبوع' : 'خط كبير');
   }
   function setCont(on) { setView(on ? 'cont' : (LS.get('mk_view_prev') || 'big')); }
@@ -706,7 +709,7 @@
     });
   }
   /* الشريط السفلي : رقم الصفحة، والانتقال، والإخفاء، والقائمة */
-  function footPage() { var p = pageInView(); $('rFPage').textContent = p ? arNum(p) + ' / ' + arNum(TOTAL_PAGES) : '—'; }
+  function footPage() { var p = pageInView(); $('rFPage').textContent = p ? arNum(p) + ' / ' + arNum(TOTAL_PAGES) : '—'; if (p) $('rEdgeP').textContent = arNum(p); }
   function goRel(dlt) {
     var p = pageInView(); if (!p) return; var q = p + dlt; if (q < 1 || q > TOTAL_PAGES) return;
     var r = dayRange(curDay);
@@ -725,7 +728,7 @@
     if (scrollTimer) { cancelAnimationFrame(scrollTimer); scrollTimer = null; }
     $('rPlay').textContent = '▶'; $('rPlay').classList.remove('on');
     var R = $('reader'); R.classList.remove('scrolling'); holdScroll = false; clearTimeout(holdT);
-    if (autoFs) { autoFs = false; R.classList.remove('fs'); $('rEdge').classList.remove('open'); $('rEdge').hidden = !S.cont; }
+    if (autoFs) { autoFs = false; R.classList.remove('fs'); $('rEdge').classList.add('open'); $('rEdge').hidden = false; }
   }
   function startScroll() {
     var body = $('rBody'), lastT = null, R = $('reader');

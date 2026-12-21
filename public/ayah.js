@@ -37,6 +37,8 @@
       '<label class="hd-lbl">التفسير</label><select class="field" id="aySel">' + TAFS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === cur ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
       '<div id="ayTf" class="tf-body"><div class="loading">جارٍ تحميل التفسير…</div></div>' +
       '<p class="note tf-src">نص التفسير من مشروع tafsir_api المفتوح (المأخوذ من quran.com)، ويُعرض كما هو دون تعديل. يحتاج إلى اتصال عند أول فتح.</p>');
+    /* v2.23.0 — بطاقة الآية والتفسير بملء الشاشة */
+    $('modal').classList.add('full'); $('mBody').parentNode.scrollTop = 0;
     $('ayMark').onclick = function () { MK.closeModal(); if (page) MK.addMarkAt(page, s + ':' + a); };
     $('ayRec').onclick = function () { MK.closeModal(); if (page && MK.recordAt) MK.recordAt(s + ':' + a, page); };
     var NK = s + ':' + a, notes = MK.notes ? MK.notes.all() : {};
