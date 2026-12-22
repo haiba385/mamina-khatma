@@ -1,7 +1,7 @@
-/* MAMINA-Khatma service worker v2.24.0 */
-const CACHE = 'mk-v2.24.0';
+/* MAMINA-Khatma service worker v2.25.0 */
+const CACHE = 'mk-v2.25.0';
 const CDN = 'https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/';
-const SHELL = ['/', '/style.css?v=2.24.0', '/style2.css?v=2.1.0', '/theme.css?v=2.24.0', '/theme-c.css?v=2.24.0', '/theme-dark.css?v=2.24.0', '/lock.js?v=2.24.0', '/app.js?v=2.24.0', '/adhkar.js?v=2.24.0', '/pagelayout.js?v=2.24.0', '/hifz.js?v=2.24.0', '/about.js?v=2.24.0', '/prayer.js?v=2.24.0', '/fajr.js?v=2.24.0', '/recite.js?v=2.24.0', '/vendor/adhan-4.4.6.min.js', '/tajweed.js?v=2.24.0', '/ayah.js?v=2.24.0', '/tasmee.js?v=2.24.0', '/data/warsh2hafs.json', '/fonts/scheherazade-new-ar-700.woff2', '/fonts/scheherazade-new-ar-400.woff2', '/fonts/amiri-quran-ar-400.woff2', '/img/chinguetti-deco.webp?v=2.24.0', '/manifest.json?v=2.24.0', '/data/meta.json', '/data/nav.json', '/data/pagemeta.json', '/data/warsh-lines.json', '/data/adhkar.json', '/icons/icon-192.png?v=2.24.0', '/icons/icon-512.png?v=2.24.0', '/icons/icon-maskable-512.png?v=2.24.0', '/icons/apple-touch-icon.png?v=2.24.0', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
+const SHELL = ['/', '/style.css?v=2.25.0', '/style2.css?v=2.1.0', '/theme.css?v=2.25.0', '/theme-c.css?v=2.25.0', '/theme-dark.css?v=2.25.0', '/lock.js?v=2.25.0', '/app.js?v=2.25.0', '/adhkar.js?v=2.25.0', '/pagelayout.js?v=2.25.0', '/hifz.js?v=2.25.0', '/about.js?v=2.25.0', '/prayer.js?v=2.25.0', '/fajr.js?v=2.25.0', '/recite.js?v=2.25.0', '/offline.js?v=2.25.0', '/vendor/adhan-4.4.6.min.js', '/tajweed.js?v=2.25.0', '/ayah.js?v=2.25.0', '/tasmee.js?v=2.25.0', '/data/warsh2hafs.json', '/fonts/scheherazade-new-ar-700.woff2', '/fonts/scheherazade-new-ar-400.woff2', '/fonts/amiri-quran-ar-400.woff2', '/img/chinguetti-deco.webp?v=2.25.0', '/manifest.json?v=2.25.0', '/data/meta.json', '/data/nav.json', '/data/pagemeta.json', '/data/warsh-lines.json', '/data/adhkar.json', '/icons/icon-192.png?v=2.25.0', '/icons/icon-512.png?v=2.25.0', '/icons/icon-maskable-512.png?v=2.25.0', '/icons/apple-touch-icon.png?v=2.25.0', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
 const REMOTE = ['/qd/warsh/font/warsh.10.woff2', '/qd/warsh/data/warshData_v10.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -15,9 +15,27 @@ self.addEventListener('activate', e => {
     for (const u of REMOTE) { try { if (!(await c.match(u))) { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await c.put(u, r); } } catch (err) {} }
   })());
 });
+/* v2.25.0 — التلاوات المحفوظة للاستماع دون اتصال : تُقرأ من «khatma-audio-v1»، مع إجابة طلب الأجزاء (Range) بـ 206 */
+const AUDIO_CACHE = 'khatma-audio-v1';
+const AUDIO_HOSTS = ['cdn.mp3quran.net', 'everyayah.com', 'www.mp3quran.net'];
+async function fromAudioCache(req) {
+  const c = await caches.open(AUDIO_CACHE);
+  const m = await c.match(req.url, { ignoreVary: true });
+  if (!m) return fetch(req);
+  const range = req.headers.get('range');
+  if (!range || m.type === 'opaque') return m;
+  const buf = await m.arrayBuffer(), size = buf.byteLength;
+  const mm = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  let a = mm[1] ? parseInt(mm[1], 10) : 0, b = mm[2] ? parseInt(mm[2], 10) : size - 1;
+  if (!mm[1] && mm[2]) { a = Math.max(0, size - parseInt(mm[2], 10)); b = size - 1; }
+  b = Math.min(b, size - 1);
+  if (a > b || a >= size) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+  return new Response(buf.slice(a, b + 1), { status: 206, statusText: 'Partial Content', headers: { 'Content-Type': m.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': 'bytes ' + a + '-' + b + '/' + size, 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes' } });
+}
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
+  if (AUDIO_HOSTS.indexOf(u.hostname) >= 0) { e.respondWith(fromAudioCache(e.request).catch(() => fetch(e.request))); return; }
   const sameOrigin = u.origin === location.origin;
   if (!sameOrigin && !e.request.url.startsWith(CDN)) return;
   if (sameOrigin && e.request.mode === 'navigate') {

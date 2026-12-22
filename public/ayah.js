@@ -31,7 +31,7 @@
   function open(s, a, page) {
     var name = MK.S.meta ? MK.S.meta.suras[s] : s, cur = pref();
     MK.openModal('سورة ' + name + ' · الآية ' + a,
-      '<div class="ay-actions"><button class="btn primary sm" id="ayRec">📖 سأبدأ من هذه الآية في المرة القادمة</button><button class="btn ghost sm" id="ayMark">🔖 علامة عند هذه الآية</button></div>' +
+      '<div class="ay-actions"><button class="btn primary sm" id="ayRec">📖 سأبدأ من هذه الآية في المرة القادمة</button><button class="btn ghost sm" id="ayMark">🔖 علامة عند هذه الآية</button><button class="btn ghost sm" id="ayListen">🎧 استمع من هذه الآية</button></div>' +
       /* v2.20.0 — ملاحظة شخصية على الآية */
       '<div class="ay-note"><label class="hd-lbl">✍ ملاحظتي على هذه الآية</label><textarea class="field" id="ayNote" rows="2" placeholder="فائدة، متشابه، موضع مراجعة…"></textarea><small class="note" id="ayNoteS"></small></div>' +
       '<label class="hd-lbl">التفسير</label><select class="field" id="aySel">' + TAFS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === cur ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
@@ -42,6 +42,7 @@
     /* v2.23.0 — بطاقة الآية والتفسير بملء الشاشة */
     $('modal').classList.add('full'); $('mBody').parentNode.scrollTop = 0;
     $('ayMark').onclick = function () { MK.closeModal(); if (page) MK.addMarkAt(page, s + ':' + a); };
+    if ($('ayListen')) $('ayListen').onclick = function () { MK.closeModal(); if (window.__RECITE) window.__RECITE.start(+s, +a); };
     $('ayRec').onclick = function () { MK.closeModal(); if (page && MK.recordAt) MK.recordAt(s + ':' + a, page); };
     var NK = s + ':' + a, notes = MK.notes ? MK.notes.all() : {};
     $('ayNote').value = notes[NK] ? notes[NK].x : '';

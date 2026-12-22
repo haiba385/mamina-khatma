@@ -303,7 +303,7 @@
     $('hrDock').innerHTML =
       '<div class="hd-cnt" id="hdCnt"></div>' +
       '<div class="hd-sec">تلاوة القارئ (ورش)</div>' +
-      '<div class="hd-row hd-qari"><button class="btn primary sm" id="hdQari"><svg class="ico"><use href="#i-play"/></svg> استمع للمقطع</button><select class="field hd-sel" id="hdQ">' + Object.keys(QARI).map(function (k) { return '<option value="' + k + '"' + (k === (H.qr || 'jz') ? ' selected' : '') + '>' + QARI[k].n + '</option>'; }).join('') + '</select></div>' +
+      '<div class="hd-row hd-qari"><button class="btn primary sm" id="hdQari"><svg class="ico"><use href="#i-play"/></svg> استمع للمقطع</button><select class="field hd-sel" id="hdQ">' + Object.keys(QARI).map(function (k) { return '<option value="' + k + '"' + (k === (H.qr || 'jz') ? ' selected' : '') + '>' + QARI[k].n + '</option>'; }).join('') + '</select><button class="btn ghost sm" id="hdOffl" title="حفظ المقطع للاستماع دون اتصال">⬇</button></div>' +
       '<div class="hd-row hd-reps"><label><span class="hd-lbl">تكرار كل آية</span><select class="field hd-sel" id="hdAr">' + [1, 2, 3, 5, 10].map(function (n) { return '<option value="' + n + '"' + (n === (H.ar || 3) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label><label><span class="hd-lbl">تكرار المقطع كاملا</span><select class="field hd-sel" id="hdSr">' + [1, 2, 3, 5, 10, 0].map(function (n) { return '<option value="' + n + '"' + (n === (H.sr === undefined ? 1 : H.sr) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label></div>' +
       '<div class="hd-row hd-rate-row"><span class="hd-lbl">سرعة التلاوة</span>' + rateChips() + '</div>' +
       '<div class="hd-row"><button class="btn ghost sm" id="hdQSave">⬇ احفظ تلاوة القارئ لهذا المقطع في هاتفي</button></div>' +
@@ -320,6 +320,7 @@
     if (window.__TASMEE) { window.__TASMEE.refresh(); window.__TASMEE.tools(); } else $('hdTs').hidden = true;
     $('hdRate').onclick = function (e) { var c = e.target.closest('[data-rate]'); if (c) setRate(+c.getAttribute('data-rate')); };
     $('hdQ').onchange = function () { H.qr = $('hdQ').value; save(); stopQari(); };
+    if ($('hdOffl')) $('hdOffl').onclick = function () { if (window.__OFFL) window.__OFFL.saveHifz(); };
     $('hdAr').onchange = function () { H.ar = +$('hdAr').value; save(); };
     $('hdSr').onchange = function () { H.sr = +$('hdSr').value; save(); };
     $('hdQSave').onclick = saveQari;
@@ -484,7 +485,12 @@
     Q.rep = 0; Q.i++; if (Q.i >= Q.list.length) return stopQari(); setTimeout(qStep, 300);
   });
 
-  window.__HIFZ = { curItem: function () { return curIt; }, curLabel: function () { return curIt ? rangeText(curIt) : ''; }, render: render, openReader: openReader, openRange: openRange, ayaWords: ayaWords, rowOf: rowOf, cur: function () { return curIt ? rangeRows(curIt) : []; }, setHidden: function (v) { if (v !== hidden) $('hrHide').click(); } };
+  function segUrls() {
+    if (!curIt) return Promise.resolve(null);
+    var qk = H.qr || 'jz', q = QARI[qk];
+    return mapP().then(function () { var u = []; rangeRows(curIt).forEach(function (r) { filesFor(q, r[1], r[2]).forEach(function (x) { if (u.indexOf(x) < 0) u.push(x); }); }); return { urls: u, label: rangeText(curIt), qari: q.n, key: qk + ':' + rangeText(curIt) }; });
+  }
+  window.__HIFZ = { segUrls: segUrls, curItem: function () { return curIt; }, curLabel: function () { return curIt ? rangeText(curIt) : ''; }, render: render, openReader: openReader, openRange: openRange, ayaWords: ayaWords, rowOf: rowOf, cur: function () { return curIt ? rangeRows(curIt) : []; }, setHidden: function (v) { if (v !== hidden) $('hrHide').click(); } };
   if (document.body.getAttribute('data-tab') === 'hifz') render();
   window.__HIFZSET = { rate: rate, setRate: setRate, rates: RATES, fs: function () { return H.fs || 32; }, setFs: function (v) { H.fs = Math.max(20, Math.min(48, v)); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); return H.fs; } };
 })();

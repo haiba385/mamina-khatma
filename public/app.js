@@ -1,10 +1,10 @@
-/* MAMINA-Khatma v2.24.0
+/* MAMINA-Khatma v2.25.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.24.0';
-  var VERSION_DATE = '21/12/2026';
+  var VERSION = '2.25.0';
+  var VERSION_DATE = '22/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function vnewer(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
@@ -736,21 +736,21 @@
     if (smooth) b.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' }); else b.scrollTop = el.offsetTop - 8;
   }
   /* v2.22.1 — الحركة التلقائية : ملء الشاشة أثناءها؛ اللمس العابر وكشف الكلمات لا يوقفانها؛
-     الإيقاف بنقرتين سريعتين على النص أو بزر ⏸ (من لسان الحافة). سحب الصفحة بالإصبع في القراءة العادية يحرّكها ثم تستأنف الحركة. */
+     الإيقاف بنقرتين سريعتين على النص أو بزر ⇊ (من لسان الحافة). سحب الصفحة بالإصبع في القراءة العادية يحرّكها ثم تستأنف الحركة. */
   var autoFs = false, holdScroll = false, holdT = null;
   function stopScroll() {
     if (scrollTimer) { cancelAnimationFrame(scrollTimer); scrollTimer = null; }
-    $('rPlay').textContent = '▶'; $('rPlay').classList.remove('on');
+    $('rPlay').textContent = '⇊'; $('rPlay').classList.remove('on');
     var R = $('reader'); R.classList.remove('scrolling'); holdScroll = false; clearTimeout(holdT);
     if (autoFs) { autoFs = false; R.classList.remove('fs'); $('rEdge').classList.add('open'); $('rEdge').hidden = false; }
   }
   function startScroll() {
     var body = $('rBody'), lastT = null, R = $('reader');
-    $('rPlay').textContent = '⏸'; $('rPlay').classList.add('on');
+    $('rPlay').textContent = '⇊'; $('rPlay').classList.add('on'); try { if (window.__RECITE) window.__RECITE.pauseForScroll(); } catch (e) { }
     R.classList.add('scrolling');
     if (!R.classList.contains('fs')) { autoFs = true; R.classList.add('fs'); }
     $('rEdge').hidden = false; $('rEdge').classList.remove('open');
-    if (!LS.get('mk_scroll_hint')) { LS.set('mk_scroll_hint', '1'); toast('للإيقاف: انقر مرتين بسرعة على النص، أو المس لسان الحافة ثم ⏸'); }
+    if (!LS.get('mk_scroll_hint')) { LS.set('mk_scroll_hint', '1'); toast('للإيقاف: انقر مرتين بسرعة على النص، أو المس لسان الحافة ثم زر الحركة ⇊'); }
     function step(t) {
       if (lastT != null && !holdScroll) { scrollAcc += (t - lastT) / 1000 * (6 + S.speed * 6); var px = Math.floor(scrollAcc); if (px) { body.scrollTop += px; scrollAcc -= px; } }
       lastT = t;
@@ -874,7 +874,7 @@
   function showMushaf(target, opt) {
     opt = opt || {};
     var h = '';
-    if (opt.reader) h += '<div class="rm-acts"><button class="btn primary" id="rmRecite">🎧 استمع للسورة مع تظليل الآية</button><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🔁 اسمع وكرّر هذه الصفحة</button></div>';
+    if (opt.reader) h += '<div class="rm-acts"><button class="btn primary" id="rmRecite">🎧 استمع من الآية الظاهرة مع تظليلها</button><button class="btn ghost" id="rmReader">🎙 اختيار القارئ</button><button class="btn ghost" id="rmOffl">⬇ الاستماع دون اتصال</button><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🔁 اسمع وكرّر هذه الصفحة</button></div>';
     h += '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔎 ابحث في نص القرآن: كلمة أو عبارة"><div id="qsOut"></div></div>';
     if (REC) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">📖 إلى موضعك: ' + esc(recLabel(REC)) + '</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604"><button id="goBtn">↩</button></div></div>';
@@ -898,6 +898,8 @@
     if (q('goLast')) q('goLast').onclick = function () { closeModal(); openRec(); };
     if (q('rmMark')) q('rmMark').onclick = function () { closeModal(); addMark(); };
     if (q('rmRecite')) q('rmRecite').onclick = function () { closeModal(); if (window.__RECITE) window.__RECITE.choose(); };
+    if (q('rmOffl')) q('rmOffl').onclick = function () { closeModal(); if (window.__OFFL) setTimeout(window.__OFFL.choose, 60); };
+    if (q('rmReader')) q('rmReader').onclick = function () { closeModal(); if (window.__RECITE) setTimeout(function () { window.__RECITE.chooseReader(); }, 60); };
     if (q('rmListen')) q('rmListen').onclick = function () {
       var els = $('rBody').querySelectorAll('.aya[data-p="' + opt.reader + '"]'); if (!els.length || !window.__HIFZ || !window.__HIFZ.openRange) return;
       var f = els[0].getAttribute('data-k').split(':'), l = els[els.length - 1].getAttribute('data-k').split(':');
@@ -1176,6 +1178,7 @@
         '<div class="chips" id="cQuick"><button class="chip" data-cq="hm">أول الشهر الهجري الحالي</button><button class="chip" data-cq="hp">أول الشهر الهجري الماضي</button><button class="chip" data-cq="td">اليوم</button></div>' +
         '<p class="note">اليوم الأول للختمة هو تاريخ البدء، والختمة 30 يوما. إن تجاوزتَ المدة لا تبدأ ختمة جديدة تلقائيا: يبقى ما فاتك دَينا تستدركه، ويُبيَّن كم مضى على انتهاء المدة. تغيير التاريخ لا يمسح شيئا من تقدّمك.</p>' +
         '<button class="btn ghost" id="bReset">بدء ختمة جديدة دون حفظ في السجل</button>') +
+      sec('🎧', 'الاستماع دون اتصال', '<p class="note">احفظ تلاوة سورة أو ورد أو جزء أو المصحف كاملا في هاتفك، لتسمعها دون إنترنت.</p><button class="btn ghost" id="bOffl" style="width:100%">🎧 التلاوات المحفوظة</button>') +
       sec('🔒', 'قفل التطبيق', '<div id="lkSet"></div>') +
       sec('💾', 'النسخ الاحتياطي',
         '<p class="note">بياناتك محفوظة في هذا الجهاز فقط. احفظ نسخة احتياطية بانتظام، خاصة قبل تغيير الهاتف أو مسح بيانات المتصفح.</p>' +
@@ -1223,6 +1226,7 @@
     chipSet('tnChips', 'data-tn', function (v) { S.turn = v; LS.set('mk_turn', v); applyCont(); });
     chipSet('ikChips', 'data-ik', setInk);
     $('qfChips').onclick = function (e) { var c = e.target.closest('[data-qf]'); if (!c) return; setQFont(c.getAttribute('data-qf')); $('qfChips').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === c); }); };
+    if ($('bOffl')) $('bOffl').onclick = function () { if (window.__OFFL) window.__OFFL.manage(); };
     $('bExport').onclick = downloadBackup;
     $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };
     $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { var txt = r.result; guard(function () { importData(txt); }); }; r.readAsText(f); };
@@ -1360,7 +1364,7 @@
     if (!scrollTimer) return;
     e.stopImmediatePropagation(); e.preventDefault();
     var now = Date.now(), near = Math.abs(e.clientX - lastTapX) < 60 && Math.abs(e.clientY - lastTapY) < 60;
-    if (now - lastTapT < 380 && near) { lastTapT = 0; stopScroll(); toast('⏸ توقفت الحركة'); return; }
+    if (now - lastTapT < 380 && near) { lastTapT = 0; stopScroll(); toast('توقفت الحركة'); return; }
     lastTapT = now; lastTapX = e.clientX; lastTapY = e.clientY;
     if ($('rBody').classList.contains('masked')) rReveal(e.clientX, e.clientY);
   }, true);
@@ -1539,5 +1543,5 @@
     var body = 'اكتب هنا ما لاحظته:\n\n\n\n— معلومات تساعد على إصلاحه —\nالموضع: ' + (where || '—') + '\nالإصدار: ' + VERSION + '\nالجهاز: ' + (navigator.userAgent || '') + '\nالتاريخ: ' + new Date().toISOString().slice(0, 16).replace('T', ' ');
     location.href = 'mailto:' + REPORT_EMAIL + '?subject=' + encodeURIComponent('ختمة مامين — ملاحظة أو خطأ') + '&body=' + encodeURIComponent(body);
   }
-  window.__MK = { report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate };
+  window.__MK = { report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate, dayRange: dayRange, stopScroll: function () { stopScroll(); }, wirdEnd: function () { return curDay ? dayRange(curDay).end : null; } };
 })();

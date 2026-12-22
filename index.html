@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ختمة مامين">
-<!-- v2.24.0 — معاينة الرابط عند المشاركة (واتساب وغيره) -->
+<!-- v2.25.0 — معاينة الرابط عند المشاركة (واتساب وغيره) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ختمة مامين">
 <meta property="og:title" content="ختمة مامين — ختم القرآن الكريم برواية ورش">
@@ -21,15 +21,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
 <title>ختمة مامين</title>
-<link rel="manifest" href="/manifest.json?v=2.24.0">
-<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.24.0">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.24.0">
+<link rel="manifest" href="/manifest.json?v=2.25.0">
+<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.25.0">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.25.0">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="/style.css?v=2.24.0">
+<link rel="stylesheet" href="/style.css?v=2.25.0">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.24.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.24.0">
-<link rel="stylesheet" href="/theme-dark.css?v=2.24.0">
+<link rel="stylesheet" href="/theme.css?v=2.25.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.25.0">
+<link rel="stylesheet" href="/theme-dark.css?v=2.25.0">
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -261,13 +261,14 @@
   <div class="reader-bar">
     <button class="icon-btn dark" id="rClose" aria-label="إغلاق">✕</button>
     <div class="reader-title"><span id="rTitle"></span><small id="rPage"></small></div>
+    <button class="icon-btn dark listen-btn" id="rListen" aria-label="استمع للتلاوة من الآية الظاهرة">🎧</button>
     <button class="icon-btn dark rec-btn" id="rRec" aria-label="سجّل موضع الورد هنا (اضغط مطوّلا للعلامات)">📖</button>
     <button class="icon-btn dark" id="rNight" aria-label="الوضع الليلي"><svg class="ico"><use href="#i-moon"/></svg></button>
   </div>
   <div class="r-prog" aria-hidden="true"><i id="rProgBar"></i><span id="rProgT"></span></div>
   <div class="reader-tools2">
     <div class="grp"><button class="icon-btn dark" id="rSmaller" aria-label="تصغير الخط">ا-</button><button class="icon-btn dark" id="rBigger" aria-label="تكبير الخط">ا+</button></div>
-    <div class="grp"><button class="icon-btn dark" id="rSlower" aria-label="إبطاء التمرير">−</button><button class="icon-btn dark play" id="rPlay" aria-label="التمرير التلقائي">▶</button><span class="spd">السرعة <b id="rSpeed">3</b></span><button class="icon-btn dark" id="rFaster" aria-label="تسريع التمرير">+</button></div>
+    <div class="grp"><button class="icon-btn dark" id="rSlower" aria-label="إبطاء التمرير">−</button><button class="icon-btn dark play scroll-btn" id="rPlay" aria-label="الحركة التلقائية للنص (تمرير)">⇊</button><span class="spd">السرعة <b id="rSpeed">3</b></span><button class="icon-btn dark" id="rFaster" aria-label="تسريع التمرير">+</button></div>
     </div>
   <div class="reader-body" id="rBody"></div>
   <button class="fs-edge" id="rEdge" aria-label="إظهار الإعدادات" hidden><span>⚙</span><small id="rEdgeP"></small></button>
@@ -304,18 +305,19 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.24.0"></script>
-<script src="/app.js?v=2.24.0"></script>
-<script src="/adhkar.js?v=2.24.0"></script>
-<script src="/pagelayout.js?v=2.24.0"></script>
-<script src="/hifz.js?v=2.24.0"></script>
-<script src="/tajweed.js?v=2.24.0"></script>
-<script src="/ayah.js?v=2.24.0"></script>
-<script src="/tasmee.js?v=2.24.0"></script>
+<script src="/lock.js?v=2.25.0"></script>
+<script src="/app.js?v=2.25.0"></script>
+<script src="/adhkar.js?v=2.25.0"></script>
+<script src="/pagelayout.js?v=2.25.0"></script>
+<script src="/hifz.js?v=2.25.0"></script>
+<script src="/tajweed.js?v=2.25.0"></script>
+<script src="/ayah.js?v=2.25.0"></script>
+<script src="/tasmee.js?v=2.25.0"></script>
 <script src="/vendor/adhan-4.4.6.min.js"></script>
-<script src="/prayer.js?v=2.24.0"></script>
-<script src="/fajr.js?v=2.24.0"></script>
-<script src="/recite.js?v=2.24.0"></script>
-<script src="/about.js?v=2.24.0"></script>
+<script src="/prayer.js?v=2.25.0"></script>
+<script src="/fajr.js?v=2.25.0"></script>
+<script src="/recite.js?v=2.25.0"></script>
+<script src="/offline.js?v=2.25.0"></script>
+<script src="/about.js?v=2.25.0"></script>
 </body>
 </html>

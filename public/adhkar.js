@@ -118,9 +118,9 @@
     return { t: base.t, i: list };
   }
   function adkProgress(s) {
-    var st = adkState()[s], ch = chapterOf(s), done = 0;
-    ch.i.forEach(function (it) { if ((st[it.key] || 0) >= it.c) done++; });
-    return { done: done, total: ch.i.length };
+    var st = adkState()[s], ch = chapterOf(s), done = 0, skip = 0;
+    ch.i.forEach(function (it) { if ((st[it.key] || 0) >= it.c) done++; else if (st['skip:' + it.key]) skip++; });
+    return { done: done, skip: skip, total: ch.i.length };
   }
   /* v2.18.0 — قراءة متتالية : الأذكار أو أدعية الباب نصا متصلا بملء الشاشة، بلا مصدر ولا عدّاد ولا أزرار ؛
      يبقى عدد التكرار صغيرا بعد الذكر، وبين الذكرين زخرفة خفيفة ؛ زر الحافة يُظهر الشريط (العنوان، حجم الخط، الإغلاق) */
@@ -158,12 +158,14 @@
       var ch = chapterOf(seg), st = adkState()[seg];
       var h = '';
       ch.i.forEach(function (it, k) {
-        var n = Math.min(st[it.key] || 0, it.c), done = n >= it.c;
-        h += '<article class="dk' + (done ? ' done' : '') + (it.own ? ' dk-own' : '') + '" data-k="' + k + '">' +
+        var n = Math.min(st[it.key] || 0, it.c), done = n >= it.c, sk = !done && !!st['skip:' + it.key];
+        h += '<article class="dk' + (done ? ' done' : '') + (sk ? ' skip' : '') + (it.own ? ' dk-own' : '') + '" data-k="' + k + '">' +
           '<div class="dk-top"><span class="dk-no">' + (k + 1) + '</span>' + (seg === 'j' && !it.own ? '' : '<span class="dk-cnt">' + plural(it.c) + '</span>') +
           (it.own ? '<span class="dk-tag">ذكر خاص</span><button class="dk-edit" data-edit="' + it.own + '" aria-label="تعديل">✎</button>' : '') +
           (it.a ? '<button class="dk-play" data-play="' + k + '" aria-label="استماع"><svg class="ico"><use href="#i-play"/></svg></button>' : '') +
-          (n > 0 && !done ? '<button class="dk-undo" data-undo="' + k + '" aria-label="تراجع">↶</button>' : '') + '</div>' +
+          (n > 0 ? '<button class="dk-undo" data-undo="' + k + '" aria-label="تراجع">↶</button>' : '') +
+          (it.c >= 100 && !done ? (sk ? '<button class="dk-skip on" data-unskip="' + k + '">↶ عودة إليه</button>' : '<button class="dk-skip" data-skip="' + k + '" aria-label="تخطّ هذا الذكر اليوم">⤼ تخطٍّ</button>') : '') + '</div>' +
+          (sk ? '<div class="dk-skiplbl">تُرك اليوم</div>' : '') +
           '<div class="dk-text">' + textHTML(it.x) + '</div>' +
           '<div class="dk-foot"><div class="dk-pills">' + pills(n, it.c) + '</div>' +
           (it.r ? '<details class="dk-ref"><summary>المصدر</summary>' + textHTML(it.r) + '</details>' : '') + '</div>' +
@@ -181,7 +183,7 @@
   function updAdkHead() {
     var p = adkProgress(seg);
     $('adkBar').style.width = Math.round(p.done / p.total * 100) + '%';
-    $('adkCount').textContent = (p.done === p.total ? '✓ اكتمل ' : 'أتممت ') + p.done + ' من ' + p.total + (seg === 'j' ? ' فقرة' : ' ذكرا');
+    $('adkCount').textContent = (p.done === p.total ? '✓ اكتمل ' : 'أتممت ') + p.done + ' من ' + p.total + (seg === 'j' ? ' فقرة' : ' ذكرا') + (p.skip ? ' · تركت ' + p.skip : '');
   }
   function tapDhikr(k, delta) {
     var ch = chapterOf(seg), it = ch.i[k], st = adkState()[seg];
@@ -195,14 +197,15 @@
     el.classList.toggle('done', done);
     el.querySelector('.dk-pills').innerHTML = pills(n, it.c);
     var top = el.querySelector('.dk-top'), u = top.querySelector('.dk-undo');
-    if (n > 0 && !done && !u) top.insertAdjacentHTML('beforeend', '<button class="dk-undo" data-undo="' + k + '" aria-label="تراجع">↶</button>');
-    if ((n === 0 || done) && u) u.remove();
+    if (n > 0 && !u) top.insertAdjacentHTML('beforeend', '<button class="dk-undo" data-undo="' + k + '" aria-label="تراجع">↶</button>');
+    if (n === 0 && u) u.remove();
+    var skb = top.querySelector('.dk-skip'); if (skb) skb.hidden = done;
     updAdkHead();
     if (delta > 0) {
       vib(15);
       if (done) {
         vib([30, 40, 30]);
-        var next = $('adkList').querySelector('.dk:not(.done)');
+        var next = $('adkList').querySelector('.dk:not(.done):not(.skip)');
         if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250);
         else toast(seg === 'm' ? 'تمّت أذكار الصباح — تقبّل الله' : seg === 'e' ? 'تمّت أذكار المساء — تقبّل الله' : 'تمّ الدعاء — تقبّل الله');
       }
@@ -214,6 +217,15 @@
     var ed = e.target.closest('[data-edit]'); if (ed) { ownModal(+ed.getAttribute('data-edit')); return; }
     var pl = e.target.closest('[data-play]'); if (pl) { playAdk(parseInt(pl.getAttribute('data-play'), 10), false); return; }
     var u = e.target.closest('[data-undo]'); if (u) { tapDhikr(parseInt(u.getAttribute('data-undo'), 10), -1); return; }
+    var sk = e.target.closest('[data-skip],[data-unskip]');
+    if (sk) {
+      var kk = parseInt(sk.getAttribute('data-skip') || sk.getAttribute('data-unskip'), 10), it0 = chapterOf(seg).i[kk], st0 = adkState()[seg], on = sk.hasAttribute('data-skip');
+      if (on) st0['skip:' + it0.key] = 1; else delete st0['skip:' + it0.key];
+      saveAdk(); renderAdhkar();
+      if (on) { setTimeout(function () { var nx = $('adkList').querySelector('.dk:not(.done):not(.skip)'); if (nx) nx.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); toast('تُرك هذا الذكر اليوم، ويعود في الجلسة القادمة'); }
+      return;
+    }
+    if (e.target.closest('.dk.skip')) return;
     var c = e.target.closest('.dk'); if (c && !c.classList.contains('done')) tapDhikr(parseInt(c.getAttribute('data-k'), 10), 1);
   });
   function ownModal(id) {
