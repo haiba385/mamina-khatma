@@ -1,10 +1,10 @@
-/* MAMINA-Khatma v2.25.0
+/* MAMINA-Khatma v2.26.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.25.0';
-  var VERSION_DATE = '22/12/2026';
+  var VERSION = '2.26.0';
+  var VERSION_DATE = '23/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function vnewer(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
@@ -1415,13 +1415,17 @@
   window.addEventListener('appinstalled', function () { installEvt = null; LS.set('mk_installed', '1'); try { renderTips(); } catch (x) { } });
   function installHTML() {
     if (isStandalone()) return '<p>✓ التطبيق مضاف إلى شاشتك الرئيسية، وبياناتك محفوظة فيه.</p>';
-    if (isIOS()) return '<ol class="wl-steps"><li>اضغط زر المشاركة <b>⬆︎</b> في شريط Safari.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li><li>افتح التطبيق بعد ذلك من أيقونته دائما، لا من Safari.</li></ol>' +
+    if (isIOS()) return '<ol class="wl-steps"><li>اضغط زر المشاركة <b>⬆︎</b> في شريط Safari (وفي iOS 26: زر <b>•••</b> بجانب العنوان ثم «مشاركة»).</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li><li>افتح التطبيق بعد ذلك من أيقونته دائما، لا من Safari.</li></ol>' +
       '<p class="note">مهم: إذا بقي التطبيق في Safari ولم تفتحه سبعة أيام من استعمالك Safari، قد يمحو Safari تقدّمك وعلاماتك. أما المضاف إلى الشاشة الرئيسية فلا يتأثر بذلك.</p>';
     if (installEvt) return '<p>أضف التطبيق إلى شاشتك الرئيسية ليفتح مثل أي تطبيق، ويعمل دون اتصال، وتبقى بياناتك محفوظة.</p><button class="btn primary" id="wlInst" style="width:100%">📲 أضف التطبيق إلى الشاشة الرئيسية</button>';
     return '<ol class="wl-steps"><li>افتح قائمة المتصفح <b>⋮</b>.</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>افتح التطبيق بعد ذلك من أيقونته.</li></ol>';
   }
   function bindInstall(after) { if ($('wlInst')) $('wlInst').onclick = function () { var e = installEvt; if (!e) return; e.prompt(); (e.userChoice || Promise.resolve()).then(function () { installEvt = null; if (after) after(); }); }; }
-  function showInstall() { openModal('📲 إضافة التطبيق إلى الشاشة الرئيسية', installHTML() + '<button class="btn ghost" id="wlOk" style="width:100%;margin-top:10px">حسنا</button>'); bindInstall(closeModal); $('wlOk').onclick = closeModal; }
+  /* v2.26.0 — الدليل المصوّر (install.js)؛ ويبقى زر التثبيت المباشر حيث يتيحه المتصفح (أندرويد) */
+  function showInstall() {
+    if (window.__INSTALL && !(installEvt && !isIOS())) return window.__INSTALL.open();
+    openModal('📲 إضافة التطبيق إلى الشاشة الرئيسية', installHTML() + (window.__INSTALL ? '<button class="link" data-install style="width:100%;margin-top:8px">🖼 الدليل المصوّر خطوة خطوة</button>' : '') + '<button class="btn ghost" id="wlOk" style="width:100%;margin-top:10px">حسنا</button>'); bindInstall(closeModal); $('wlOk').onclick = closeModal;
+  }
   /* شاشة الترحيب : أربع خطوات قصيرة، ويمكن إغلاقها في أي وقت */
   function showWelcome(step) {
     step = step || 0; LS.set('mk_welcomed', '1');
@@ -1448,6 +1452,7 @@
       $('wlSkip').onclick = function () { showWelcome(3); };
     } else {
       openModal('📲 خطوة أخيرة', '<div class="wl">' + dots(3) + installHTML() +
+        (isStandalone() ? '' : '<button class="btn ghost" data-install style="width:100%;margin-top:10px">🖼 أرني الطريقة بالصور</button>') +
         '<button class="btn primary" id="wlDone" style="width:100%;margin-top:12px">ابدأ القراءة</button>' +
         '<p class="note" style="text-align:center">تجد الدليل الكامل في «عن التطبيق وطريقة استعماله» أسفل الصفحة الرئيسية.</p></div>');
       bindInstall(function () { showWelcome(3); });

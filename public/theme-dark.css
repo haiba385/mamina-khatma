@@ -222,7 +222,7 @@ html.dark .tabbar .tab .ico{color:#c6e8da;background:linear-gradient(180deg,#1a2
 html.dark .tabbar .tab.on .ico{border-color:#3f351b}
 html.dark .tabbar .tab.on span{color:#cae9dc}
 html.dark body[data-tab="ward"] .hdr::before{background:linear-gradient(270deg,rgba(24,40,32,0.62) 0%,rgba(247,245,240,.25) 38%,rgba(247,245,240,0) 60%),
-             url("/img/chinguetti-deco.webp?v=2.25.0") center top / cover no-repeat}
+             url("/img/chinguetti-deco.webp?v=2.26.0") center top / cover no-repeat}
 html.dark body[data-tab="ward"] .hdr .sub{color:#cddad4!important}
 html.dark .wpie-k{color:#dacbaa}
 html.dark .wbar-t{color:#b8c8c0}
@@ -257,8 +257,8 @@ html.dark .ab-acc ol li::marker{color:#d2c19b}
 html.dark .ab-inst div{background:#192820;border:1px solid #2c4436}
 html.dark .ab-inst b{color:#cae9dc}
 html.dark body[data-tab="ward"] .hdr::after{background:radial-gradient(26% 46% at 77% 38%,rgba(33,26,14,0.55) 0%,rgba(255,206,120,.18) 55%,rgba(255,206,120,0) 100%),
-             url("/img/chinguetti-deco.webp?v=2.25.0") center top / 100% auto no-repeat}
-html.dark .ab-hero{background:url("/img/chinguetti-deco.webp?v=2.25.0") center bottom / 100% auto no-repeat,
+             url("/img/chinguetti-deco.webp?v=2.26.0") center top / 100% auto no-repeat}
+html.dark .ab-hero{background:url("/img/chinguetti-deco.webp?v=2.26.0") center bottom / 100% auto no-repeat,
              radial-gradient(40% 60% at 76% 70%,rgba(255,206,120,.45),rgba(255,206,120,0) 70%),
              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e9cd85' stroke-opacity='.12' stroke-width='1'%3E%3Cpath d='M28 6l5.6 13.4L47 25l-13.4 5.6L28 44l-5.6-13.4L9 25l13.4-5.6z'/%3E%3C/g%3E%3C/svg%3E"),
              linear-gradient(180deg,#0e5c3c 0%,#14714a 55%,#241d0f 100%)!important}
@@ -418,6 +418,23 @@ html.dark .ofl-item small{color:#b7c7bf}
 html.dark .dk-skip{border:1px solid #423920;background:#282317;color:#e4d8bc}
 html.dark .dk.skip{background:#18271f}
 html.dark .dk-skiplbl{color:#e4d8bc}
+html.dark .adk-cur button{background:#201b0d;color:#cfebe3}
+html.dark .dk-defhead{color:#e4d8bc}
+html.dark .dk-defhead.rest{color:#b7c7bf}
+html.dark .dk.defer{border:1.5px dashed #3e341b!important}
+html.dark .ab-easy li{background:#182820;border:1px solid #453e27}
+html.dark .ab-easy b{color:#cae9dc}
+html.dark .ab-easy small{color:#c4d1ca}
+html.dark .ab-ui{background:#262217}
+html.dark .ab-ui-bar em, html.dark .ab-ui-edge em{color:#d4ede2}
+html.dark .ab-ui-aya{background:#241e0f}
+html.dark .ab-legend li::marker{color:#dccfae}
+html.dark .ig-step{background:#182820;border:1px solid #453e27}
+html.dark .ig-body b{color:#cae9dc}
+html.dark .ig-warn{background:#282117}
+html.dark .ig-warn b{color:#e4d2bd}
+html.dark .ig-ok{background:#18271f;color:#cae9dc}
+html.dark .ig-banner{background:#282117}
 /* ---- ضبط يدوي للمظهر الليلي (يُلحق بالملف المولَّد) ---- */
 html.dark{color-scheme:dark}
 html.dark body{background:#0c1511!important;color:#e3ebe6}

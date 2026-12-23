@@ -165,7 +165,7 @@ body:not([data-tab="ward"]) .hijri{display:none!important}
 /* ===== v2.10.0 — photo de la mosquée (maquette ChatGPT transmise par Pr Ahmed) derrière le nom et le badge ===== */
 body[data-tab="ward"] .hdr::before{height:auto;bottom:34%;opacity:1;
   background:linear-gradient(270deg,rgba(247,245,240,.62) 0%,rgba(247,245,240,.25) 38%,rgba(247,245,240,0) 60%),
-             url("/img/chinguetti-deco.webp?v=2.25.0") center top / cover no-repeat;
+             url("/img/chinguetti-deco.webp?v=2.26.0") center top / cover no-repeat;
   -webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
 body[data-tab="ward"] .hdr h1{text-shadow:0 0 10px rgba(255,255,255,.95),0 0 3px rgba(255,255,255,.9),0 2px 3px rgba(185,140,50,.35)}
 body[data-tab="ward"] .hdr .sub{color:#2f4a3e!important;text-shadow:0 0 8px rgba(255,255,255,.95),0 0 2px #fff}
@@ -209,7 +209,7 @@ body[data-tab="ward"] .hdr .hijri{margin-top:46px!important}
 /* v2.10.3 — « عن التطبيق » : présentation ordonnée (héros, atouts en grille, mode d'emploi en volets) */
 .ab2{font-size:14.5px}
 .ab-hero{position:relative;border-radius:20px;overflow:hidden;min-height:150px;display:flex;align-items:flex-end;margin:-4px 0 10px;
-  background:linear-gradient(180deg,rgba(11,77,49,0) 25%,rgba(11,77,49,.85) 100%),url("/img/chinguetti-deco.webp?v=2.25.0") center 30% / cover no-repeat;border:1.5px solid #e2bf63;box-shadow:0 6px 16px rgba(11,61,46,.2)}
+  background:linear-gradient(180deg,rgba(11,77,49,0) 25%,rgba(11,77,49,.85) 100%),url("/img/chinguetti-deco.webp?v=2.26.0") center 30% / cover no-repeat;border:1.5px solid #e2bf63;box-shadow:0 6px 16px rgba(11,61,46,.2)}
 .ab-hero-t{padding:12px 16px;color:#fff;text-align:right;width:100%}
 .ab-hero-t h2{margin:0;font-family:"MKTitle","Amiri",serif;font-size:34px;line-height:1.15;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.45)}
 .ab-hero-t p{margin:2px 0 0;color:#f3e7c4;font-weight:700;font-size:13.5px;line-height:1.55;text-shadow:0 1px 3px rgba(0,0,0,.5)}
@@ -250,11 +250,11 @@ body[data-tab="ward"] .hdr::before{top:0!important;bottom:auto!important;height:
   -webkit-mask:linear-gradient(#000,transparent)!important;mask:linear-gradient(#000,transparent)!important}
 body[data-tab="ward"] .hdr::after{content:"";position:absolute;left:0;right:0;top:78px;height:min(45vw,280px);z-index:-1;pointer-events:none;
   background:radial-gradient(26% 46% at 77% 38%,rgba(255,206,120,.55) 0%,rgba(255,206,120,.18) 55%,rgba(255,206,120,0) 100%),
-             url("/img/chinguetti-deco.webp?v=2.25.0") center top / 100% auto no-repeat}
+             url("/img/chinguetti-deco.webp?v=2.26.0") center top / 100% auto no-repeat}
 body[data-tab="ward"] .hdr .hijri{margin-top:min(24vw,120px)!important;box-shadow:0 8px 22px rgba(60,35,10,.32)!important}
 @media (min-width:640px){body[data-tab="ward"] .hdr::after{background-size:auto,640px auto}}
 .ab-hero{min-height:190px;align-items:flex-start!important;
-  background:url("/img/chinguetti-deco.webp?v=2.25.0") center bottom / 100% auto no-repeat,
+  background:url("/img/chinguetti-deco.webp?v=2.26.0") center bottom / 100% auto no-repeat,
              radial-gradient(40% 60% at 76% 70%,rgba(255,206,120,.45),rgba(255,206,120,0) 70%),
              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e9cd85' stroke-opacity='.12' stroke-width='1'%3E%3Cpath d='M28 6l5.6 13.4L47 25l-13.4 5.6L28 44l-5.6-13.4L9 25l13.4-5.6z'/%3E%3C/g%3E%3C/svg%3E"),
              linear-gradient(180deg,#0e5c3c 0%,#14714a 55%,#e9d3a4 100%)!important}
@@ -531,7 +531,7 @@ body[data-tab="ward"] .hdr::after{top:calc(78px + var(--sat))}
 .pa .w.t-miss{background:#fde2e1;box-shadow:inset 0 -3px 0 #d92d20}
 .pa .w.t-sub{background:#fff1d6;box-shadow:inset 0 -3px 0 #dc8a00}
 /* اختبار الحفظ : الكلمات مستورة في مواضعها */
-/* v2.25.0 — المستور لا يُرسم (الصفحة بيضاء، والمكان محفوظ ويبقى قابلا للمس)، والمكشوف نص عادي بلا لون */
+/* v2.26.0 — المستور لا يُرسم (الصفحة بيضاء، والمكان محفوظ ويبقى قابلا للمس)، والمكشوف نص عادي بلا لون */
 .hr-body.masked .pa.pin:not(.rev){opacity:0!important}
 .hr-body.masked .pa.pin.rev{background:none!important;box-shadow:none!important}
 .hr-body.masked .hz-aya.shown .qtext{filter:none!important;opacity:1!important}
@@ -587,7 +587,7 @@ html[data-qf] .pl-lines.qtext{line-height:1!important;word-spacing:0!important;t
 @media (max-width:380px){.reader-tools2{gap:4px;padding:6px 8px}.reader-tools2 .grp{gap:4px}.reader-tools2 .icon-btn{min-width:36px!important;min-height:36px!important;padding:0!important}.reader-tools2 .spd{font-size:12.5px;white-space:nowrap}}
 /* الاختبار في المصحف */
 /* v2.20.0 — الاختبار كلمةً كلمة */
-/* v2.25.0 — اختبار الحفظ بلا ألوان : المستور غير مرسوم (opacity 0 يحفظ المكان ويبقى قابلا للمس)، والمكشوف كتابة عادية على الصفحة */
+/* v2.26.0 — اختبار الحفظ بلا ألوان : المستور غير مرسوم (opacity 0 يحفظ المكان ويبقى قابلا للمس)، والمكشوف كتابة عادية على الصفحة */
 #rBody.masked .mw:not(.rev),#rBody.masked .aya.pa:not(.rev){opacity:0!important}
 #rBody.masked .mw.rev,#rBody.masked .aya.pa.rev{background:none!important;box-shadow:none!important;outline:none!important}
 .reader .rehide{bottom:calc(env(safe-area-inset-bottom) + 66px)}
@@ -662,7 +662,7 @@ html.dark .kd-a{background:#15241c;border-color:#2e3f33}
 .rc-i b{font-size:13.5px;white-space:normal}
 .rc-i small{font-size:12px;opacity:.9}
 .reader.fs .rc-bar{bottom:calc(env(safe-area-inset-bottom) + 12px)}
-/* v2.25.0 — الآية المتلوّة بالأخضر الفاتح حتى لا تُشتبه بالخلفية الذهبية لموضع الورد */
+/* v2.26.0 — الآية المتلوّة بالأخضر الفاتح حتى لا تُشتبه بالخلفية الذهبية لموضع الورد */
 .reader .aya.aya-play{background:#d9efe3;box-shadow:0 0 0 2px #d9efe3;border-radius:6px}
 .reader.night .aya.aya-play{background:#1f4a35;box-shadow:0 0 0 2px #1f4a35}
 .rc-chips{flex-wrap:wrap}
@@ -679,7 +679,7 @@ html.dark .mq{background:#15241c;border-color:#2e3f33;color:#cfebe3}
 .hr-body.masked .hz-aya .w.rev{background:none!important;box-shadow:none!important}
 .mq-open{display:flex;gap:8px;margin:8px 0}
 .mq-open .btn{flex:1;text-align:center;text-decoration:none;font-size:14px;padding:10px 6px}
-/* v2.25.0 — موضع الورد المسجّل */
+/* v2.26.0 — موضع الورد المسجّل */
 .reader .rec-btn{background:linear-gradient(180deg,#e9cd85,#c9a24a)!important;color:#0b3d2e!important;font-size:19px}
 #btnResume{display:block;width:100%;text-align:center;margin-top:8px;padding:9px 10px;border-radius:12px;background:#f4ecd6;color:#0b4d31;font-weight:700;font-size:14px;line-height:1.5;white-space:normal}
 html.dark #btnResume{background:#1f2d24;color:#cfebe3}
@@ -688,7 +688,7 @@ html.dark #btnResume{background:#1f2d24;color:#cfebe3}
 .rec-log small{color:#8a6a1c;white-space:nowrap}
 html.dark .rec-log>div{background:#15241c;border-color:#2e3f33}
 .ay-actions{display:flex;flex-wrap:wrap;gap:8px}
-/* v2.25.0 — شريط المصحف العلوي على الشاشات الضيقة : زر 📖 الجديد دون أن يلتفّ العنوان */
+/* v2.26.0 — شريط المصحف العلوي على الشاشات الضيقة : زر 📖 الجديد دون أن يلتفّ العنوان */
 #reader .reader-title{min-width:0;flex:1 1 auto}
 #reader .reader-title #rTitle{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:400px){
@@ -699,7 +699,7 @@ html.dark .rec-log>div{background:#15241c;border-color:#2e3f33}
   #reader .reader-bar .icon-btn{width:36px;height:36px;min-width:36px;font-size:16px}
   #reader .reader-title #rTitle{font-size:12.5px}
 }
-/* v2.25.0 — شريط تأكيد التسجيل، سطر الموضع، قائمة العلامات */
+/* v2.26.0 — شريط تأكيد التسجيل، سطر الموضع، قائمة العلامات */
 .rec-ban{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:200;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:linear-gradient(180deg,#14714a,#0d5a3a);color:#fff;box-shadow:0 10px 26px rgba(11,77,49,.38);border:1px solid #e9cd85;font-size:15px;line-height:1.55;transition:opacity .3s,transform .3s}
 .rec-ban[hidden]{display:none}
 .rec-ban.out{opacity:0;transform:translateY(10px)}
@@ -721,7 +721,7 @@ html.dark #btnResume .rl-day{background:#e9cd85;color:#0b3d2e}
 .mk-list .mk-ed{flex:none;width:46px;border:1px solid #e7dcc0;border-radius:12px;background:#f4ecd6;font-size:18px}
 html.dark .mk-list .mk-go,html.dark .mk-list .mk-ed{background:#15241c;border-color:#2e3f33;color:#cfebe3}
 html.dark .mk-list .mk-go small{color:#cbb98a}
-/* v2.25.0 — نهاية الختمة وجدولتها */
+/* v2.26.0 — نهاية الختمة وجدولتها */
 .kh-end{display:flex;flex-direction:column;gap:10px;margin:8px 0;padding:14px;border-radius:18px;background:linear-gradient(180deg,#fbf5e4,#f4e7c4);border:1px solid #e3cb8a}
 .kh-end[hidden]{display:none}
 .kh-end-t{text-align:center;font-weight:800;color:#7a5a12;font-size:16px}
@@ -736,11 +736,11 @@ html.dark .kh-end-t{color:#e9cd85}
 html.dark .sch-opt{background:#15241c;border-color:#3a4b3f;color:#cfebe3}
 html.dark .sch-opt small{color:#cbb98a}
 .sch-more{margin-top:6px}
-/* v2.25.0 — رأس النافذة ثابت أعلاها عند التمرير (كان عنوان «سجل الختمات» وزر الإغلاق يختفيان) */
+/* v2.26.0 — رأس النافذة ثابت أعلاها عند التمرير (كان عنوان «سجل الختمات» وزر الإغلاق يختفيان) */
 .modal-box{padding-top:0!important}
 .modal-head{position:sticky;top:0;z-index:5;background:var(--card,#fff);padding:14px 0 10px;margin:0 0 6px;border-bottom:1px solid rgba(201,162,74,.25)}
 html.dark .modal-head{background:#1a2a22}
-/* v2.25.0 — سجل الختمات */
+/* v2.26.0 — سجل الختمات */
 .arch-item{align-items:flex-start!important}
 .arch-item .ar-dates{font-size:13.5px;line-height:1.6;color:#4b5a52;margin-top:2px}
 .arch-item .ar-warn{font-size:13px;color:#a15c00;margin-top:3px}
@@ -749,7 +749,7 @@ html.dark .modal-head{background:#1a2a22}
 .ar-edit{border:1px solid #d8c79a;background:#f4ecd6;color:#0b4d31;border-radius:12px;padding:8px 12px;font-weight:700}
 html.dark .arch-item .ar-dates{color:#aac2b6}
 html.dark .ar-edit{background:#233127;border-color:#3a4b3f;color:#cfebe3}
-/* v2.25.0 — N5 : عرض القارئ بالخط الكبير */
+/* v2.26.0 — N5 : عرض القارئ بالخط الكبير */
 .surah-h{box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.5;font-size:min(calc(var(--qfs,26px) * .85),9vw,34px)!important;padding:6px 10px}
 .reader.cont .surah-h,.qpage .surah-h{display:block}
 .fs-edge{left:env(safe-area-inset-left,0px);width:32px;min-height:96px;height:auto;overflow:visible;padding:10px 0}
@@ -757,11 +757,11 @@ html.dark .ar-edit{background:#233127;border-color:#3a4b3f;color:#cfebe3}
 #reader .reader-title #rTitle{white-space:normal!important;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
 #khEndBox{display:block;width:100%;box-sizing:border-box;margin-inline:0}#khEndBox[hidden]{display:none}
 .rec-ban button:disabled{opacity:.45}#unYes:disabled{opacity:.5}
-/* v2.25.0 — الحركة التلقائية بملء الشاشة : لا يبقى على الشاشة إلا النص ولسان الحافة */
+/* v2.26.0 — الحركة التلقائية بملء الشاشة : لا يبقى على الشاشة إلا النص ولسان الحافة */
 .reader.scrolling .rehide,.reader.scrolling .side-arr,.reader.scrolling .rec-ban{display:none!important}
 .reader.scrolling #rBody.masked{touch-action:none}
 .reader.scrolling.fs .reader-bar,.reader.scrolling.fs .r-foot,.reader.scrolling.fs .r-prog,.reader.scrolling.fs .reader-tools2{display:none!important}
-/* v2.25.0 — التفسير بملء الشاشة : بطاقة الآية تغطي الشاشة كلها، والرأس ثابت، والتفسير يُقرأ بتمرير الصفحة كلها */
+/* v2.26.0 — التفسير بملء الشاشة : بطاقة الآية تغطي الشاشة كلها، والرأس ثابت، والتفسير يُقرأ بتمرير الصفحة كلها */
 .modal.full{align-items:stretch!important;background:var(--card,#fff)}
 .modal.full .modal-box{max-width:none!important;width:100%;max-height:none!important;height:100%;border-radius:0!important;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 .modal.full .modal-head{padding-top:calc(env(safe-area-inset-top) + 12px)}
@@ -769,7 +769,7 @@ html.dark .ar-edit{background:#233127;border-color:#3a4b3f;color:#cfebe3}
 @media (min-width:760px){.modal.full .modal-box > *{max-width:760px;margin-left:auto;margin-right:auto}}
 html.dark .modal.full{background:#1a2a22}
 .reader.fs .rehide{display:none!important}
-/* v2.25.0 — آية الورد المسجّلة : خلفية ذهبية خفيفة خلف الآية كلها، ولا شيء غيرها */
+/* v2.26.0 — آية الورد المسجّلة : خلفية ذهبية خفيفة خلف الآية كلها، ولا شيء غيرها */
 #rBody .aya.rec-aya,#rBody.masked .aya.pa.rec-aya.rev{background:rgba(212,170,60,.30)!important;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone;box-shadow:none}
 .reader.night #rBody .aya.rec-aya,html.dark #rBody .aya.rec-aya{background:rgba(201,162,74,.28)!important}
 #rBody.masked .aya.rec-aya:not(.rev){background:none!important}
@@ -777,7 +777,7 @@ html.dark .modal.full{background:#1a2a22}
 /* صفحات المطبوع : الآية مقسّمة كلمات، فيُملأ ما بينها بلون مصمت حتى تظهر الخلفية متصلة */
 #rBody.ppv .aya.pa.rec-aya{background:#f2e3b3!important;box-shadow:.22em 0 0 #f2e3b3,-.22em 0 0 #f2e3b3!important;border-radius:0}
 .reader.night #rBody.ppv .aya.pa.rec-aya,html.dark #rBody.ppv .aya.pa.rec-aya{background:#4a3f22!important;box-shadow:.22em 0 0 #4a3f22,-.22em 0 0 #4a3f22!important}
-/* v2.25.0 — الترحيب، والنصيحة في الرئيسية، وشريط التحديث */
+/* v2.26.0 — الترحيب، والنصيحة في الرئيسية، وشريط التحديث */
 .wl{text-align:right}
 .wl-lead{font-size:17px;font-weight:700;line-height:1.8;margin:6px 0 10px}
 .wl-list{list-style:none;padding:0;margin:0 0 10px}
@@ -798,7 +798,7 @@ html.dark .wl-list li{background:#233127}
 html.dark .home-tip{background:#2b2a1d;border-color:#5a4c25;color:#eee}
 #homeTip{width:100%;box-sizing:border-box;flex-basis:100%}
 #homeTip,#khEndBox{grid-column:1/-1}
-/* v2.25.0 — دليل «عن التطبيق» ودعاء التذييل */
+/* v2.26.0 — دليل «عن التطبيق» ودعاء التذييل */
 .ab-quick{padding-inline-start:22px;line-height:1.9;margin:4px 0 6px}
 .ab-quick li{margin:6px 0}
 .ab-q summary{font-weight:700}
@@ -806,7 +806,7 @@ html.dark .home-tip{background:#2b2a1d;border-color:#5a4c25;color:#eee}
 .ab-dua{text-align:center;font-size:13px;color:#7a6a45;margin:16px 0 4px;font-family:'Amiri',serif}
 .foot-dua{display:inline-block;font-size:12.5px;color:#7a6a45;margin:4px 0;font-family:'Amiri',serif}
 html.dark .ab-dua,html.dark .foot-dua{color:#c9b98a}
-/* v2.25.0 — التلاوة : زر 🎧، وشريط المشغّل بصفّين، والمتابعة، وزر الحركة ⇊ */
+/* v2.26.0 — التلاوة : زر 🎧، وشريط المشغّل بصفّين، والمتابعة، وزر الحركة ⇊ */
 #rListen.on{background:#e9cd85!important;color:#0b3d2e!important}
 #rPlay.scroll-btn{font-size:20px;font-weight:700}
 #rPlay.scroll-btn.on{background:#e9cd85!important;color:#0b3d2e!important}
@@ -828,14 +828,14 @@ html.dark .ab-dua,html.dark .foot-dua{color:#c9b98a}
 .rc-follow{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 150px);z-index:12;border:0;border-radius:18px;padding:8px 14px;background:#0b4d31;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .rc-follow[hidden]{display:none}
 .reader.fs .rc-follow{bottom:calc(env(safe-area-inset-bottom) + 110px)}
-/* v2.25.0 — الاستماع دون اتصال */
+/* v2.26.0 — الاستماع دون اتصال */
 .ofl-prog{height:10px;border-radius:6px;background:#e7e1cf;overflow:hidden;margin:8px 0}
 .ofl-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0b4d31,#2f8a5f);transition:width .3s}
 .ofl-opts .btn{width:100%;margin-bottom:8px}
 .ofl-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(201,162,74,.25)}
 .ofl-item small{display:block;color:#6b7a72;font-size:12.5px}
 html.dark .ofl-prog{background:#2b3a31}
-/* v2.25.0 — الأذكار : تخطي أذكار المئة، والتراجع عن المكتمل */
+/* v2.26.0 — الأذكار : تخطي أذكار المئة، والتراجع عن المكتمل */
 .dk-skip{border:1px solid #d8c79a;background:#fbf5e3;color:#7a5a12;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;margin-inline-start:auto}
 .dk-skip.on{background:#0b4d31;color:#fff;border-color:#0b4d31}
 .dk.skip{opacity:.7;background:#f7f3ea}
@@ -844,3 +844,54 @@ html.dark .ofl-prog{background:#2b3a31}
 .dk.done .dk-undo{opacity:1;cursor:pointer}
 html.dark .dk-skip{background:#2b2a1d;border-color:#5a4c25;color:#e9cd85}
 html.dark .dk.skip{background:#1e2621}
+/* v2.26.0 — الذكر الجاري (العدّ بأي لمسة) والمؤجّلة */
+.dk.dk-active{box-shadow:0 0 0 3px #c9a24a, 0 8px 22px rgba(201,162,74,.25)!important}
+.adk-cur{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:60;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:#0b4d31;color:#fff;font-weight:700;font-size:14px;box-shadow:0 8px 22px rgba(0,0,0,.22)}
+.adk-cur[hidden]{display:none}
+.adk-cur span{flex:1}
+.adk-cur button{border:0;border-radius:10px;padding:6px 10px;background:#e9cd85;color:#0b3d2e;font-weight:700;font-size:13px}
+.dk-defhead{margin:10px 4px 6px;font-weight:800;color:#7a5a12;font-size:15px}
+.dk-defhead.rest{color:#6b7a72;font-size:14px;margin-top:16px}
+.dk.defer{border:1.5px dashed #d8b766!important}
+html.dark .dk-defhead{color:#e9cd85}
+/* v2.26.0 — دليل التثبيت المصوّر، والبداية السهلة، و«ماذا يفعل هذا الزر؟» */
+.ab-instbtn{width:100%;flex-direction:column;margin:12px 0 4px;font-size:16px;padding:13px 10px;line-height:1.5}
+.ab-instbtn small{display:block;font-size:12px;opacity:.85;font-weight:400}
+.ab-easy{list-style:none;padding:0;margin:6px 0;display:grid;gap:8px;counter-reset:e}
+.ab-easy li{display:flex;gap:10px;align-items:center;background:#fbf7ec;border:1px solid #eadfbf;border-radius:14px;padding:10px 12px}
+.ab-easy li::before{counter-increment:e;content:counter(e);flex:none;width:24px;height:24px;border-radius:50%;background:#0b4d31;color:#f3dc98;display:grid;place-items:center;font-weight:800;font-size:13px}
+.ab-e-ic{font-size:24px;flex:none}
+.ab-easy b{display:block;font-size:15px;color:#0b4d31}
+.ab-easy small{display:block;font-size:13px;line-height:1.7;color:#5a5a50}
+.ab-ui{border:2px solid #2b2b2b;border-radius:18px;overflow:hidden;margin:8px 0;background:#f6f1e4;font-size:14px}
+.ab-ui-bar{display:flex;align-items:center;gap:6px;padding:8px;background:#0b4d31;color:#fff}
+.ab-ui-bar.sub{background:#13603f}
+.ab-ui-bar.foot{background:#0e3f29}
+.ab-ui-bar i{position:relative;font-style:normal;min-width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;padding:0 6px}
+.ab-ui-bar i.w{flex:1;font-size:12.5px}
+.ab-ui-bar.tabs i{font-size:13px}
+.ab-ui-t{flex:1;text-align:center;font-size:13px;opacity:.9}
+.ab-ui-sp{flex:1}
+.ab-ui-bar em,.ab-ui-edge em{position:absolute;top:-6px;inset-inline-end:-6px;font-style:normal;background:#c9a24a;color:#0b2a1c;border-radius:50%;width:18px;height:18px;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+.ab-ui-page{position:relative;min-height:74px;display:grid;place-items:center;padding:14px 40px 14px 14px;font-family:'Scheherazade New',serif}
+.ab-ui-aya{background:#f3dc98;border-radius:6px;padding:2px 6px;font-size:15px}
+.ab-ui-edge{position:absolute;left:0;top:50%;transform:translateY(-50%);background:#0b4d31;color:#fff;border-radius:0 10px 10px 0;width:26px;height:40px;display:grid;place-items:center}
+.ab-ui-edge em{inset-inline-end:auto;left:18px}
+.ab-legend{padding-inline-start:24px;margin:4px 0 12px;line-height:1.85;font-size:14px}
+.ab-legend li::marker{color:#9a7a2a;font-weight:800}
+.ab-inst div span+span{opacity:.9;font-size:13px}
+.ig-svg{width:100%;max-width:220px;display:block;margin:8px auto 0}
+.ig-steps{list-style:none;padding:0;margin:8px 0;display:grid;gap:12px}
+.ig-step{display:flex;gap:10px;align-items:flex-start;background:#fbf7ec;border:1px solid #eadfbf;border-radius:16px;padding:12px}
+.ig-num{flex:none;width:30px;height:30px;border-radius:50%;background:#0b4d31;color:#f3dc98;display:grid;place-items:center;font-weight:800}
+.ig-body{flex:1;min-width:0}
+.ig-body b{font-size:16px;color:#0b4d31}
+.ig-body p{margin:4px 0 0;font-size:14px;line-height:1.8}
+.ig-tabs{margin:8px 0}
+.ig-warn{background:#fff4e5;border:2px solid #e0a33a;border-radius:14px;padding:12px;margin-bottom:10px}
+.ig-warn b{color:#8a4b00}
+.ig-warn ol{padding-inline-start:22px;line-height:1.9;margin:6px 0 10px}
+.ig-ok{background:#e9f6ee;border-radius:12px;padding:10px;color:#0b4d31;font-weight:700}
+.ig-banner{display:flex;gap:8px;align-items:center;background:#fff4e5;border:1px solid #e0a33a;border-radius:12px;padding:9px 12px;margin:8px 0;font-size:13.5px;line-height:1.6}
+.ig-banner span{flex:1}
+.ig-banner button{flex:none;background:#0b4d31;color:#fff;border:0;border-radius:10px;padding:7px 12px;font-weight:700;font-family:inherit}

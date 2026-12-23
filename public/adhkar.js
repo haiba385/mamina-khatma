@@ -67,6 +67,7 @@
     document.querySelectorAll('#tabbar .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
     $('hdrSub').textContent = SUB[tab];
     window.scrollTo(0, 0);
+    if ($('adkCur')) $('adkCur').hidden = !(tab === 'adhkar' && ACTIVE != null);
     if (tab === 'adhkar') renderAdhkar();
     if (tab === 'mushaf') MK.showMushaf($('mushafBox'));
     if (tab === 'tasbih') renderTasbih();
@@ -119,7 +120,7 @@
   }
   function adkProgress(s) {
     var st = adkState()[s], ch = chapterOf(s), done = 0, skip = 0;
-    ch.i.forEach(function (it) { if ((st[it.key] || 0) >= it.c) done++; else if (st['skip:' + it.key]) skip++; });
+    ch.i.forEach(function (it) { if ((st[it.key] || 0) >= it.c) done++; else if (isDeferred(st, it)) skip++; });
     return { done: done, skip: skip, total: ch.i.length };
   }
   /* v2.18.0 — قراءة متتالية : الأذكار أو أدعية الباب نصا متصلا بملء الشاشة، بلا مصدر ولا عدّاد ولا أزرار ؛
@@ -157,20 +158,24 @@
     loadData().then(function () {
       var ch = chapterOf(seg), st = adkState()[seg];
       var h = '';
-      ch.i.forEach(function (it, k) {
-        var n = Math.min(st[it.key] || 0, it.c), done = n >= it.c, sk = !done && !!st['skip:' + it.key];
-        h += '<article class="dk' + (done ? ' done' : '') + (sk ? ' skip' : '') + (it.own ? ' dk-own' : '') + '" data-k="' + k + '">' +
+      /* v2.26.0 — المؤجّلة (المتخطّاة من أذكار المئة) تُعرض أولا بترتيبها الأصلي حتى تُؤدّى أو يدخل وقت الجلسة التالية */
+      var card = function (it, k) {
+        var n = Math.min(st[it.key] || 0, it.c), done = n >= it.c, sk = !done && isDeferred(st, it);
+        return '<article class="dk' + (done ? ' done' : '') + (sk ? ' defer' : '') + (k === ACTIVE && !done ? ' dk-active' : '') + (it.own ? ' dk-own' : '') + '" data-k="' + k + '">' +
           '<div class="dk-top"><span class="dk-no">' + (k + 1) + '</span>' + (seg === 'j' && !it.own ? '' : '<span class="dk-cnt">' + plural(it.c) + '</span>') +
           (it.own ? '<span class="dk-tag">ذكر خاص</span><button class="dk-edit" data-edit="' + it.own + '" aria-label="تعديل">✎</button>' : '') +
           (it.a ? '<button class="dk-play" data-play="' + k + '" aria-label="استماع"><svg class="ico"><use href="#i-play"/></svg></button>' : '') +
           (n > 0 ? '<button class="dk-undo" data-undo="' + k + '" aria-label="تراجع">↶</button>' : '') +
-          (it.c >= 100 && !done ? (sk ? '<button class="dk-skip on" data-unskip="' + k + '">↶ عودة إليه</button>' : '<button class="dk-skip" data-skip="' + k + '" aria-label="تخطّ هذا الذكر اليوم">⤼ تخطٍّ</button>') : '') + '</div>' +
-          (sk ? '<div class="dk-skiplbl">تُرك اليوم</div>' : '') +
+          (it.c >= 100 && !done ? (sk ? '<button class="dk-skip on" data-unskip="' + k + '">↶ إلى مكانه</button>' : '<button class="dk-skip" data-skip="' + k + '" aria-label="أجّل هذا الذكر">⤼ تخطٍّ</button>') : '') + '</div>' +
           '<div class="dk-text">' + textHTML(it.x) + '</div>' +
           '<div class="dk-foot"><div class="dk-pills">' + pills(n, it.c) + '</div>' +
           (it.r ? '<details class="dk-ref"><summary>المصدر</summary>' + textHTML(it.r) + '</details>' : '') + '</div>' +
           '</article>';
-      });
+      };
+      var defs = [], rest = [];
+      ch.i.forEach(function (it, k) { var done = (st[it.key] || 0) >= it.c; (!done && isDeferred(st, it) ? defs : rest).push([it, k]); });
+      if (defs.length) h += '<div class="dk-defhead">⏳ مؤجّلة — أدِّها حين تتيسّر</div>' + defs.map(function (x) { return card(x[0], x[1]); }).join('') + '<div class="dk-defhead rest">بقية الأذكار</div>';
+      rest.forEach(function (x) { h += card(x[0], x[1]); });
       h += '<button class="card add-own" id="adkAdd">＋ إضافة ذكر خاص إلى ' + (seg === 'm' ? 'أذكار الصباح' : seg === 'e' ? 'أذكار المساء' : 'الدعاء الجامع') + '</button>';
       $('adkList').innerHTML = h;
       updAdkHead();
@@ -183,7 +188,32 @@
   function updAdkHead() {
     var p = adkProgress(seg);
     $('adkBar').style.width = Math.round(p.done / p.total * 100) + '%';
-    $('adkCount').textContent = (p.done === p.total ? '✓ اكتمل ' : 'أتممت ') + p.done + ' من ' + p.total + (seg === 'j' ? ' فقرة' : ' ذكرا') + (p.skip ? ' · تركت ' + p.skip : '');
+    $('adkCount').textContent = (p.done === p.total ? '✓ اكتمل ' : 'أتممت ') + p.done + ' من ' + p.total + (seg === 'j' ? ' فقرة' : ' ذكرا') + (p.skip ? ' · مؤجّلة ' + p.skip : '');
+  }
+  /* v2.26.0 — المؤجَّل صالح ما دامت الجلسة التي أُجِّل فيها قائمة (الصباح أو المساء بحسب الوقت) */
+  function isDeferred(st, it) { var v = st['skip:' + it.key]; if (!v) return false; if (v === 1 || v === true) return true; return seg === 'j' || autoSeg() === v; }
+  /* v2.26.0 — الذكر الجاري : بعد لمس ذكر تُحسب له كل لمسة في أي مكان من صفحة الأذكار حتى يكتمل، ثم ينتقل إلى التالي */
+  var ACTIVE = null, quietUntil = 0;
+  /* الذكر التالي : أول ذكر غير مكتمل بعد الحالي في الترتيب العادي، ثم ما قبله، ثم المؤجّلة */
+  function nextOpen(fromK) {
+    var all = [].slice.call($('adkList').querySelectorAll('.dk'));
+    var normal = all.filter(function (x) { return !x.classList.contains('defer'); });
+    var open = function (x) { return !x.classList.contains('done'); };
+    var kOf = function (x) { return +x.getAttribute('data-k'); };
+    var after = normal.filter(function (x) { return open(x) && (fromK == null || kOf(x) > fromK); })[0];
+    var before = normal.filter(function (x) { return open(x) && fromK != null && kOf(x) < fromK; })[0];
+    var defs = all.filter(function (x) { return x.classList.contains('defer') && open(x); })[0];
+    return after || before || defs || null;
+  }
+  function setActive(k) {
+    ACTIVE = k;
+    $('adkList').querySelectorAll('.dk-active').forEach(function (x) { x.classList.remove('dk-active'); });
+    var el = k == null ? null : $('adkList').querySelector('.dk[data-k="' + k + '"]');
+    if (el) el.classList.add('dk-active');
+    var b = $('adkCur');
+    if (!b) { b = document.createElement('div'); b.id = 'adkCur'; b.className = 'adk-cur'; b.innerHTML = '<span id="adkCurT"></span><button id="adkCurX">اختر ذكرا آخر</button>'; document.body.appendChild(b); $('adkCurX').onclick = function (e) { e.stopPropagation(); setActive(null); toast('المس الذكر الذي تريد أن تعدّه'); }; }
+    b.hidden = k == null || document.body.getAttribute('data-tab') !== 'adhkar';
+    if (k != null) $('adkCurT').textContent = 'العدّ للذكر ' + (k + 1) + ' — المس أي مكان';
   }
   function tapDhikr(k, delta) {
     var ch = chapterOf(seg), it = ch.i[k], st = adkState()[seg];
@@ -205,9 +235,11 @@
       vib(15);
       if (done) {
         vib([30, 40, 30]);
-        var next = $('adkList').querySelector('.dk:not(.done):not(.skip)');
-        if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250);
-        else toast(seg === 'm' ? 'تمّت أذكار الصباح — تقبّل الله' : seg === 'e' ? 'تمّت أذكار المساء — تقبّل الله' : 'تمّ الدعاء — تقبّل الله');
+        quietUntil = Date.now() + 600; /* لمسة زائدة بعد الاكتمال لا تُحسب للذكر التالي */
+        if (st['skip:' + it.key]) { delete st['skip:' + it.key]; saveAdk(); var y0 = window.scrollY; renderAdhkar(); window.scrollTo(0, y0); }
+        var next = nextOpen(k);
+        if (next) { setActive(+next.getAttribute('data-k')); setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250); }
+        else { setActive(null); toast(seg === 'm' ? 'تمّت أذكار الصباح — تقبّل الله' : seg === 'e' ? 'تمّت أذكار المساء — تقبّل الله' : 'تمّ الدعاء — تقبّل الله'); }
       }
     }
   }
@@ -220,14 +252,36 @@
     var sk = e.target.closest('[data-skip],[data-unskip]');
     if (sk) {
       var kk = parseInt(sk.getAttribute('data-skip') || sk.getAttribute('data-unskip'), 10), it0 = chapterOf(seg).i[kk], st0 = adkState()[seg], on = sk.hasAttribute('data-skip');
-      if (on) st0['skip:' + it0.key] = 1; else delete st0['skip:' + it0.key];
+      if (on) st0['skip:' + it0.key] = seg === 'j' ? 1 : autoSeg(); else delete st0['skip:' + it0.key];
+      if (ACTIVE === kk) ACTIVE = null;
       saveAdk(); renderAdhkar();
-      if (on) { setTimeout(function () { var nx = $('adkList').querySelector('.dk:not(.done):not(.skip)'); if (nx) nx.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); toast('تُرك هذا الذكر اليوم، ويعود في الجلسة القادمة'); }
+      if (on) { setTimeout(function () { var nx = nextOpen(kk); if (nx && nx.getAttribute('data-k') != kk) { setActive(+nx.getAttribute('data-k')); nx.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 200); toast('أُجِّل هذا الذكر إلى أعلى القائمة حتى تؤديه'); }
       return;
     }
-    if (e.target.closest('.dk.skip')) return;
-    var c = e.target.closest('.dk'); if (c && !c.classList.contains('done')) tapDhikr(parseInt(c.getAttribute('data-k'), 10), 1);
+    var c = e.target.closest('.dk');
+    if (ACTIVE == null) { if (c && !c.classList.contains('done')) { setActive(+c.getAttribute('data-k')); tapDhikr(ACTIVE, 1); } return; }
+    /* مع ذكر جارٍ يتولى المعالج العام العدّ (أي لمسة في أي مكان) */
   });
+  /* أي لمسة في صفحة الأذكار تُحسب للذكر الجاري، ما عدا الأزرار والروابط والقوائم وشريط التبويب والنوافذ */
+  document.addEventListener('click', function (e) {
+    if (ACTIVE == null || document.body.getAttribute('data-tab') !== 'adhkar' || seg === 'd') return;
+    if (!$('modal').hidden) return;
+    if (e.target.closest('button, a, input, select, textarea, summary, details, label, #tabbar, header, .adk-cur, .modal, #adkSeg, [data-adk]')) return;
+    if (Date.now() < quietUntil) return;
+    var it = chapterOf(seg).i[ACTIVE]; if (!it) { setActive(null); return; }
+    tapDhikr(ACTIVE, 1);
+  }, true);
+  /* v2.26.0 — دوران الهاتف : يُهمل اللمس قليلا أثناءه، ويبقى الذكر الجاري أمامك */
+  (function () {
+    var lastW = innerWidth, lastH = innerHeight;
+    function rot() {
+      var land = innerWidth > innerHeight, was = lastW > lastH; lastW = innerWidth; lastH = innerHeight;
+      if (land === was) return;
+      quietUntil = Date.now() + 700; window.__TSB_QUIET = quietUntil;
+      if (ACTIVE != null && document.body.getAttribute('data-tab') === 'adhkar') setTimeout(function () { var el = $('adkList').querySelector('.dk[data-k="' + ACTIVE + '"]'); if (el) el.scrollIntoView({ block: 'center' }); }, 350);
+    }
+    window.addEventListener('orientationchange', rot); window.addEventListener('resize', rot);
+  })();
   function ownModal(id) {
     var o = null; own.forEach(function (x) { if (x.id === id) o = x; });
     var tg = o ? o.seg : seg, ch = chapterOf(seg), max = ch.i.length + (o ? 0 : 1);
@@ -254,7 +308,7 @@
     };
   }
   $('adkCont').onclick = function () { loadData().then(function () { var ch = chapterOf(seg); contOpen(seg === 'm' ? 'أذكار الصباح' : seg === 'e' ? 'أذكار المساء' : (ch.t || 'الدعاء الجامع'), ch.i); }); };
-  document.querySelectorAll('[data-adk]').forEach(function (b) { b.onclick = function () { seg = b.getAttribute('data-adk'); renderAdhkar(); }; });
+  document.querySelectorAll('[data-adk]').forEach(function (b) { b.onclick = function () { seg = b.getAttribute('data-adk'); setActive(null); renderAdhkar(); }; });
   $('adkReset').onclick = function () { MK.confirmBox('إعادة ' + (seg === 'm' ? 'أذكار الصباح' : seg === 'e' ? 'أذكار المساء' : 'الدعاء الجامع') + ' من البداية؟', function () { adkState()[seg] = {}; saveAdk(); renderAdhkar(); }, 'إعادة'); };
 
   /* ================= الأدعية المأثورة ================= */
@@ -415,7 +469,7 @@
     if (g && T.n[it.id] % g === 0) { if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime(); toast('اكتمل ' + g + ' — ' + it.t.split('،')[0]); } else if (T.hap !== false && T.tick !== false) vib(12);
     var b = $('tsbTap'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
   }
-  $('tsbTap').addEventListener('click', tap);
+  $('tsbTap').addEventListener('click', function (e) { if (Date.now() < (window.__TSB_QUIET || 0)) return; tap(e); });
   $('tsbUndo').onclick = function () { var it = curItem(); if ((T.n[it.id] || 0) > 0) { T.n[it.id]--; T.tot[it.id] = Math.max(0, (T.tot[it.id] || 1) - 1); today().n = Math.max(0, today().n - 1); logAdd(it.id, -1); saveT(); updTsb(); } };
   $('tsbReset').onclick = function () { var it = curItem(); MK.confirmBox('تصفير عدّاد «' + it.t.split('،')[0] + '»؟ (يبقى المجموع محفوظا)', function () { T.n[it.id] = 0; saveT(); updTsb(); }, 'تصفير'); };
   $('tsbTarget').onclick = function () {
