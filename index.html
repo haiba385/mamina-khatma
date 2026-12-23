@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ختمة مامين">
-<!-- v2.26.0 — معاينة الرابط عند المشاركة (واتساب وغيره) -->
+<!-- v2.26.1 — معاينة الرابط عند المشاركة (واتساب وغيره) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ختمة مامين">
 <meta property="og:title" content="ختمة مامين — ختم القرآن الكريم برواية ورش">
@@ -21,15 +21,24 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
 <title>ختمة مامين</title>
-<link rel="manifest" href="/manifest.json?v=2.26.0">
-<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.26.0">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.26.0">
+<link rel="manifest" href="/manifest.json?v=2.26.1">
+<link rel="icon" type="image/png" href="/icons/icon-192.png?v=2.26.1">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2.26.1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="/style.css?v=2.26.0">
+<link rel="stylesheet" href="/style.css?v=2.26.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.26.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.26.0">
-<link rel="stylesheet" href="/theme-dark.css?v=2.26.0">
+<link rel="stylesheet" href="/theme.css?v=2.26.1">
+<link rel="stylesheet" href="/theme-c.css?v=2.26.1">
+<link rel="stylesheet" href="/theme-dark.css?v=2.26.1">
+<!-- v2.26.1 — إحصاء مجهول مجمّع (Vercel Web Analytics، بلا كوكيز): يُعدّ الفتح فقط، والمسار يُستبدل بـ /app (مثبّت) أو /web (متصفح) -->
+<script>
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+va('beforeSend', function (ev) {
+  try { var st = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches); var u = new URL(ev.url); u.pathname = st ? '/app' : '/web'; u.search = ''; u.hash = ''; ev.url = u.toString(); } catch (e) { }
+  return ev;
+});
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body data-tab="ward">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -305,20 +314,20 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="/lock.js?v=2.26.0"></script>
-<script src="/app.js?v=2.26.0"></script>
-<script src="/adhkar.js?v=2.26.0"></script>
-<script src="/pagelayout.js?v=2.26.0"></script>
-<script src="/hifz.js?v=2.26.0"></script>
-<script src="/tajweed.js?v=2.26.0"></script>
-<script src="/ayah.js?v=2.26.0"></script>
-<script src="/tasmee.js?v=2.26.0"></script>
+<script src="/lock.js?v=2.26.1"></script>
+<script src="/app.js?v=2.26.1"></script>
+<script src="/adhkar.js?v=2.26.1"></script>
+<script src="/pagelayout.js?v=2.26.1"></script>
+<script src="/hifz.js?v=2.26.1"></script>
+<script src="/tajweed.js?v=2.26.1"></script>
+<script src="/ayah.js?v=2.26.1"></script>
+<script src="/tasmee.js?v=2.26.1"></script>
 <script src="/vendor/adhan-4.4.6.min.js"></script>
-<script src="/prayer.js?v=2.26.0"></script>
-<script src="/fajr.js?v=2.26.0"></script>
-<script src="/recite.js?v=2.26.0"></script>
-<script src="/offline.js?v=2.26.0"></script>
-<script src="/install.js?v=2.26.0"></script>
-<script src="/about.js?v=2.26.0"></script>
+<script src="/prayer.js?v=2.26.1"></script>
+<script src="/fajr.js?v=2.26.1"></script>
+<script src="/recite.js?v=2.26.1"></script>
+<script src="/offline.js?v=2.26.1"></script>
+<script src="/install.js?v=2.26.1"></script>
+<script src="/about.js?v=2.26.1"></script>
 </body>
 </html>

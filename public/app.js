@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.26.0
+/* MAMINA-Khatma v2.26.1
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.26.0';
+  var VERSION = '2.26.1';
   var VERSION_DATE = '23/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -1434,7 +1434,7 @@
       openModal('أهلا بك في ختمة مامين',
         '<div class="wl">' + dots(0) + '<p class="wl-lead">رفيقك في ختم القرآن الكريم برواية ورش عن نافع.</p>' +
         '<ul class="wl-list"><li>📖 وِرد يومي محسوب، تقرؤه من المصحف بصفحاته</li><li>📍 تسجّل موضعك بلمسة، فتعود إليه متى شئت</li><li>🧠 تراجع حفظك بإخفاء الآيات وكشفها</li><li>📿 أذكار وأدعية ومسبحة، ومواقيت الصلاة والأذان</li></ul>' +
-        '<p class="note">كل شيء يبقى على جهازك وحده، دون حساب ولا اتصال بأحد.</p>' +
+        '<p class="note">تقدّمك وعلاماتك تبقى على جهازك وحده، دون حساب. ويُحصى عدد المستخدمين إحصاء مجهولا لا يُعرف به أحد.</p>' +
         '<button class="btn primary" id="wlNext" style="width:100%">ابدأ ←</button></div>');
       $('wlNext').onclick = function () { showWelcome(1); };
     } else if (step === 1) {
