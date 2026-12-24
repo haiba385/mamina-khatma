@@ -27,6 +27,25 @@
   function seekAya(row, k) { hold = { a: k, until: Date.now() + 900 }; audio.currentTime = row[1] / 1000 + 0.15; }
   var cur = null, audio = null, TIM = {}, ROWS = null, PAGE = null, IDX = null, CNT = null, lastK = null, raf = null, follow = true, repLeft = 0;
   var U = null, uLeft = 0, gapT = null, gapFn = null, inGap = false;
+  /* v2.28.0 — المتابعة السلسة (الأصل) : يتحرك النص حركة مستمرة مع وقت الترتيل، فيبقى موضع التلاوة في الثلث الأعلى من الشاشة.
+     السرعة من توقيت الآيات نفسه، فتتبع القارئ وسرعة التلاوة. إن حرّك المستخدم الصفحة بيده توقفت، ثم تعود وحدها بعد 5 ثوانٍ. */
+  var SM_ANCHOR = 0.33, SM_RESUME = 5000, smEls = null, smK = null, smLastT = 0, smTouch = 0;
+  function smooth() { return LS.get('mk_rc_smooth') !== '0'; }
+  function slideMode() { var r = $('reader'); return !!(r && r.classList.contains('slidev')); }
+  function smStep(row, ms, t) {
+    var body = $('rBody'); if (!body || !row || $('reader').hidden) return;
+    var k = cur.s + ':' + row[0];
+    if (smK !== k) { smK = k; smEls = body.querySelectorAll('.aya[data-k="' + k + '"]'); }
+    if (!smEls || !smEls.length || !smEls[0].isConnected) { smK = null; return; }
+    var br = body.getBoundingClientRect(), top = smEls[0].getBoundingClientRect().top - br.top + body.scrollTop, bot = smEls[smEls.length - 1].getBoundingClientRect().bottom - br.top + body.scrollTop;
+    var f = row[2] > row[1] ? Math.max(0, Math.min(1, (ms - row[1]) / (row[2] - row[1]))) : 0;
+    var y = top + f * Math.max(0, bot - top), target = Math.max(0, Math.min(body.scrollHeight - body.clientHeight, y - body.clientHeight * SM_ANCHOR));
+    var dt = smLastT ? Math.min(0.1, (t - smLastT) / 1000) : 0.016; smLastT = t;
+    var d = target - body.scrollTop; if (Math.abs(d) < 0.5) return;
+    /* قفزة كبيرة (تكرار، أو آية بعيدة) تُقطع في نحو نصف ثانية، والحركة العادية تبقى ناعمة */
+    body.scrollTop += d * Math.min(1, dt * (Math.abs(d) > body.clientHeight ? 8 : 3.2));
+  }
+  function smoothOn() { return smooth() && follow && !slideMode(); }
   function rd() { var id = +LS.get('mk_recite') || 14; return READS.filter(function (r) { return r.id === id; })[0] || READS[0]; }
   function rep() { var v = LS.get('mk_rc_rep'); if (v == null || v === '' || isNaN(+v)) return 3; return Math.max(0, +v); }
   function unit() { var u = LS.get('mk_rc_unit'); return u === 'range' || u === 'page' ? u : 'aya'; }
@@ -122,7 +141,7 @@
       $('rcRate').onclick = function () { var v = RATES[(RATES.indexOf(rate()) + 1) % RATES.length]; LS.set('mk_rc_rate', String(v)); if (audio) audio.playbackRate = v; opts(); };
       $('rcRetry').onclick = function () { if (cur) start(cur.s, cur.a); };
       /* المتابعة : إذا مرّر المستخدم بيده تتوقف المتابعة ويظهر زر العودة */
-      ['touchmove', 'wheel'].forEach(function (ev) { $('rBody').addEventListener(ev, function () { if (cur && audio && !audio.paused && follow) { follow = false; $('rcFollow').hidden = false; } }, { passive: true }); });
+      ['touchmove', 'wheel'].forEach(function (ev) { $('rBody').addEventListener(ev, function () { if (cur && audio && (!audio.paused || inGap)) { smTouch = Date.now(); if (follow) { follow = false; $('rcFollow').hidden = false; } } }, { passive: true }); });
     }
     opts(); b.hidden = false; return b;
   }
@@ -206,7 +225,9 @@
           if (stopMode() === 'wird' && pastWird(cur.s + ':' + a)) { toast('انتهى الورد — تقبّل الله'); stop(); return; }
           cur.a = a; repLeft = ayaRep() ? ayaRep() - 1 : 0; mark(cur.s + ':' + a);
         } else if (a && lastK !== cur.s + ':' + a) { cur.a = a; mark(cur.s + ':' + a); }
-      }
+        if (smooth() && !follow && smTouch && Date.now() - smTouch > SM_RESUME) { follow = true; smTouch = 0; if ($('rcFollow')) $('rcFollow').hidden = true; }
+        if (smoothOn()) { var rw = rowT(cur.a); if (rw) smStep(rw, ms, performance.now()); }
+      } else smLastT = 0;
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -227,6 +248,7 @@
     }
     els.forEach(function (x) { x.classList.add('aya-play'); });
     if (!follow) return;
+    if (smooth() && !slideMode() && cur && cur.t) return;
     var r = els[0].getBoundingClientRect(), br = body.getBoundingClientRect();
     if (r.top < br.top + 30 || r.bottom > br.bottom - 140 || r.right < br.left || r.left > br.right) els[0].scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
   }
@@ -298,7 +320,10 @@
   }
   /* التلاوة والحركة التلقائية لا تعملان معا : تشغيل الحركة يوقف التلاوة مؤقتا */
   function pauseForScroll() { if (audio && !audio.paused) audio.pause(); }
+  function playing() { return !!(audio && cur && (!audio.paused || inGap)); }
+  /* ⇊ أثناء التلاوة : يشغّل المتابعة السلسة أو يوقفها (بدل إيقاف التلاوة) */
+  function toggleSmooth() { var on = !smooth(); LS.set('mk_rc_smooth', on ? '1' : '0'); follow = true; smTouch = 0; if ($('rcFollow')) $('rcFollow').hidden = true; toast(on ? 'المتابعة السلسة: يتحرك النص مع الترتيل' : 'المتابعة السلسة متوقفة: تنتقل الصفحة حين تقترب الآية من حافتها'); if (!on && lastK) { var k = lastK; lastK = null; mark(k); } return on; }
   MK.reader.closeHook = function () { stop(); };
   if ($('rListen')) $('rListen').onclick = function () { toggle(); };
-  window.__RECITE = { choose: choose, chooseReader: chooseReader, start: start, stop: stop, toggle: toggle, pauseForScroll: pauseForScroll, reads: READS, urlOf: urlOf, timingUrl: timingUrl, _cur: function () { return cur; }, _audio: function () { return audio; }, _unit: function () { return U; }, repModal: repModal };
+  window.__RECITE = { choose: choose, chooseReader: chooseReader, start: start, stop: stop, toggle: toggle, pauseForScroll: pauseForScroll, playing: playing, toggleSmooth: toggleSmooth, smooth: smooth, reads: READS, urlOf: urlOf, timingUrl: timingUrl, _cur: function () { return cur; }, _audio: function () { return audio; }, _unit: function () { return U; }, repModal: repModal };
 })();

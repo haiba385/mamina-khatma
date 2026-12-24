@@ -1374,7 +1374,7 @@
   $('rEdge').onclick = function () { var open = $('reader').classList.toggle('fs'); $('rEdge').classList.toggle('open', !open); if (!open) rAH.arm(); else rAH.cancel(); };
   $('rSmaller').onclick = function () { setFont(S.font - 2); };
   $('rBigger').onclick = function () { setFont(S.font + 2); };
-  $('rPlay').onclick = function () { if (scrollTimer) stopScroll(); else startScroll(); };
+  $('rPlay').onclick = function () { if (!scrollTimer && window.__RECITE && window.__RECITE.playing && window.__RECITE.playing()) { window.__RECITE.toggleSmooth(); return; } if (scrollTimer) stopScroll(); else startScroll(); };
   $('rSlower').onclick = function () { setSpeed(S.speed - 1); };
   $('rFaster').onclick = function () { setSpeed(S.speed + 1); };
   if ($('rQFont')) $('rQFont').onclick = function () { var ks = ['s', 'a', 'k'], i = (ks.indexOf(S.qf) + 1) % ks.length; setQFont(ks[i]); toast('خط المصحف: ' + QFONTS[S.qf]); };
