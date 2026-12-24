@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ختمة مامين">
-<!-- v2.27.0 — معاينة الرابط عند المشاركة (واتساب وغيره) -->
+<!-- v2.27.1 — معاينة الرابط عند المشاركة (واتساب وغيره) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ختمة مامين">
 <meta property="og:title" content="ختمة مامين — ختم القرآن الكريم برواية ورش">
@@ -21,28 +21,29 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
 <title>ختمة مامين</title>
-<link rel="manifest" href="/manifest.json?v=2.27.0">
-<link rel="icon" type="image/png" href="/icons/icon2-192.png?v=2.27.0">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon2.png?v=2.27.0">
+<link rel="manifest" href="/manifest.json?v=2.27.1">
+<link rel="icon" type="image/png" href="/icons/icon2-192.png?v=2.27.1">
+<!-- v2.27.1 — أيقونة الآيفون: الحجم صريح، ونسخة في الجذر بلا استعلام (المسار الذي يجرّبه iOS افتراضيا) -->
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<!-- v2.27.0 — تحميل مسبق لما يظهر أولا (الخطوط وصورة الرأس) لتقليل قفز الصفحة -->
+<!-- v2.27.1 — تحميل مسبق لما يظهر أولا (الخطوط وصورة الرأس) لتقليل قفز الصفحة -->
 <link rel="preload" href="/fonts/tajawal-ar-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/tajawal-ar-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/scheherazade-new-ar-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/img/chinguetti-deco-v3.webp?v=2.27.0" as="image" fetchpriority="high">
-<link rel="stylesheet" href="/style.css?v=2.27.0">
+<link rel="preload" href="/img/chinguetti-deco-v3.webp?v=2.27.1" as="image" fetchpriority="high">
+<link rel="stylesheet" href="/style.css?v=2.27.1">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.27.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.27.0">
-<link rel="stylesheet" href="/theme-dark.css?v=2.27.0">
-<!-- v2.27.0 — إحصاء مجهول مجمّع (Vercel Web Analytics، بلا كوكيز): يُعدّ الفتح فقط، والمسار يُستبدل بـ /app (مثبّت) أو /web (متصفح) -->
+<link rel="stylesheet" href="/theme.css?v=2.27.1">
+<link rel="stylesheet" href="/theme-c.css?v=2.27.1">
+<link rel="stylesheet" href="/theme-dark.css?v=2.27.1">
+<!-- v2.27.1 — إحصاء مجهول مجمّع (Vercel Web Analytics، بلا كوكيز): يُعدّ الفتح فقط، والمسار يُستبدل بـ /app (مثبّت) أو /web (متصفح) -->
 <script>
 window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 va('beforeSend', function (ev) {
   try { var st = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches); var u = new URL(ev.url); if (u.pathname !== '/installed') u.pathname = st ? '/app' : '/web'; u.search = ''; u.hash = ''; ev.url = u.toString(); } catch (e) { }
   return ev;
 });
-/* v2.27.0 — عدّ الأجهزة المثبّتة : أول فتح من الأيقونة المثبّتة (بعد هذا الإصدار) يُرسل مرة واحدة صفحة مستعارة /installed */
+/* v2.27.1 — عدّ الأجهزة المثبّتة : أول فتح من الأيقونة المثبّتة (بعد هذا الإصدار) يُرسل مرة واحدة صفحة مستعارة /installed */
 window.addEventListener('load', function () {
   setTimeout(function () {
     try {
@@ -329,20 +330,20 @@ window.addEventListener('load', function () {
 
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="/lock.js?v=2.27.0"></script>
-<script defer src="/app.js?v=2.27.0"></script>
-<script defer src="/adhkar.js?v=2.27.0"></script>
-<script defer src="/pagelayout.js?v=2.27.0"></script>
-<script defer src="/hifz.js?v=2.27.0"></script>
-<script defer src="/tajweed.js?v=2.27.0"></script>
-<script defer src="/ayah.js?v=2.27.0"></script>
-<script defer src="/tasmee.js?v=2.27.0"></script>
+<script defer src="/lock.js?v=2.27.1"></script>
+<script defer src="/app.js?v=2.27.1"></script>
+<script defer src="/adhkar.js?v=2.27.1"></script>
+<script defer src="/pagelayout.js?v=2.27.1"></script>
+<script defer src="/hifz.js?v=2.27.1"></script>
+<script defer src="/tajweed.js?v=2.27.1"></script>
+<script defer src="/ayah.js?v=2.27.1"></script>
+<script defer src="/tasmee.js?v=2.27.1"></script>
 <script defer src="/vendor/adhan-4.4.6.min.js"></script>
-<script defer src="/prayer.js?v=2.27.0"></script>
-<script defer src="/fajr.js?v=2.27.0"></script>
-<script defer src="/recite.js?v=2.27.0"></script>
-<script defer src="/offline.js?v=2.27.0"></script>
-<script defer src="/install.js?v=2.27.0"></script>
-<script defer src="/about.js?v=2.27.0"></script>
+<script defer src="/prayer.js?v=2.27.1"></script>
+<script defer src="/fajr.js?v=2.27.1"></script>
+<script defer src="/recite.js?v=2.27.1"></script>
+<script defer src="/offline.js?v=2.27.1"></script>
+<script defer src="/install.js?v=2.27.1"></script>
+<script defer src="/about.js?v=2.27.1"></script>
 </body>
 </html>
