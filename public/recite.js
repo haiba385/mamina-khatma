@@ -174,7 +174,7 @@
   function media(R, s) {
     if (!('mediaSession' in navigator)) return;
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: 'سورة ' + suraName(s), artist: R.n, album: 'ختمة مامين', artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: 'سورة ' + suraName(s), artist: R.n, album: 'ختمة مامين', artwork: [{ src: '/icons/icon2-512.png', sizes: '512x512', type: 'image/png' }] });
       var ms = navigator.mediaSession;
       ms.setActionHandler('play', function () { if (audio) audio.play(); });
       ms.setActionHandler('pause', function () { if (audio) audio.pause(); });

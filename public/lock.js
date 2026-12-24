@@ -24,7 +24,7 @@
   var ov = null, fails = 0, waitUntil = 0;
   function build() {
     ov = document.createElement('div'); ov.id = 'lockOv'; ov.setAttribute('dir', 'rtl');
-    ov.innerHTML = '<div class="lk-box"><img src="/icons/icon-192.png" alt="" class="lk-logo"><h2>ختمة مامين</h2><p>أدخل رمز الدخول</p>' +
+    ov.innerHTML = '<div class="lk-box"><img src="/icons/icon2-192.png" alt="" class="lk-logo"><h2>ختمة مامين</h2><p>أدخل رمز الدخول</p>' +
       '<input id="lkIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" placeholder="••••">' +
       '<button id="lkGo">فتح</button><p id="lkMsg" class="lk-msg"></p></div>';
     document.body.appendChild(ov);

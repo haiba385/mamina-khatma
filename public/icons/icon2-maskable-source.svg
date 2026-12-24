@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <radialGradient id="bg" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#f3e6c6"/><stop offset="1" stop-color="#d9bf86"/></radialGradient>
+ <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3cf" stop-opacity=".95"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient>
+ <pattern id="star" width="128" height="128" patternUnits="userSpaceOnUse">
+  <g fill="none" stroke="#b68b33" stroke-width="2" opacity=".16" transform="translate(64 64)">
+   <rect x="-26" y="-26" width="52" height="52"/><rect x="-26" y="-26" width="52" height="52" transform="rotate(45)"/>
+  </g></pattern>
+ <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23905f"/><stop offset=".5" stop-color="#11633f"/><stop offset="1" stop-color="#083d28"/></linearGradient>
+ <linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".3" stop-color="#e8c463"/><stop offset=".6" stop-color="#c39434"/><stop offset=".8" stop-color="#f0d98e"/><stop offset="1" stop-color="#9c7124"/></linearGradient>
+ <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="pg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6ead0"/><stop offset=".85" stop-color="#fffdf6"/><stop offset="1" stop-color="#efdfbc"/></linearGradient>
+ <linearGradient id="pg2" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#f6ead0"/><stop offset=".85" stop-color="#fffdf6"/><stop offset="1" stop-color="#efdfbc"/></linearGradient>
+ <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="15.08" stdDeviation="18.56" flood-color="#5a3d0c" flood-opacity=".45"/></filter>
+ <filter id="sh2"><feDropShadow dx="0" dy="3.1799999999999997" stdDeviation="3.7099999999999995" flood-color="#2b1a05" flood-opacity=".45"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<rect width="1024" height="1024" fill="url(#star)"/>
+<circle cx="512" cy="587.4" r="464.0" fill="url(#halo)"/>
+<g transform="translate(140.80 65.40) scale(11.600)">
+ <g filter="url(#sh)">
+  <path d="M37.4 7.2 a6.3 6.3 0 1 1 -5.6 -3.2 a4.8 4.8 0 1 0 5.6 3.2 z" fill="url(#o)" stroke="#8a6420" stroke-width=".3"/>
+  <path d="M32 12 C 24 18 8 22 5 34 V 62 L 32 73 L 59 62 V 34 C 56 22 40 18 32 12 Z" fill="url(#g)" stroke="url(#o)" stroke-width="3.2"/>
+ </g>
+ <path d="M32 17.6 C 26 22.6 12.8 25.8 10.3 35.8 V 59.3 L 32 67.9 L 53.7 59.3 V 35.8 C 51.2 25.8 38 22.6 32 17.6 Z" fill="none" stroke="#efd58e" stroke-width=".7" opacity=".8"/>
+ <path d="M32 14.2 C 24 20 10.5 23.5 7.4 34.8 V 41 C 20 35.5 44 35.5 56.6 41 V 34.8 C 53.5 23.5 40 20 32 14.2 Z" fill="url(#gloss)"/>
+ <g filter="url(#sh2)">
+  <path d="M13.5 49.5 C 20 45.4 27 45.4 32 48.6 C 37 45.4 44 45.4 50.5 49.5 V 58.4 C 44 54.6 37 54.6 32 57.3 C 27 54.6 20 54.6 13.5 58.4 Z" fill="#7a4c1a"/>
+  <path d="M13.5 49.5 C 20 45.4 27 45.4 32 48.6 C 37 45.4 44 45.4 50.5 49.5" fill="none" stroke="url(#o)" stroke-width=".8"/>
+  <path d="M15 36.6 C 21 33.4 27 34.4 31.4 38 V 54.2 C 27 51 21 50.5 15 52.6 Z" fill="url(#pg)"/>
+  <path d="M49 36.6 C 43 33.4 37 34.4 32.6 38 V 54.2 C 37 51 43 50.5 49 52.6 Z" fill="url(#pg2)"/>
+ </g>
+ <g fill="none" stroke="#1d6a45" stroke-width=".75" stroke-linecap="round" opacity=".75"><path d="M18.3 40.6 C 21.5 39.6 25 39.9 28.4 41.6 M18.3 43.8 C 21.5 42.8 25 43.1 28.4 44.8 M18.3 47 C 21.5 46 25 46.3 28.4 48 M45.7 40.6 C 42.5 39.6 39 39.9 35.6 41.6 M45.7 43.8 C 42.5 42.8 39 43.1 35.6 44.8 M45.7 47 C 42.5 46 39 46.3 35.6 48"/></g>
+ <path d="M32 38 V 55.6" stroke="#c39434" stroke-width="1"/>
+ <path d="M33.2 53.6 v6.2 l1.3 -1.2 l1.3 1.2 v-6.8" fill="#b3262e" opacity=".9"/>
+ <g fill="#f3dc94"><path d="M32 24.2 l1.05 2.35 2.55 .25 -1.95 1.7 .6 2.5 -2.25 -1.35 -2.25 1.35 .6 -2.5 -1.95 -1.7 2.55 -.25 z"/></g>
+</g>
+</svg>

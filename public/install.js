@@ -33,7 +33,7 @@
   /* النص العربي في الرسم : اتجاه من اليمين، فتُقلب نقطة الإرساء (end = حافة النص اليمنى عند x) */
   function t(x, y, s, size, fill, anchor, w) { anchor = anchor === 'end' ? 'start' : anchor === 'start' ? 'end' : (anchor || 'middle'); return '<text direction="rtl" x="' + x + '" y="' + y + '" font-size="' + (size || 11) + '" fill="' + (fill || '#333') + '" text-anchor="' + anchor + '" font-family="Tajawal,sans-serif"' + (w ? ' font-weight="' + w + '"' : '') + '>' + s + '</text>'; }
   function page() { return '<rect x="16" y="28" width="148" height="190" rx="6" fill="#f6f1e4"/><rect x="28" y="44" width="124" height="44" rx="8" fill="#0b4d31"/>' + t(90, 71, 'ختمة مامين', 13, '#f3dc98', 'middle', 700) + '<rect x="28" y="98" width="124" height="10" rx="5" fill="#e4dcc6"/><rect x="28" y="116" width="96" height="10" rx="5" fill="#e4dcc6"/><rect x="28" y="134" width="110" height="10" rx="5" fill="#e4dcc6"/>'; }
-  function icon(x, y, s) { return '<image href="/icons/icon-192.png?v=' + MK.version + '" x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '"/>'; }
+  function icon(x, y, s) { return '<image href="/icons/icon2-192.png?v=' + MK.version + '" x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '"/>'; }
   /* ---------- خطوات آيفون ---------- */
   function iosSteps() {
     var bar = '<rect x="16" y="236" width="148" height="34" rx="17" fill="#eee"/>' + t(102, 257, 'mamina-khatma…', 10, '#555') + '<circle cx="34" cy="253" r="11" fill="#ddd"/>' + t(34, 257, '‹', 14, '#333') + '<circle cx="148" cy="253" r="11" fill="#ddd"/>' + t(148, 257, '•••', 11, '#333', 'middle', 700);
