@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.27.2
+/* MAMINA-Khatma v2.28.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.27.2';
+  var VERSION = '2.28.0';
   var VERSION_DATE = '24/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -179,6 +179,25 @@
   function toast(msg, type) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (type === 'error' ? ' error' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3000); }
   function openModal(title, html) { $('modal').classList.remove('full'); $('mTitle').textContent = title; $('mBody').innerHTML = html; $('modal').hidden = false; }
   function closeModal() { $('modal').hidden = true; $('modal').classList.remove('full'); $('mBody').innerHTML = ''; }
+  /* v2.28.0 — الإخفاء هو الأصل في شاشات القراءة : تظهر الأشرطة بلمس لسان الحافة، وتختفي وحدها بعد 10 ثوانٍ
+     دون لمس لزرّ فيها. كل لمسة على الأشرطة تعيد العدّ، ولا تختفي ما دامت نافذة أو قائمة مفتوحة. */
+  var AUTOHIDE_MS = 10000;
+  function autoHide(o) {
+    var T = null;
+    function busy() { return !$('modal').hidden || (o.busy && o.busy()); }
+    function fire() { if (!o.shown()) return; if (busy()) { arm(); return; } o.hide(); }
+    function arm() { clearTimeout(T); if (o.shown()) T = setTimeout(fire, AUTOHIDE_MS); }
+    o.el.addEventListener('pointerdown', function (e) { if (!o.shown()) return; if (o.ignore && o.ignore(e.target)) return; arm(); }, true);
+    o.el.addEventListener('input', arm, true);
+    return { arm: arm, cancel: function () { clearTimeout(T); } };
+  }
+  var rAH = autoHide({
+    el: $('reader'),
+    shown: function () { return !$('reader').hidden && !$('reader').classList.contains('fs'); },
+    hide: function () { $('reader').classList.add('fs'); $('rEdge').classList.remove('open'); $('rViewPop').hidden = true; },
+    busy: function () { return !$('rViewPop').hidden || !!document.querySelector('.rec-ban:not([hidden])'); },
+    ignore: function (t) { return !!(t.closest && t.closest('#rBody')) && !t.closest('.reader-end'); }
+  });
   /* حماية الإجراءات الحساسة برمز الدخول (إن وُجد) — مهلة دقيقة بعد إدخال صحيح */
   var graceUntil = 0;
   function guard(fn, onCancel) {
@@ -436,7 +455,7 @@
     $('reader').hidden = false; document.body.style.overflow = 'hidden';
     applyFont(); askWake(); $('rSpeed').textContent = S.speed; $('rPage').textContent = ''; $('rEdgeP').textContent = ''; applyCont();
     /* v2.23.0 — القراءة بملء الشاشة في كل أوضاع العرض؛ لسان الحافة يُظهر الأشرطة والإعدادات. تغيير العرض من الشريط يُبقي حالته */
-    var fsOn = keepFs == null ? true : keepFs; keepFs = null; $('reader').classList.toggle('fs', fsOn); $('rEdge').classList.toggle('open', !fsOn);
+    var fsOn = keepFs == null ? true : keepFs; keepFs = null; $('reader').classList.toggle('fs', fsOn); $('rEdge').classList.toggle('open', !fsOn); if (!fsOn) rAH.arm(); else rAH.cancel();
     loadDay(d).then(function (rows) {
       var html = '', page = null, buf = '', psura = null;
       /* v2.17.0 — رأس كل صفحة : السورة والجزء والحزب (جدول quran-meta لورش، مطابق لترقيم مجمع الملك فهد صفحةً صفحة) */
@@ -1352,7 +1371,7 @@
   $('rBody').addEventListener('touchmove', function (e) { if (e.touches.length === 1) rReveal(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   $('rBody').addEventListener('touchstart', function (e) { if (e.touches.length === 1) rReveal(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   $('rBody').addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' && e.buttons) rReveal(e.clientX, e.clientY); });
-  $('rEdge').onclick = function () { var open = $('reader').classList.toggle('fs'); $('rEdge').classList.toggle('open', !open); };
+  $('rEdge').onclick = function () { var open = $('reader').classList.toggle('fs'); $('rEdge').classList.toggle('open', !open); if (!open) rAH.arm(); else rAH.cancel(); };
   $('rSmaller').onclick = function () { setFont(S.font - 2); };
   $('rBigger').onclick = function () { setFont(S.font + 2); };
   $('rPlay').onclick = function () { if (scrollTimer) stopScroll(); else startScroll(); };
@@ -1571,5 +1590,5 @@
     var body = 'اكتب هنا ما لاحظته:\n\n\n\n— معلومات تساعد على إصلاحه —\nالموضع: ' + (where || '—') + '\nالإصدار: ' + VERSION + '\nالجهاز: ' + (navigator.userAgent || '') + '\nالتاريخ: ' + new Date().toISOString().slice(0, 16).replace('T', ' ');
     location.href = 'mailto:' + REPORT_EMAIL + '?subject=' + encodeURIComponent('ختمة مامين — ملاحظة أو خطأ') + '&body=' + encodeURIComponent(body);
   }
-  window.__MK = { report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate, dayRange: dayRange, stopScroll: function () { stopScroll(); }, wirdEnd: function () { return curDay ? dayRange(curDay).end : null; } };
+  window.__MK = { autoHide: autoHide, report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate, dayRange: dayRange, stopScroll: function () { stopScroll(); }, wirdEnd: function () { return curDay ? dayRange(curDay).end : null; } };
 })();

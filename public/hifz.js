@@ -200,7 +200,27 @@
     return '<section class="pl-page' + (p <= 2 ? ' pl-open' : '') + '" data-p="' + p + '"><div class="pl-head"><span>' + (first ? 'سورة ' + esc(suraName(first[1])) : '') + '</span>' + (pm ? '<span>الجزء ' + pm[1] + ' · الحزب ' + pm[2] + q + '</span>' : '') + '</div>' +
       window.__PL.linesHTML(p, lay, { span: function (it) { return ['pa ' + (seg[it.k] ? 'pin' : 'pout')]; } }) + '<div class="pl-no">' + p + '</div></section>';
   }
-  function fitPages() { if (window.__PL) window.__PL.fit($('hrBody')); }
+  /* v2.28.0 — بملء الشاشة : تبقى صفحة المصحف المطبوعة بأسطرها ومواضع كلماتها، وتُكبَّر كلها بنسبة واحدة حتى تملأ الشاشة.
+     الخط يُحسب من العرض، فإن زاد ارتفاع الصفحة على الشاشة صُغّر الخط وضاق عرض الصفحة بالنسبة نفسها؛ ثم تتوزّع الأسطر على الارتفاع. */
+  function fitPages() {
+    if (!window.__PL) return; var b = $('hrBody');
+    b.querySelectorAll('.pl-page').forEach(function (pg) { pg.style.width = ''; });
+    window.__PL.fit(b);
+    var on = $('hReader').classList.contains('fs') && b.classList.contains('pv') && !$('hReader').hidden;
+    var cs = getComputedStyle(b), avail = b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 8;
+    b.querySelectorAll('.pl-lines').forEach(function (L) {
+      L.style.removeProperty('--pllh');
+      var pg = L.closest('.pl-page'); if (!on || !pg || avail < 200) return;
+      var n = L.children.length || 15, other = pg.offsetHeight - L.offsetHeight, room = avail - other; if (room <= 0) return;
+      var f0 = parseFloat(L.style.getPropertyValue('--plfs')) || 24, fMax = room / (n * 2.05);
+      if (f0 > fMax) {
+        var w0 = L.clientWidth, extra = pg.offsetWidth - w0;
+        L.style.setProperty('--plfs', fMax.toFixed(2) + 'px'); pg.style.width = Math.floor(w0 * fMax / f0 + extra) + 'px';
+      }
+      L.style.setProperty('--pllh', (room / n).toFixed(2) + 'px');
+    });
+  }
+  window.addEventListener('resize', function () { if (!$('hReader').hidden) setTimeout(fitPages, 60); });
   function renderPageView(it) {
     var rr = rangeRows(it), seg = {}, pages = [];
     rr.forEach(function (a) { seg[a[1] + ':' + a[2]] = 1; if (pages.indexOf(a[0]) < 0) pages.push(a[0]); });
@@ -247,8 +267,17 @@
   $('hrBody').addEventListener('pointermove', function (e) { if (hidden && e.pointerType === 'mouse' && e.buttons) revealAt(e.clientX, e.clientY); });
   /* ملء الشاشة وزر الحافة */
   var hWake = null;
+  var hAH = MK.autoHide ? MK.autoHide({
+    el: $('hReader'),
+    shown: function () { return !$('hReader').hidden && !$('hReader').classList.contains('fs'); },
+    hide: function () { setFs(true); },
+    busy: function () { var a = document.activeElement; return !!rec || !!(a && $('hReader').contains(a) && /^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName)); },
+    ignore: function (t) { return !!(t.closest && t.closest('#hrBody')); }
+  }) : { arm: function () { }, cancel: function () { } };
+  function edgeDot() { var e = $('hrEdge'); if (e) e.classList.toggle('rc-on', !!((Q && Q.on) || playing)); }
   function setFs(on) {
-    $('hReader').classList.toggle('fs', on); $('hrEdge').hidden = !on; $('hrEdge').classList.remove('open');
+    $('hReader').classList.toggle('fs', on); $('hrEdge').hidden = false; $('hrEdge').classList.toggle('open', !on);
+    if (on) hAH.cancel(); else hAH.arm();
     if (on) { try { if (navigator.wakeLock && !hWake) navigator.wakeLock.request('screen').then(function (w) { hWake = w; w.addEventListener('release', function () { hWake = null; }); }, function () { }); } catch (e) { } }
     else if (hWake) { try { hWake.release(); } catch (e) { } hWake = null; }
     setTimeout(fitPages, 30);
@@ -270,18 +299,19 @@
       $('hrTitle').textContent = rangeText(it); $('hrSub').textContent = dLabel(it.d) + ' · ' + nAyat(it) + ' آيات';
       document.documentElement.style.setProperty('--hfs', (H.fs || 32) + 'px');
       $('hrBody').innerHTML = '<div class="loading">جارٍ ترتيب الصفحة…</div>';
-      $('hReader').hidden = false; document.body.style.overflow = 'hidden'; setFs(false);
+      /* v2.28.0 — الإخفاء هو الأصل : الصفحة وحدها، ولسان الحافة يُظهر الأدوات */
+      $('hReader').hidden = false; document.body.style.overflow = 'hidden'; setFs(true);
       renderDock();
       paintView();
     });
   }
-  function closeReader() { setFs(false); if (window.__TASMEE) window.__TASMEE.cancel(); stopQari(); stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
+  function closeReader() { hAH.cancel(); setFs(false); hAH.cancel(); if (window.__TASMEE) window.__TASMEE.cancel(); stopQari(); stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
   $('hrClose').onclick = closeReader;
   $('hrHide').onclick = function () { hidden = !hidden; if (hidden) { stopQari(); stopPlay(); } applyTest(); toast(hidden ? 'اختبار الحفظ: اقرأ من حفظك، ومرّر إصبعك بسرعة قراءتك فتظهر الكلمة التي تحته' : 'انتهى الاختبار — النص ظاهر'); };
   $('hrReHide').onclick = function () { applyTest(); toast('أُخفيت الآيات من جديد'); };
   $('hrView').onclick = function () { H.view = H.view === 'list' ? 'page' : 'list'; save(); paintView(); };
   $('hrFs').onclick = function () { setFs(true); };
-  $('hrEdge').onclick = function () { var o = $('hReader').classList.toggle('fs'); $('hrEdge').classList.toggle('open', !o); setTimeout(fitPages, 30); };
+  $('hrEdge').onclick = function () { setFs(!$('hReader').classList.contains('fs')); };
   $('hrBody').addEventListener('click', function (e) {
     if (lpT === 'fired') { lpT = null; return; }
     if (e.target.closest('.pl-page')) { if (!hidden && !$('hReader').classList.contains('fs')) setFs(true); return; }
@@ -304,7 +334,7 @@
       '<div class="hd-cnt" id="hdCnt"></div>' +
       '<div class="hd-sec">تلاوة القارئ (ورش)</div>' +
       '<div class="hd-row hd-qari"><button class="btn primary sm" id="hdQari"><svg class="ico"><use href="#i-play"/></svg> استمع للمقطع</button><select class="field hd-sel" id="hdQ">' + Object.keys(QARI).map(function (k) { return '<option value="' + k + '"' + (k === (H.qr || 'jz') ? ' selected' : '') + '>' + QARI[k].n + '</option>'; }).join('') + '</select><button class="btn ghost sm" id="hdOffl" title="حفظ المقطع للاستماع دون اتصال">⬇</button></div>' +
-      '<div class="hd-row hd-reps"><label><span class="hd-lbl">تكرار كل آية</span><select class="field hd-sel" id="hdAr">' + [1, 2, 3, 5, 10].map(function (n) { return '<option value="' + n + '"' + (n === (H.ar || 3) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label><label><span class="hd-lbl">تكرار المقطع كاملا</span><select class="field hd-sel" id="hdSr">' + [1, 2, 3, 5, 10, 0].map(function (n) { return '<option value="' + n + '"' + (n === (H.sr === undefined ? 1 : H.sr) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="hd-row hd-reps"><label><span class="hd-lbl">تكرار كل آية</span><select class="field hd-sel" id="hdAr">' + [1, 2, 3, 5, 7, 10, 20].map(function (n) { return '<option value="' + n + '"' + (n === (H.ar || 3) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label><label><span class="hd-lbl">تكرار المقطع كاملا</span><select class="field hd-sel" id="hdSr">' + [1, 2, 3, 5, 10, 0].map(function (n) { return '<option value="' + n + '"' + (n === (H.sr === undefined ? 1 : H.sr) ? ' selected' : '') + '>' + (n === 0 ? '∞' : n + '×') + '</option>'; }).join('') + '</select></label></div>' +
       '<div class="hd-row hd-rate-row"><span class="hd-lbl">سرعة التلاوة</span>' + rateChips() + '</div>' +
       '<div class="hd-row"><button class="btn ghost sm" id="hdQSave">⬇ احفظ تلاوة القارئ لهذا المقطع في هاتفي</button></div>' +
       '<p class="note hd-qnote">مثال: «كل آية 3×» و«المقطع 2×» = تُعاد كل آية 3 مرات متتالية، ثم يُعاد المقطع كله مرتين. اضغط ▶ بجانب آية لسماعها وحدها، والمس أي كلمة لترى حكمها التجويدي.</p>' +
@@ -380,7 +410,7 @@
   function applyRate(a) { var r = rate(); try { a.defaultPlaybackRate = r; a.playbackRate = r; a.preservesPitch = true; a.webkitPreservesPitch = true; } catch (e) { } }
   function setRate(r) { H.rate = r; save(); applyRate(player); applyRate(qp); var c = $('hdRate'); if (c) c.querySelectorAll('[data-rate]').forEach(function (x) { x.classList.toggle('on', +x.getAttribute('data-rate') === r); }); }
   function rateChips() { return '<div class="chips hd-rate" id="hdRate">' + RATES.map(function (r) { return '<button class="chip' + (r === rate() ? ' on' : '') + '" data-rate="' + r + '">' + r + '×</button>'; }).join('') + '</div>'; }
-  function stopPlay() { player.pause(); playLeft = 0; if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; } if (playing) { playing.classList.remove('on'); playing = null; } }
+  function stopPlay() { player.pause(); playLeft = 0; if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; } if (playing) { playing.classList.remove('on'); playing = null; } edgeDot(); }
   player.addEventListener('ended', function () {
     if (curIt) { var so = st(curIt.id); so.l = (so.l || 0) + 1; addRep(curIt.id, 1); }
     if (playLeft === Infinity || --playLeft > 0) { if (curIt) renderCnt(); setTimeout(function () { if (playUrl) { applyRate(player); player.play(); } }, 800); }
@@ -395,7 +425,7 @@
       tx('readonly', function (st) { return st.get(id); }).then(function (r) {
         if (!r) return; playUrl = URL.createObjectURL(r.blob); player.src = playUrl;
         var n = +$('hdTimes').value; playLeft = n === 0 ? Infinity : n; playN = n;
-        playing = p; p.classList.add('on'); applyRate(player); renderCnt(); player.play().catch(function () { toast('تعذّر التشغيل', 'error'); stopPlay(); });
+        playing = p; p.classList.add('on'); edgeDot(); applyRate(player); renderCnt(); player.play().catch(function () { toast('تعذّر التشغيل', 'error'); stopPlay(); });
       });
       return;
     }
@@ -422,7 +452,7 @@
     var els = b.querySelectorAll('.hz-aya[data-k="' + k + '"],.pa[data-k="' + k + '"]'); els.forEach(function (x) { x.classList.add('qon'); });
     if (els[0]) { var r = els[0].getBoundingClientRect(), br = b.getBoundingClientRect(); if (r.top < br.top + 40 || r.bottom > br.bottom - 40) els[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   }
-  function stopQari() { qp.pause(); Q.on = false; Q.all = false; markAya(null); if (curIt && $('hdCnt')) setTimeout(renderCnt, 0); var b = $('hdQari'); if (b) b.innerHTML = '<svg class="ico"><use href="#i-play"/></svg> استمع للمقطع'; }
+  function stopQari() { qp.pause(); Q.on = false; Q.all = false; markAya(null); edgeDot(); if (curIt && $('hdCnt')) setTimeout(renderCnt, 0); var b = $('hdQari'); if (b) b.innerHTML = '<svg class="ico"><use href="#i-play"/></svg> استمع للمقطع'; }
   function playReciter(ayat, el, all) {
     stopPlay(); stopQari();
     var q = QARI[H.qr || 'jz'];
@@ -439,7 +469,7 @@
   function qStep() {
     if (!Q.on) return;
     var it = Q.list[Q.i]; if (!it) return stopQari();
-    markAya(it.k); qp.src = it.u; applyRate(qp);
+    markAya(it.k); qp.src = it.u; applyRate(qp); edgeDot();
     qp.play().catch(function () { toast('تعذّر التشغيل، تحقق من الاتصال', 'error'); stopQari(); });
   }
   /* حفظ تلاوة القارئ للمقطع ملفا واحدا في الهاتف (كل آية مكررة بعدد «تكرار كل آية») */
