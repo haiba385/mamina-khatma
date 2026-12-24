@@ -1,10 +1,10 @@
-/* MAMINA-Khatma v2.26.1
+/* MAMINA-Khatma v2.27.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.26.1';
-  var VERSION_DATE = '23/12/2026';
+  var VERSION = '2.27.0';
+  var VERSION_DATE = '24/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function vnewer(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
@@ -224,7 +224,7 @@
   }
   function setSeg(k) {
     ['days', 'juz', 'stats'].forEach(function (x) { var el = $(x === 'days' ? 'pDays' : x === 'juz' ? 'pJuz' : 'pStats'); if (el) el.hidden = x !== k; });
-    document.querySelectorAll('[data-wseg]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-wseg') === k); });
+    document.querySelectorAll('[data-wseg]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-wseg') === k); b.setAttribute('aria-pressed', b.getAttribute('data-wseg') === k ? 'true' : 'false'); });
     LS.set('mk_wseg', k);
   }
   function render() {
@@ -375,8 +375,31 @@
     (function () { var r = dayRange(d); if (!REC || (REC.page >= r.start && REC.page <= r.end)) { var np = Math.min(r.end + 1, TOTAL_PAGES + 1); var R = { page: np, k: null }; if (np <= TOTAL_PAGES) applyRec(R, 'done'); else { REC = { page: np, k: null, t: Date.now() }; LS.set('mk_rec', JSON.stringify(REC)); } } })();
     render();
     if (totals().days === DAYS) {
-      confirmBox('اكتملت الختمة بحمد الله. هل تريد حفظها في السجل وبدء ختمة جديدة؟', archiveNow, 'حفظ الختمة');
-    } else toast('تقبّل الله — تمّ ورد اليوم ' + d);
+      confirmBox('اكتملت الختمة بحمد الله. هل تريد حفظها في السجل وبدء ختمة جديدة؟', function () { archiveNow(); whenClear(function () { shareInvite('k'); }); }, 'حفظ الختمة');
+    } else { toast('تقبّل الله — تمّ ورد اليوم ' + d); if (totals().days >= 3) whenClear(function () { shareInvite('w'); }); }
+  }
+  /* v2.27.0 — دعوة لطيفة إلى نشر التطبيق : مرة واحدة بعد ثالث ورد مكتمل، ومرة عند تمام الختمة؛ لا إلحاح */
+  /* تنتظر الدعوة حتى تختفي الأشرطة والإشعارات والنوافذ، فلا تتداخل معها */
+  function whenClear(fn, tries) {
+    tries = tries || 0; var rb = $('recBan');
+    var clear = (!rb || rb.hidden) && $('toast').hidden && $('modal').hidden;
+    if (clear && tries > 2) return fn();
+    if (tries < 40) setTimeout(function () { whenClear(fn, tries + 1); }, 500);
+  }
+  function shareInvite(kind) {
+    var key = 'mk_inv_' + kind; if (LS.get(key) || !window.__ABOUT) return;
+    LS.set(key, String(Date.now()));
+    openModal('🤲 الدالّ على الخير كفاعله',
+      '<p class="inv-lead">' + (kind === 'k' ? 'بارك الله لك في ختمتك.' : 'تقبّل الله وردك.') + ' إن نفعك هذا التطبيق، فلعلّ غيرك ينتفع به أيضا، ولك مثل أجره بإذن الله.</p>' +
+      '<p class="note">قال النبي ﷺ: «مَن دلَّ على خيرٍ فله مثلُ أجرِ فاعلِه» (رواه مسلم).</p>' +
+      '<button class="btn primary" id="invGo" style="width:100%">📤 شارك التطبيق</button>' +
+      '<button class="btn ghost" id="invNo" style="width:100%;margin-top:8px">ليس الآن</button>');
+    $('invGo').onclick = function () {
+      var t = window.__ABOUT.text; closeModal();
+      if (navigator.share) navigator.share({ title: 'ختمة مامين', text: t }).catch(function () { });
+      else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+    };
+    $('invNo').onclick = closeModal;
   }
 
   /* ---------- lecteur Warsh ---------- */

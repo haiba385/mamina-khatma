@@ -67,11 +67,12 @@
     document.querySelectorAll('#tabbar .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
     $('hdrSub').textContent = SUB[tab];
     window.scrollTo(0, 0);
-    if ($('adkCur')) $('adkCur').hidden = !(tab === 'adhkar' && ACTIVE != null);
+    if ($('adkCur')) $('adkCur').hidden = !(tab === 'adhkar' && (ACTIVE != null || PAUSE));
     if (tab === 'adhkar') renderAdhkar();
     if (tab === 'mushaf') MK.showMushaf($('mushafBox'));
     if (tab === 'tasbih') renderTasbih();
     if (tab !== 'tasbih') closeOver();
+    if ($('tsbPause')) $('tsbPause').hidden = !(tab === 'tasbih' && TSB_PAUSE === curItem().id);
     if (tab === 'ward') renderQuick();
     try { history.replaceState(null, '', location.pathname + location.search + (tab === 'ward' ? '' : '#' + tab)); } catch (e) { }
   }
@@ -194,6 +195,8 @@
   function isDeferred(st, it) { var v = st['skip:' + it.key]; if (!v) return false; if (v === 1 || v === true) return true; return seg === 'j' || autoSeg() === v; }
   /* v2.26.0 — الذكر الجاري : بعد لمس ذكر تُحسب له كل لمسة في أي مكان من صفحة الأذكار حتى يكتمل، ثم ينتقل إلى التالي */
   var ACTIVE = null, quietUntil = 0;
+  /* v2.27.0 — الوقفة : بعد اكتمال ذكر عدده 11 فأكثر لا تُحسب أي لمسة حتى يُضغط «▶ الذكر التالي» */
+  var PAUSE = null, PAUSE_MIN = 11;
   /* الذكر التالي : أول ذكر غير مكتمل بعد الحالي في الترتيب العادي، ثم ما قبله، ثم المؤجّلة */
   function nextOpen(fromK) {
     var all = [].slice.call($('adkList').querySelectorAll('.dk'));
@@ -206,19 +209,34 @@
     return after || before || defs || null;
   }
   function setActive(k) {
-    ACTIVE = k;
+    ACTIVE = k; PAUSE = null;
     $('adkList').querySelectorAll('.dk-active').forEach(function (x) { x.classList.remove('dk-active'); });
     var el = k == null ? null : $('adkList').querySelector('.dk[data-k="' + k + '"]');
     if (el) el.classList.add('dk-active');
     var b = $('adkCur');
-    if (!b) { b = document.createElement('div'); b.id = 'adkCur'; b.className = 'adk-cur'; b.innerHTML = '<span id="adkCurT"></span><button id="adkCurX">اختر ذكرا آخر</button>'; document.body.appendChild(b); $('adkCurX').onclick = function (e) { e.stopPropagation(); setActive(null); toast('المس الذكر الذي تريد أن تعدّه'); }; }
+    if (!b) { b = document.createElement('div'); b.id = 'adkCur'; b.className = 'adk-cur'; b.innerHTML = '<span id="adkCurT"></span><button id="adkCurX">اختر ذكرا آخر</button>'; document.body.appendChild(b); $('adkCurX').onclick = function (e) {
+        e.stopPropagation();
+        if (PAUSE) { if (Date.now() < quietUntil) return; var nk = PAUSE.next; setActive(nk); var el2 = nk == null ? null : $('adkList').querySelector('.dk[data-k="' + nk + '"]'); if (el2) el2.scrollIntoView({ behavior: 'smooth', block: 'center' }); quietUntil = Date.now() + 350; return; }
+        setActive(null); toast('المس الذكر الذي تريد أن تعدّه');
+      }; }
+    b.classList.remove('paused');
     b.hidden = k == null || document.body.getAttribute('data-tab') !== 'adhkar';
+    $('adkCurX').textContent = 'اختر ذكرا آخر';
     if (k != null) $('adkCurT').textContent = 'العدّ للذكر ' + (k + 1) + ' — المس أي مكان';
   }
+  function showPause(doneK, next) {
+    setActive(null);
+    PAUSE = { done: doneK, next: next ? +next.getAttribute('data-k') : null };
+    var b = $('adkCur'); b.classList.add('paused'); b.hidden = document.body.getAttribute('data-tab') !== 'adhkar';
+    $('adkCurT').textContent = '✓ اكتمل الذكر ' + (doneK + 1) + ' — توقّف العدّ';
+    $('adkCurX').textContent = '▶ الذكر التالي (' + (PAUSE.next + 1) + ')';
+  }
+  function nudgePause() { var b = $('adkCur'); if (!b) return; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
   function tapDhikr(k, delta) {
     var ch = chapterOf(seg), it = ch.i[k], st = adkState()[seg];
     var n = Math.max(0, Math.min(it.c, (st[it.key] || 0) + delta));
     if (n === (st[it.key] || 0)) return;
+    if (delta < 0 && PAUSE && PAUSE.done === k) setActive(k);
     var was = (st[it.key] || 0) >= it.c;
     st[it.key] = n; saveAdk();
     var el = $('adkList').querySelector('.dk[data-k="' + k + '"]');
@@ -238,7 +256,8 @@
         quietUntil = Date.now() + 600; /* لمسة زائدة بعد الاكتمال لا تُحسب للذكر التالي */
         if (st['skip:' + it.key]) { delete st['skip:' + it.key]; saveAdk(); var y0 = window.scrollY; renderAdhkar(); window.scrollTo(0, y0); }
         var next = nextOpen(k);
-        if (next) { setActive(+next.getAttribute('data-k')); setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250); }
+        if (next && it.c >= PAUSE_MIN) { showPause(k, next); }
+        else if (next) { setActive(+next.getAttribute('data-k')); setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250); }
         else { setActive(null); toast(seg === 'm' ? 'تمّت أذكار الصباح — تقبّل الله' : seg === 'e' ? 'تمّت أذكار المساء — تقبّل الله' : 'تمّ الدعاء — تقبّل الله'); }
       }
     }
@@ -259,11 +278,13 @@
       return;
     }
     var c = e.target.closest('.dk');
+    if (PAUSE) { nudgePause(); return; }
     if (ACTIVE == null) { if (c && !c.classList.contains('done')) { setActive(+c.getAttribute('data-k')); tapDhikr(ACTIVE, 1); } return; }
     /* مع ذكر جارٍ يتولى المعالج العام العدّ (أي لمسة في أي مكان) */
   });
   /* أي لمسة في صفحة الأذكار تُحسب للذكر الجاري، ما عدا الأزرار والروابط والقوائم وشريط التبويب والنوافذ */
   document.addEventListener('click', function (e) {
+    if (PAUSE && document.body.getAttribute('data-tab') === 'adhkar' && !e.target.closest('button, a, input, select, textarea, summary, details, label, #tabbar, header, .modal, #adkSeg, [data-adk], .dk')) { nudgePause(); return; }
     if (ACTIVE == null || document.body.getAttribute('data-tab') !== 'adhkar' || seg === 'd') return;
     if (!$('modal').hidden) return;
     if (e.target.closest('button, a, input, select, textarea, summary, details, label, #tabbar, header, .adk-cur, .modal, #adkSeg, [data-adk]')) return;
@@ -459,19 +480,38 @@
     $('tsbStats').innerHTML = '<span>اليوم: <b>' + today().n + '</b></span><span>مجموع هذا الذكر: <b>' + (T.tot[it.id] || 0) + '</b></span>';
     var chip = $('tsbDhikrs').querySelector('[data-dh="' + it.id + '"]'); if (chip) chip.innerHTML = esc(it.t.split('،')[0]) + (n ? ' <small>' + n + '</small>' : '');
     if (!$('tsbOver').hidden) { $('tsoNum').textContent = n; $('tsoOf').textContent = $('tsbOf').textContent; $('tsoText').textContent = it.t; }
+    if ($('tsbPause')) $('tsbPause').hidden = !(TSB_PAUSE === it.id && document.body.getAttribute('data-tab') === 'tasbih');
     renderQuick(); renderLong();
   }
+  /* v2.27.0 — الوقفة في المسبحة : عند بلوغ هدف عدده 11 فأكثر لا تُحسب اللمسات حتى «▶ متابعة» */
+  var TSB_PAUSE = null;
+  function tsbPauseEl() {
+    var b = $('tsbPause');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'tsbPause'; b.className = 'adk-cur paused tsb-pause'; b.hidden = true;
+      b.innerHTML = '<span id="tsbPauseT"></span><button id="tsbPauseGo">▶ متابعة</button>'; document.body.appendChild(b);
+      $('tsbPauseGo').onclick = function (e) { e.stopPropagation(); if (Date.now() < (window.__TSB_QUIET || 0)) return; TSB_PAUSE = null; b.hidden = true; window.__TSB_QUIET = Date.now() + 350; };
+      ['pointerdown', 'click'].forEach(function (ev) { b.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    }
+    return b;
+  }
+  function tsbNudge() { var b = $('tsbPause'); if (!b) return; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
   function tap() {
     if (moving) return;
     var it = curItem(), g = it.g || 0;
+    if (TSB_PAUSE === it.id) { tsbNudge(); return; }
     T.n[it.id] = (T.n[it.id] || 0) + 1; T.tot[it.id] = (T.tot[it.id] || 0) + 1; today().n++; logAdd(it.id, 1);
     saveT(); updTsb();
-    if (g && T.n[it.id] % g === 0) { if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime(); toast('اكتمل ' + g + ' — ' + it.t.split('،')[0]); } else if (T.hap !== false && T.tick !== false) vib(12);
+    if (g && T.n[it.id] % g === 0) {
+      if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime();
+      if (g >= 11) { TSB_PAUSE = it.id; window.__TSB_QUIET = Date.now() + 600; var pb = tsbPauseEl(); $('tsbPauseT').textContent = '✓ اكتمل ' + g + ' — توقّف العدّ'; pb.hidden = false; }
+      else toast('اكتمل ' + g + ' — ' + it.t.split('،')[0]);
+    } else if (T.hap !== false && T.tick !== false) vib(12);
     var b = $('tsbTap'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
   }
   $('tsbTap').addEventListener('click', function (e) { if (Date.now() < (window.__TSB_QUIET || 0)) return; tap(e); });
-  $('tsbUndo').onclick = function () { var it = curItem(); if ((T.n[it.id] || 0) > 0) { T.n[it.id]--; T.tot[it.id] = Math.max(0, (T.tot[it.id] || 1) - 1); today().n = Math.max(0, today().n - 1); logAdd(it.id, -1); saveT(); updTsb(); } };
-  $('tsbReset').onclick = function () { var it = curItem(); MK.confirmBox('تصفير عدّاد «' + it.t.split('،')[0] + '»؟ (يبقى المجموع محفوظا)', function () { T.n[it.id] = 0; saveT(); updTsb(); }, 'تصفير'); };
+  $('tsbUndo').onclick = function () { var it = curItem(); if (TSB_PAUSE === it.id) { TSB_PAUSE = null; if ($('tsbPause')) $('tsbPause').hidden = true; } if ((T.n[it.id] || 0) > 0) { T.n[it.id]--; T.tot[it.id] = Math.max(0, (T.tot[it.id] || 1) - 1); today().n = Math.max(0, today().n - 1); logAdd(it.id, -1); saveT(); updTsb(); } };
+  $('tsbReset').onclick = function () { var it = curItem(); MK.confirmBox('تصفير عدّاد «' + it.t.split('،')[0] + '»؟ (يبقى المجموع محفوظا)', function () { T.n[it.id] = 0; if (TSB_PAUSE === it.id) { TSB_PAUSE = null; if ($('tsbPause')) $('tsbPause').hidden = true; } saveT(); updTsb(); }, 'تصفير'); };
   $('tsbTarget').onclick = function () {
     var it = curItem();
     MK.openModal('هدف التسبيح', '<p class="note">' + esc(it.t) + '</p><div class="chips">' + [33, 34, 99, 100, 1000, 0].map(function (v) { return '<button class="chip' + ((it.g || 0) === v ? ' on' : '') + '" data-g="' + v + '">' + (v || 'بلا هدف') + '</button>'; }).join('') + '</div>' +
@@ -602,7 +642,8 @@
   $('btnMushaf').onclick = function () { show('mushaf'); };
 
   /* ================= démarrage ================= */
-  loadData().then(renderQuick).catch(function () { });
+  /* v2.27.0 — بيانات الأذكار (157 ك.ب) تُحمَّل بعد ظهور الصفحة، لا معها؛ وتبويب الأذكار يحمّلها فورا إن فُتح قبل ذلك */
+  setTimeout(function () { loadData().then(renderQuick).catch(function () { }); }, 1500);
   var h = (location.hash || '').replace('#', '');
   show(SUB[h] ? h : 'ward');
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (current === 'adhkar') renderAdhkar(); else renderQuick(); } });
