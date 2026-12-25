@@ -243,9 +243,11 @@
     });
     $('hrBody').innerHTML = h; $('hrBody').classList.remove('pv');
   }
+  /* v2.29.0 — المطبوع للحفظ فقط : في التسميع (المباشر وغير المباشر) تُعرض الآيات بالعرض العادي، كلمات واضحة كبيرة */
+  var tsList = false;
   function paintView() {
     var it = curIt; if (!it) return;
-    var pv = H.view !== 'list';
+    var pv = H.view !== 'list' && !tsList;
     $('hrView').innerHTML = pv ? '☰' : '📄'; $('hrView').setAttribute('aria-label', pv ? 'عرض الآيات متفرقة' : 'عرض الصفحة كاملة');
     if (!pv) { renderListView(it); applyTest(); return Promise.resolve(); }
     return renderPageView(it).then(function (ok) { if (!ok) { renderListView(it); toast('تعذّر ترتيب الصفحة، عُرضت الآيات'); } applyTest(); });
@@ -285,7 +287,7 @@
   /* لمس مطوّل على كلمة في عرض الصفحة : حكم التجويد */
   var lpT = null, lpXY = null;
   $('hrBody').addEventListener('pointerdown', function (e) {
-    if (hidden || H.view === 'list') return; var w = e.target.closest('.pa .w'); if (!w) return;
+    if (hidden || H.view === 'list' || tsList) return; var w = e.target.closest('.pa .w'); if (!w) return;
     lpXY = [e.clientX, e.clientY]; clearTimeout(lpT);
     lpT = setTimeout(function () { lpT = 'fired'; var a = w.closest('.pa'); tajSheet(a.getAttribute('data-k'), +w.getAttribute('data-i')); }, 550);
   });
@@ -305,11 +307,11 @@
       paintView();
     });
   }
-  function closeReader() { hAH.cancel(); setFs(false); hAH.cancel(); if (window.__TASMEE) window.__TASMEE.cancel(); stopQari(); stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
+  function closeReader() { tsList = false; if (window.__LIVETS) window.__LIVETS.stop(true); hAH.cancel(); setFs(false); hAH.cancel(); if (window.__TASMEE) window.__TASMEE.cancel(); stopQari(); stopPlay(); stopRec(true); $('hReader').hidden = true; document.body.style.overflow = ''; render(); }
   $('hrClose').onclick = closeReader;
   $('hrHide').onclick = function () { hidden = !hidden; if (hidden) { stopQari(); stopPlay(); } applyTest(); toast(hidden ? 'اختبار الحفظ: اقرأ من حفظك، ومرّر إصبعك بسرعة قراءتك فتظهر الكلمة التي تحته' : 'انتهى الاختبار — النص ظاهر'); };
   $('hrReHide').onclick = function () { applyTest(); toast('أُخفيت الآيات من جديد'); };
-  $('hrView').onclick = function () { H.view = H.view === 'list' ? 'page' : 'list'; save(); paintView(); };
+  $('hrView').onclick = function () { if (tsList) { tsList = false; if (H.view === 'list') { H.view = 'page'; save(); } paintView(); return; } H.view = H.view === 'list' ? 'page' : 'list'; save(); paintView(); };
   $('hrFs').onclick = function () { setFs(true); };
   $('hrEdge').onclick = function () { setFs(!$('hReader').classList.contains('fs')); };
   $('hrBody').addEventListener('click', function (e) {
@@ -339,7 +341,7 @@
       '<div class="hd-row"><button class="btn ghost sm" id="hdQSave">⬇ احفظ تلاوة القارئ لهذا المقطع في هاتفي</button></div>' +
       '<p class="note hd-qnote">مثال: «كل آية 3×» و«المقطع 2×» = تُعاد كل آية 3 مرات متتالية، ثم يُعاد المقطع كله مرتين. اضغط ▶ بجانب آية لسماعها وحدها، والمس أي كلمة لترى حكمها التجويدي.</p>' +
       '<div class="hd-sec">التسميع</div>' +
-      '<div class="hd-row"><button class="btn sm" id="hdTs"></button></div><div id="hdTsP"></div>' +
+      '<div class="hd-row"><button class="btn sm" id="hdTs"></button><button class="btn sm" id="hdLt"><svg class="ico"><use href="#i-mic"/></svg> التسميع المباشر</button></div><div id="hdTsP"></div>' +
       '<div class="hd-sec">تسجيلاتي</div>' +
       '<div class="hd-row"><button class="btn primary sm" id="hdRec"><svg class="ico"><use href="#i-mic"/></svg> سجّل بصوتك</button><span class="hd-lbl">تكرار التسجيل</span><select class="field hd-sel" id="hdTimes"><option value="1">مرة</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="10" selected>10 مرات</option><option value="0">بلا توقف</option></select></div>' +
       '<div id="hdRecs" class="hd-recs"></div>' +
@@ -347,6 +349,8 @@
     renderCnt();
     $('hdRec').onclick = function () { if (rec) stopRec(); else startRec(); };
     $('hdTs').onclick = function () { if (window.__TASMEE) window.__TASMEE.toggle(); };
+    $('hdLt').onclick = function () { if (window.__LIVETS) window.__LIVETS.toggle(); else toast('التسميع المباشر غير متاح'); };
+    if (window.__LIVETS) window.__LIVETS.btn();
     if (window.__TASMEE) { window.__TASMEE.refresh(); window.__TASMEE.tools(); } else $('hdTs').hidden = true;
     $('hdRate').onclick = function (e) { var c = e.target.closest('[data-rate]'); if (c) setRate(+c.getAttribute('data-rate')); };
     $('hdQ').onchange = function () { H.qr = $('hdQ').value; save(); stopQari(); };
@@ -520,7 +524,9 @@
     var qk = H.qr || 'jz', q = QARI[qk];
     return mapP().then(function () { var u = []; rangeRows(curIt).forEach(function (r) { filesFor(q, r[1], r[2]).forEach(function (x) { if (u.indexOf(x) < 0) u.push(x); }); }); return { urls: u, label: rangeText(curIt), qari: q.n, key: qk + ':' + rangeText(curIt) }; });
   }
-  window.__HIFZ = { segUrls: segUrls, curItem: function () { return curIt; }, curLabel: function () { return curIt ? rangeText(curIt) : ''; }, render: render, openReader: openReader, openRange: openRange, ayaWords: ayaWords, rowOf: rowOf, cur: function () { return curIt ? rangeRows(curIt) : []; }, setHidden: function (v) { if (v !== hidden) $('hrHide').click(); } };
+  window.__HIFZ = { segUrls: segUrls, curItem: function () { return curIt; }, curLabel: function () { return curIt ? rangeText(curIt) : ''; }, render: render, openReader: openReader, openRange: openRange, ayaWords: ayaWords, rowOf: rowOf, cur: function () { return curIt ? rangeRows(curIt) : []; }, setHidden: function (v) { if (v !== hidden) $('hrHide').click(); }, isHidden: function () { return hidden; },
+    tsView: function (on) { if (tsList === !!on) return Promise.resolve(); tsList = !!on; var r = paintView(); return r && r.then ? r : Promise.resolve(); },
+    setFs: function (on) { setFs(!!on); }, isFs: function () { return $('hReader').classList.contains('fs'); } };
   if (document.body.getAttribute('data-tab') === 'hifz') render();
   window.__HIFZSET = { rate: rate, setRate: setRate, rates: RATES, fs: function () { return H.fs || 32; }, setFs: function (v) { H.fs = Math.max(20, Math.min(48, v)); save(); document.documentElement.style.setProperty('--hfs', H.fs + 'px'); return H.fs; } };
 })();

@@ -68,6 +68,7 @@
     $('hdrSub').textContent = SUB[tab];
     window.scrollTo(0, 0);
     if ($('adkCur')) $('adkCur').hidden = !(tab === 'adhkar' && (ACTIVE != null || PAUSE));
+    try { adkFs(); } catch (e) { }
     if (tab === 'adhkar') renderAdhkar();
     if (tab === 'mushaf') MK.showMushaf($('mushafBox'));
     if (tab === 'tasbih') renderTasbih();
@@ -223,6 +224,7 @@
     b.hidden = k == null || document.body.getAttribute('data-tab') !== 'adhkar';
     $('adkCurX').textContent = 'اختر ذكرا آخر';
     if (k != null) $('adkCurT').textContent = 'العدّ للذكر ' + (k + 1) + ' — المس أي مكان';
+    adkFs();
   }
   function showPause(doneK, next) {
     setActive(null);
@@ -230,6 +232,33 @@
     var b = $('adkCur'); b.classList.add('paused'); b.hidden = document.body.getAttribute('data-tab') !== 'adhkar';
     $('adkCurT').textContent = '✓ اكتمل الذكر ' + (doneK + 1) + ' — توقّف العدّ';
     $('adkCurX').textContent = '▶ الذكر التالي (' + (PAUSE.next + 1) + ')';
+    adkFs();
+  }
+  /* v2.29.0 — الإخفاء هو الأصل في الأذكار أثناء العدّ : يُخفى شريط «العدّ للذكر» وشريط التبويبات، ويبقى لسان صغير على اليسار
+     (لمسه لا يُحسب في العدّ) ومؤشر عدّ صغير. تبقى الوقفة الذهبية ظاهرة دائما، ويعود الإخفاء وحده بعد 10 ثوانٍ. */
+  var aEdge = null, aMini = null, aAH = null;
+  function adkFsUI() {
+    if (aEdge) return;
+    aEdge = document.createElement('button'); aEdge.id = 'adkEdge'; aEdge.className = 'fs-edge adk-edge'; aEdge.setAttribute('aria-label', 'إظهار شريط العدّ والتبويبات'); aEdge.hidden = true; aEdge.innerHTML = '<span>⚙</span>';
+    aMini = document.createElement('div'); aMini.id = 'adkMini'; aMini.className = 'adk-mini'; aMini.hidden = true; aMini.setAttribute('aria-live', 'polite');
+    document.body.appendChild(aEdge); document.body.appendChild(aMini);
+    ['pointerdown', 'click'].forEach(function (ev) { aEdge.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    aEdge.addEventListener('click', function () { var on = document.body.classList.toggle('adk-fs'); aEdge.classList.toggle('open', !on); if (on) aAH.cancel(); else aAH.arm(); });
+    aAH = MK.autoHide ? MK.autoHide({
+      el: document.body,
+      shown: function () { return counting() && !document.body.classList.contains('adk-fs'); },
+      hide: function () { document.body.classList.add('adk-fs'); aEdge.classList.remove('open'); },
+      ignore: function (t) { return !(t.closest && t.closest('#tabbar,#adkCur,#adkEdge')); }
+    }) : { arm: function () { }, cancel: function () { } };
+  }
+  function counting() { return document.body.getAttribute('data-tab') === 'adhkar' && (ACTIVE != null || !!PAUSE) && seg !== 'd'; }
+  function adkFs() {
+    adkFsUI();
+    var on = counting();
+    aEdge.hidden = !on; if (!on) { document.body.classList.remove('adk-fs'); aEdge.classList.remove('open'); aMini.hidden = true; aAH.cancel(); return; }
+    if (!document.body.classList.contains('adk-fs') && !aEdge.classList.contains('open')) document.body.classList.add('adk-fs');
+    var it = ACTIVE != null ? chapterOf(seg).i[ACTIVE] : null, st = adkState()[seg] || {};
+    aMini.hidden = !it; if (it) aMini.textContent = (st[it.key] || 0) + '/' + it.c;
   }
   function nudgePause() { var b = $('adkCur'); if (!b) return; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
   function tapDhikr(k, delta) {
@@ -248,7 +277,7 @@
     if (n > 0 && !u) top.insertAdjacentHTML('beforeend', '<button class="dk-undo" data-undo="' + k + '" aria-label="تراجع">↶</button>');
     if (n === 0 && u) u.remove();
     var skb = top.querySelector('.dk-skip'); if (skb) skb.hidden = done;
-    updAdkHead();
+    updAdkHead(); adkFs();
     if (delta > 0) {
       vib(15);
       if (done) {

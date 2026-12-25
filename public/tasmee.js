@@ -70,6 +70,7 @@
   function startRec() {
     var H = window.__HIFZ; refList = buildRef(H.cur());
     if (!refList.length) return;
+    if (H.tsView) H.tsView(true); /* v2.29.0 — التسميع بالعرض العادي لا بالمطبوع */
     clearMarks(); panel('');
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (s) {
       stream = s; chunks = [];
@@ -232,5 +233,5 @@
   var TSPEC = (location.search.match(/[?&]tstest=([^&]+)/) || location.hash.match(/tstest=([^&]+)/) || [])[1];
   if (TSPEC) setTimeout(function () { selfTest(decodeURIComponent(TSPEC)); }, 800);
 
-  window.__TASMEE = { toggle: toggle, cancel: cancel, refresh: btn, tools: showTools, applyHl: applyHl, _align: align, _sk: sk };
+  window.__TASMEE = { sk: sk, sim: sim, buildRef: buildRef, toggle: toggle, cancel: cancel, refresh: btn, tools: showTools, applyHl: applyHl, _align: align, _sk: sk };
 })();

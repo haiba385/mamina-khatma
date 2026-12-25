@@ -165,7 +165,7 @@ body:not([data-tab="ward"]) .hijri{display:none!important}
 /* ===== v2.10.0 — photo de la mosquée (maquette ChatGPT transmise par Pr Ahmed) derrière le nom et le badge ===== */
 body[data-tab="ward"] .hdr::before{height:auto;bottom:34%;opacity:1;
   background:linear-gradient(270deg,rgba(247,245,240,.62) 0%,rgba(247,245,240,.25) 38%,rgba(247,245,240,0) 60%),
-             url("/img/chinguetti-deco-v3.webp?v=2.28.0") center top / cover no-repeat;
+             url("/img/chinguetti-deco-v3.webp?v=2.29.0") center top / cover no-repeat;
   -webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
 body[data-tab="ward"] .hdr h1{text-shadow:0 0 10px rgba(255,255,255,.95),0 0 3px rgba(255,255,255,.9),0 2px 3px rgba(185,140,50,.35)}
 body[data-tab="ward"] .hdr .sub{color:#2f4a3e!important;text-shadow:0 0 8px rgba(255,255,255,.95),0 0 2px #fff}
@@ -209,7 +209,7 @@ body[data-tab="ward"] .hdr .hijri{margin-top:46px!important}
 /* v2.10.3 — « عن التطبيق » : présentation ordonnée (héros, atouts en grille, mode d'emploi en volets) */
 .ab2{font-size:14.5px}
 .ab-hero{position:relative;border-radius:20px;overflow:hidden;min-height:150px;display:flex;align-items:flex-end;margin:-4px 0 10px;
-  background:linear-gradient(180deg,rgba(11,77,49,0) 25%,rgba(11,77,49,.85) 100%),url("/img/chinguetti-deco-v3.webp?v=2.28.0") center 30% / cover no-repeat;border:1.5px solid #e2bf63;box-shadow:0 6px 16px rgba(11,61,46,.2)}
+  background:linear-gradient(180deg,rgba(11,77,49,0) 25%,rgba(11,77,49,.85) 100%),url("/img/chinguetti-deco-v3.webp?v=2.29.0") center 30% / cover no-repeat;border:1.5px solid #e2bf63;box-shadow:0 6px 16px rgba(11,61,46,.2)}
 .ab-hero-t{padding:12px 16px;color:#fff;text-align:right;width:100%}
 .ab-hero-t h2{margin:0;font-family:"MKTitle","Amiri",serif;font-size:34px;line-height:1.15;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.45)}
 .ab-hero-t p{margin:2px 0 0;color:#f3e7c4;font-weight:700;font-size:13.5px;line-height:1.55;text-shadow:0 1px 3px rgba(0,0,0,.5)}
@@ -250,11 +250,11 @@ body[data-tab="ward"] .hdr::before{top:0!important;bottom:auto!important;height:
   -webkit-mask:linear-gradient(#000,transparent)!important;mask:linear-gradient(#000,transparent)!important}
 body[data-tab="ward"] .hdr::after{content:"";position:absolute;left:0;right:0;top:78px;height:min(45vw,280px);z-index:-1;pointer-events:none;
   background:radial-gradient(26% 46% at 77% 38%,rgba(255,206,120,.55) 0%,rgba(255,206,120,.18) 55%,rgba(255,206,120,0) 100%),
-             url("/img/chinguetti-deco-v3.webp?v=2.28.0") center top / 100% auto no-repeat}
+             url("/img/chinguetti-deco-v3.webp?v=2.29.0") center top / 100% auto no-repeat}
 body[data-tab="ward"] .hdr .hijri{margin-top:min(24vw,120px)!important;box-shadow:0 8px 22px rgba(60,35,10,.32)!important}
 @media (min-width:640px){body[data-tab="ward"] .hdr::after{background-size:auto,640px auto}}
 .ab-hero{min-height:190px;align-items:flex-start!important;
-  background:url("/img/chinguetti-deco-v3.webp?v=2.28.0") center bottom / 100% auto no-repeat,
+  background:url("/img/chinguetti-deco-v3.webp?v=2.29.0") center bottom / 100% auto no-repeat,
              radial-gradient(40% 60% at 76% 70%,rgba(255,206,120,.45),rgba(255,206,120,0) 70%),
              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e9cd85' stroke-opacity='.12' stroke-width='1'%3E%3Cpath d='M28 6l5.6 13.4L47 25l-13.4 5.6L28 44l-5.6-13.4L9 25l13.4-5.6z'/%3E%3C/g%3E%3C/svg%3E"),
              linear-gradient(180deg,#0e5c3c 0%,#14714a 55%,#e9d3a4 100%)!important}
@@ -958,3 +958,23 @@ html.dark .tfview{background:#14201a}html.dark .tfv-body{color:#e8efe9}html.dark
 /* v2.28.0 — أقصى عرض للصفحة في الحفظ : هوامش دنيا (اللسان على اليسار فقط) */
 .hreader.fs .hr-body.pv{padding-right:max(6px,env(safe-area-inset-right));padding-left:max(15px,env(safe-area-inset-left))}
 .hreader.fs .hr-body.pv .pl-page{padding:6px 5px 4px;border-radius:10px}
+/* ===== v2.29.0 — التسميع المباشر : الكلمات تظهر مع القراءة، والخطأ ملوّن ===== */
+.hr-body.live .hz-aya .w{transition:opacity .25s ease}
+.hr-body .w.t-hint{color:#a76b00!important;background:rgba(255,190,60,.28);border-radius:4px}
+.hr-body.live .w.t-miss{color:#b42318!important}
+.fs-edge.lt-on::after{width:8px;height:8px;border-radius:50%;background:#ff4d4f;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 8px #ff4d4f;animation:rcdot 1.2s ease-in-out infinite}
+#hdLt.rec-on{background:#b42318;color:#fff;border-color:#b42318}
+#hdLt small{opacity:.85;margin-right:4px}
+/* ===== v2.29.0 — الأذكار : الإخفاء هو الأصل أثناء العدّ ===== */
+.adk-edge{position:fixed!important;top:50%;z-index:45}
+.adk-edge[hidden],.adk-mini[hidden]{display:none!important}
+body.adk-fs #tabbar{transform:translateY(130%);opacity:0;pointer-events:none}
+body.adk-fs .adk-cur:not(.paused){display:none!important}
+#tabbar{transition:transform .25s ease,opacity .25s ease}
+.adk-mini{position:fixed;left:calc(env(safe-area-inset-left,0px) + 2px);top:calc(50% + 38px);z-index:45;font:700 12px/1 "Tajawal",sans-serif;color:#0b4d31;background:rgba(255,255,255,.82);border:1px solid rgba(11,77,49,.25);border-radius:9px;padding:4px 6px;direction:ltr;pointer-events:none}
+html.dark .adk-mini{background:rgba(20,32,26,.85);color:#9be3c0;border-color:rgba(155,227,192,.3)}
+body:not([data-tab="adhkar"]) .adk-edge,body:not([data-tab="adhkar"]) .adk-mini{display:none!important}
+/* v2.29.0 — علامات التسميع في العرض العادي أيضا (التسميع صار بالعرض العادي) */
+.hz-aya .w.t-miss{background:#fde2e1;box-shadow:inset 0 -3px 0 #d92d20;border-radius:4px}
+.hz-aya .w.t-sub{background:#fff1d6;box-shadow:inset 0 -3px 0 #dc8a00;border-radius:4px}
+.hr-body.ts-nohl .hz-aya .w.t-miss,.hr-body.ts-nohl .hz-aya .w.t-sub,.hr-body.ts-nohl .w.t-hint{background:none!important;box-shadow:none!important}
