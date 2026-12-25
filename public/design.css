@@ -282,3 +282,8 @@ body[data-tab="ward"] .hdr .hijri{margin-top:min(17vw,78px)!important}
 /* شريط المصحف السفلي والعلوي: أزرار بارزة على الأخضر */
 .rf-btn,.reader-bar .icon-btn{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 0 rgba(0,0,0,.28)!important;border-radius:12px!important}
 .rf-btn:active,.reader-bar .icon-btn:active{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.3)!important}
+/* v2.30.0 — ملاحظة 25/12 16:33: بطاقة التاريخ الخضراء لا تغطّي الصورة؛ تبدأ عند أسفلها (الأرض الباهتة) وتصير أنحف */
+body[data-tab="ward"] .hdr .hijri{margin-top:calc(min(41vw,256px) - 6px)!important;padding:8px 16px!important;min-height:0!important}
+body[data-tab="ward"] .hdr .hijri .hijri-day{font-size:34px!important;line-height:1!important}
+body[data-tab="ward"] .hdr .hijri .hijri-month{font-size:20px!important}
+body[data-tab="ward"] .hdr .hijri .greg{white-space:nowrap}
