@@ -1,0 +1,35 @@
+/* MAMINA-Khatma — design v3، الوضع الليلي (v2.30.0) : عائلة لونية واحدة خضراء داكنة لكل الشاشات.
+   تُحمَّل أخيرا لتعلو القواعد المولَّدة آليا في theme-dark.css. */
+html.dark{
+  --d-bg:#0E1A15;--d-surface:#15241D;--d-surface2:#1C2F26;--d-ink:#ECE7DC;--d-muted:#A9B3AB;
+  --d-primary:#2E9E6B;--d-primary2:#3BB37C;--d-gold:#D9B46A;--d-goldt:#D9B46A;--d-goldsoft:#2A2616;--d-border:#263A30;
+  --d-warn:#E0B44C;--d-danger:#E57368;--d-success:#4CC38A
+}
+html.dark,html.dark body{background:var(--d-bg)!important;color:var(--d-ink)}
+html.dark .card,html.dark .qcard{background:var(--d-surface)!important;border-color:var(--d-border)!important;box-shadow:none!important}
+html.dark .card h2,html.dark .qcard b,html.dark .ward-day,html.dark .ward-range{color:var(--d-ink)!important}
+html.dark .qcard small,html.dark .note,html.dark .h2s{color:var(--d-muted)!important}
+html.dark .card.ward::before{border-color:rgba(217,180,106,.45)}html.dark .card.ward::after{border-color:rgba(217,180,106,.22)}
+html.dark .wpie{background:conic-gradient(var(--d-primary) calc(var(--p) * 1%),#233a30 0)!important}
+html.dark .wpie::before{background:var(--d-surface)!important}
+html.dark .wpie span{color:var(--d-primary2)!important}
+html.dark .btn.primary{background:#1F7A50!important;box-shadow:none!important}
+html.dark .btn.ghost,html.dark #btnDone{border-color:var(--d-border)!important;color:#9BE3C0!important;background:transparent!important}
+html.dark .hijri{background:#123526!important;box-shadow:none!important}
+html.dark .hdr h1{color:#9BE3C0!important}
+html.dark .hdr .icon-btn.d-menu{background:rgba(21,36,29,.85)!important;border-color:var(--d-border)!important;color:#9BE3C0!important}
+html.dark .d-mi{color:var(--d-ink);border-color:var(--d-border)}
+html.dark .tabbar{background:rgba(14,26,21,.96)!important;border-top-color:var(--d-border)!important}
+html.dark .tabbar .tab{color:#8E9A92!important}
+html.dark .tabbar .tab.on .ico,html.dark .tabbar .tab.on span{color:#6FD3A0!important}
+html.dark .tabbar .tab.on::after{background:#6FD3A0}
+html.dark .d-row{border-color:var(--d-border)}
+html.dark .d-step button,html.dark .d-seg button.on{background:var(--d-surface2);border-color:var(--d-border);color:#9BE3C0}
+html.dark .d-seg{background:#0f1d17}
+html.dark .qcard .ico{color:var(--d-gold)!important}
+/* المصحف ليلا : العائلة الخضراء الداكنة نفسها بدل الأزرق الرمادي، وأرقام الآيات بلا مستطيل */
+html.dark #rBody{background:#0E1A15!important}
+html.dark #rBody .qpage,html.dark #rBody .pl-page{background:#15241D!important;border-color:#263A30!important}
+html.dark #rBody .ano{background-image:none!important;background-color:transparent!important}
+html.dark .hdr h1,html.dark body[data-tab="ward"] .hdr h1{text-shadow:none!important}
+html.dark body[data-tab="ward"] .hdr .sub{text-shadow:none!important;color:var(--d-muted)!important}

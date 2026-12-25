@@ -91,7 +91,7 @@
       } else {
         h += '<section class="card hz-empty"><b>ابدأ خطة الحفظ</b><p class="note">حدّد السورة والآية التي تبدأ منها، وكمية الحفظ اليومية (عدد آيات أو صفحات)، فيوزّع التطبيق المقاطع على الأيام. ويمكنك أيضا اقتطاع أي مقطع وتخصيصه ليوم معيّن.</p></section>';
       }
-      h += '<div class="hz-acts"><button class="btn ghost sm" id="hzPlan"><svg class="ico"><use href="#i-flag"/></svg> خطة حفظ</button><button class="btn ghost sm" id="hzAdd">＋ مقطع ليوم معيّن</button></div>';
+      h += '<div class="hz-acts"><button class="btn primary sm" id="hzPlan"><svg class="ico"><use href="#i-flag"/></svg> خطة حفظ</button><button class="btn ghost sm" id="hzAdd">＋ مقطع ليوم معيّن</button></div>';
       var done = H.items.filter(function (x) { return x.done; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
       if (done.length) {
         var y = done[0], w = done.filter(function (x) { return x.d <= addDays(today(), -6); })[0];

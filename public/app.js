@@ -263,9 +263,9 @@
     if (d !== cur) $('btnDone').textContent = done ? '✓ مكتمل — إلغاء' : '✓ تمّ هذا الورد';
     $('btnBackToday').hidden = d === cur;
     var rl = $('btnResume');
-    if (REC && REC.page && REC.page <= TOTAL_PAGES) { var rd = dayOfPage(REC.page); rl.hidden = false; rl.innerHTML = '<span class="rl-main">📖 موضعك: ' + esc(recLabel(REC)) + '</span><span class="rl-sub"><button class="rl-day" id="rlDay" data-d="' + rd + '">الورد ' + arNum(rd) + '</button> · سُجّل ' + esc(recWhen(REC.t)) + '</span>'; }
-    else if (REC && REC.page > TOTAL_PAGES) { rl.hidden = false; rl.innerHTML = '<span class="rl-main">📖 قرأت الختمة كلها</span>'; }
-    else { rl.hidden = false; rl.innerHTML = '<span class="rl-main">📖 لم تسجّل موضعا بعد — اضغط 📖 في أعلى المصحف</span>'; }
+    if (REC && REC.page && REC.page <= TOTAL_PAGES) { var rd = dayOfPage(REC.page); rl.hidden = false; rl.innerHTML = '<span class="rl-main">🔖 موضعك: ' + esc(recLabel(REC)) + '</span><span class="rl-sub"><button class="rl-day" id="rlDay" data-d="' + rd + '">الورد ' + arNum(rd) + '</button> · سُجّل ' + esc(recWhen(REC.t)) + '</span>'; }
+    else if (REC && REC.page > TOTAL_PAGES) { rl.hidden = false; rl.innerHTML = '<span class="rl-main">🔖 قرأت الختمة كلها</span>'; }
+    else { rl.hidden = false; rl.innerHTML = '<span class="rl-main">🔖 لم تسجّل موضعا بعد — في المصحف المس زرّ العلامة 🔖 في الشريط العلوي</span>'; }
     if ($('rlDay')) $('rlDay').onclick = function (e) { e.stopPropagation(); selectDay(+this.getAttribute('data-d')); };
     /* v2.22.0 — نهاية الختمة في الصفحة الرئيسية */
     (function () { var T = totals(), cd = currentDay(), eb = $('khEndBox'); if (!eb) return; var full = T.pages >= TOTAL_PAGES, last = cd >= DAYS || overdueDays() > 0;
@@ -511,7 +511,7 @@
       var post = function () {
       if (gotoPage) scrollToPage(gotoPage);
       if (pendingAya) { var ak = pendingAya; pendingAya = null; var el = $('rBody').querySelector('.aya[data-k="' + ak + '"]'); if (el) { if (pendingResume) { anchorAya(el); } else el.scrollIntoView({ block: 'center', inline: 'nearest' }); el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 2600); } }
-      if (pendingResume) { var pr = pendingResume; pendingResume = false; toast('📖 فتحت عند موضعك: ' + lastLabel(pr)); }
+      if (pendingResume) { var pr = pendingResume; pendingResume = false; toast('🔖 فتحت عند موضعك: ' + lastLabel(pr)); }
       saveLast(); readerProg(); footPage(); paintNotes(); markRecAya();
       };
       if (S.view === 'print') printify(rows).then(post, post); else post();
@@ -542,7 +542,7 @@
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(put, 30); }); } catch (e) { }
     setTimeout(function () { stop = true; bb.removeEventListener('scroll', user); }, 3200);
   }
-  function closeReader() { var pos0 = null; try { pos0 = curPos(); } catch (e) { } if (readerApi.closeHook) try { readerApi.closeHook(); } catch (e) { } saveLast(); stopScroll(); setRHide(false); closeLoupe(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render();  /* v2.21.0 — بطلب أحمد (22:36) : لا سؤال عند الإغلاق ؛ التسجيل بزر 📖 أو من نافذة الآية فقط */ }
+  function closeReader() { var pos0 = null; try { pos0 = curPos(); } catch (e) { } if (readerApi.closeHook) try { readerApi.closeHook(); } catch (e) { } saveLast(); stopScroll(); setRHide(false); closeLoupe(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render();  /* v2.21.0 — بطلب أحمد (22:36) : لا سؤال عند الإغلاق ؛ التسجيل بزر 🔖 أو من نافذة الآية فقط */ }
   var QFONTS = { k: 'خط مجمع الملك فهد (ورش)', s: 'شهرزاد — واضح على الآيفون', a: 'أميري قرآن' };
   /* Safari (iPhone/iPad/Mac) ne place pas les signes du خط مجمع الملك فهد pour ورش : شهرزاد par défaut sur Apple */
   var IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !/Chrome|CriOS|Android/.test(navigator.userAgent) || (/iPhone|iPad|iPod/.test(navigator.userAgent));
@@ -664,7 +664,7 @@
     try { if (R.el) { R.el.classList.add('aya-flash'); setTimeout(function () { R.el.classList.remove('aya-flash'); }, 1400); } } catch (e) { }
     try { if (window.__HAP) window.__HAP(20); } catch (e) { }
     markRecAya();
-    recBanner('📖 سُجّل: <b>' + esc(recLabelFull(REC)) + '</b>', true);
+    recBanner('🔖 سُجّل: <b>' + esc(recLabelFull(REC)) + '</b>', true);
   }
   /* v2.22.0 — التراجع محمي : نافذة تذكر الموضع الحالي والموضع الذي يُعاد إليه، وزر التأكيد لا يعمل إلا بعد ثانيتين، ورمز القفل إن كان مفعّلا */
   function askUndoRec() {
@@ -692,7 +692,7 @@
   /* تسجيل موضع : إذا كان قبل الموضع المسجّل يُطلب التأكيد */
   function recordAt(R, why) {
     if (!R || !R.page || !R.k) { toast('تعذّر تحديد الآية تحت سطر القراءة؛ حرّك الصفحة قليلا ثم أعد الضغط', 'error'); return; }
-    if (REC && recCmp(R, REC) === 0) { recBanner('📖 موضعك مسجّل هنا أصلا: <b>' + esc(recLabelFull(REC)) + '</b>', false); return; }
+    if (REC && recCmp(R, REC) === 0) { recBanner('🔖 موضعك مسجّل هنا أصلا: <b>' + esc(recLabelFull(REC)) + '</b>', false); return; }
     var far = REC && REC.page <= TOTAL_PAGES && Math.abs(R.page - REC.page) > wirdPages();
     if (far) {
       confirmBox('انتبه: هذا الموضع بعيد عن موضعك المسجّل بأكثر من ورد.<br>المسجّل الآن: <b>' + esc(recLabelFull(REC)) + '</b><br>الجديد: <b>' + esc(recLabelFull(R)) + '</b><br>هل تريد تسجيل الجديد؟' + (R.page < REC.page ? ' ستُعدّ الصفحات بعده غير مقروءة.' : ''), function () { applyRec(R, why); }, 'نعم، سجّل', true);
@@ -700,18 +700,18 @@
     }
     applyRec(R, why);
   }
-  /* الضغطة المطوّلة على 📖 : العلامات الدائمة */
+  /* الضغطة المطوّلة على 🔖 : العلامات الدائمة */
   function openMarkMenu() {
     var pos = curPos();
-    openModal('📖 العلامات', '<p class="note">الضغطة العادية على 📖 تسجّل موضع وردك، وهو نفسه موضعك في الصلاة.' + (REC ? '<br>المسجّل الآن: <b>' + esc(recLabelFull(REC)) + '</b>' : '') + '</p>' +
-      '<div class="mm-acts">' + (pos ? '<button class="btn primary" id="mmRec">📖 سجّل موضع الورد هنا<br><small>' + esc(recLabelFull(pos)) + '</small></button><button class="btn ghost" id="mmMark">🔖 علامة دائمة باسم هنا</button>' : '') +
+    openModal('🔖 العلامات', '<p class="note">الضغطة العادية على 🔖 تسجّل موضع وردك، وهو نفسه موضعك في الصلاة.' + (REC ? '<br>المسجّل الآن: <b>' + esc(recLabelFull(REC)) + '</b>' : '') + '</p>' +
+      '<div class="mm-acts">' + (pos ? '<button class="btn primary" id="mmRec">🔖 سجّل موضع الورد هنا<br><small>' + esc(recLabelFull(pos)) + '</small></button><button class="btn ghost" id="mmMark">🔖 علامة دائمة باسم هنا</button>' : '') +
       '<button class="btn ghost" id="mmList">📑 علاماتي (' + arNum(S.marks.length) + ')</button></div>');
     if ($('mmRec')) $('mmRec').onclick = function () { closeModal(); recordAt(pos, 'menu'); };
     if ($('mmMark')) $('mmMark').onclick = function () { closeModal(); setTimeout(function () { addMarkAt(pos.page, pos.k); }, 60); };
     $('mmList').onclick = function () { closeModal(); setTimeout(showMyMarks, 60); };
   }
   function showMyMarks() {
-    var h = '<p class="note">العلامات الدائمة المسمّاة. لإضافة علامة: اضغط مطوّلا على 📖 في المصحف ثم «علامة دائمة باسم هنا».</p>';
+    var h = '<p class="note">العلامات الدائمة المسمّاة. لإضافة علامة: اضغط مطوّلا على 🔖 في المصحف ثم «علامة دائمة باسم هنا».</p>';
     h += S.marks.length ? '<div class="mk-list">' + S.marks.map(function (m, i) { var d = new Date(m.t || 0); return '<div class="mk-item"><button class="mk-go" data-gom="' + i + '"><b>🔖 ' + esc(markLabel(m)) + '</b><small>' + (m.k ? 'سورة ' + esc(S.meta ? S.meta.suras[+m.k.split(':')[0]] : '') + ' · آية ' + arNum(+m.k.split(':')[1]) + ' · ' : '') + 'ص ' + arNum(m.page) + ' · الورد ' + arNum(dayOfPage(m.page)) + (m.t ? ' · ' + esc(recWhen(m.t)) : '') + '</small></button><button class="mk-ed" data-edm="' + i + '" aria-label="تعديل">✎</button></div>'; }).join('') + '</div>' : '<p>لا توجد علامات دائمة بعد.</p>';
     openModal('📑 علاماتي', h);
     document.querySelectorAll('[data-gom]').forEach(function (x) { x.onclick = function () { closeModal(); goMark(S.marks[+x.getAttribute('data-gom')]); }; });
@@ -724,10 +724,10 @@
   }
   function showRecLog() {
     var h = '<p>موضعك المسجّل: <b>' + (REC ? esc(recLabel(REC)) : 'لم تسجّل بعد') + '</b>' + (REC ? '<br><small>' + esc(recWhen(REC.t)) + '</small>' : '') + '</p>' +
-      '<p class="note">لا يتغير هذا الموضع إلا حين تسجّل أنت: بزر 📖 في أعلى المصحف، أو من نافذة الآية. «اقرأ الورد» يفتح عنده دائما.</p>';
+      '<p class="note">لا يتغير هذا الموضع إلا حين تسجّل أنت: بزر 🔖 في أعلى المصحف، أو من نافذة الآية. «اقرأ الورد» يفتح عنده دائما.</p>';
     if (RECLOG.length) h += '<h4>آخر التسجيلات</h4><div class="rec-log">' + RECLOG.slice(0, 15).map(function (x) { return '<div><span>' + esc(recLabel(x)) + '</span><small>' + esc(recWhen(x.t)) + '</small></div>'; }).join('') + '</div>';
     if (RECLOG[0] && RECLOG[0].prev) h += '<div class="reader-nav"><button class="btn ghost" id="rcUndo">↩ تراجع عن آخر تسجيل</button></div>';
-    openModal('📖 موضع الورد', h);
+    openModal('🔖 موضع الورد', h);
     if ($('rcUndo')) $('rcUndo').onclick = function () { closeModal(); setTimeout(askUndoRec, 60); };
   }
   var pendingResume = false;
@@ -939,8 +939,8 @@
     var h = '';
     if (opt.reader) h += '<div class="rm-acts"><button class="btn primary" id="rmRecite">🎧 استمع من الآية الظاهرة مع تظليلها</button><button class="btn ghost" id="rmReader">🎙 اختيار القارئ</button><button class="btn ghost" id="rmOffl">⬇ الاستماع دون اتصال</button><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🔁 اسمع وكرّر هذه الصفحة</button></div>';
     h += '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔎 ابحث في نص القرآن: كلمة أو عبارة"><div id="qsOut"></div></div>';
-    if (REC) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">📖 إلى موضعك: ' + esc(recLabel(REC)) + '</button>';
-    h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604"><button id="goBtn">↩</button></div></div>';
+    if (REC) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">🔖 إلى موضعك: ' + esc(recLabel(REC)) + '</button>';
+    h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604" dir="ltr"><button id="goBtn" class="btn primary sm" style="min-width:64px">اذهب</button></div></div>';
     if (S.marks.length) {
       h += '<h4>📑 علاماتي (' + S.marks.length + ')</h4>' + S.marks.map(function (m, i) { var d = new Date(m.t || 0); return '<div class="mk-item"><button class="mk-go" data-gomark="' + i + '"><b>🔖 ' + esc(markLabel(m)) + '</b><small>' + (m.k ? 'سورة ' + esc(S.meta ? S.meta.suras[+m.k.split(':')[0]] : m.k.split(':')[0]) + ' · آية ' + m.k.split(':')[1] + ' · ' : '') + 'صفحة ' + m.page + (m.t ? ' · ' + d.getDate() + '/' + (d.getMonth() + 1) : '') + '</small></button><button class="mk-btn" data-renmark="' + i + '" aria-label="تعديل العلامة">✎</button></div>'; }).join('');
     }
@@ -1214,7 +1214,7 @@
       sec('🌓', 'المظهر',
         '<div class="row"><label>مظهر التطبيق</label><div class="chips" id="thChips">' + [['auto', 'تلقائي'], ['day', 'نهاري'], ['night', 'ليلي']].map(function (t) { return '<button class="chip' + (S.theme === t[0] ? ' on' : '') + '" data-th="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
         '<p class="note">«تلقائي» يتبع إعداد الهاتف (فاتح أو داكن). المصحف يتبع المظهر، وزر 🌙 في القارئ يبدّل بين النهاري والليلي.</p>') +
-      sec('📖', 'عرض المصحف',
+      sec('🔖', 'عرض المصحف',
         '<div class="row"><label>طريقة العرض</label><div class="chips" id="vwChips">' + [['print', '📄 صفحات المطبوع'], ['big', 'ا خط كبير'], ['cont', '📜 متصلة']].map(function (t) { return '<button class="chip' + (S.view === t[0] ? ' on' : '') + '" data-vw="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
         '<p class="note">صفحات المطبوع: الصفحة بأسطرها الخمسة عشر كما في مصحف المدينة لورش؛ أول كلمة وآخر كلمة من كل آية في سطرهما، والانكسار داخل الآية تقديري. خط كبير: النص يتكيّف مع الشاشة. متصلة: بلا فواصل بملء الشاشة.</p>' +
         '<div class="row"><label>تقليب الصفحات</label><div class="chips" id="tnChips"><button class="chip' + (S.turn !== 'slide' ? ' on' : '') + '" data-tn="scroll">↕ تمرير</button><button class="chip' + (S.turn === 'slide' ? ' on' : '') + '" data-tn="slide">↔ انزلاق الصفحة</button></div></div>' +
@@ -1308,7 +1308,7 @@
   $('btnRead').onclick = openRec;
   $('btnBackToday').onclick = function () { S.sel = null; render(); };
   $('btnResume').onclick = showRecLog;
-  /* v2.22.0 — أُلغيت العلامة السريعة للصلاة : علامة الورد 📖 هي علامة الصلاة نفسها. تُنقل علامة الصلاة القديمة إلى «علاماتي» */
+  /* v2.22.0 — أُلغيت العلامة السريعة للصلاة : علامة الورد 🔖 هي علامة الصلاة نفسها. تُنقل علامة الصلاة القديمة إلى «علاماتي» */
   if (PIN && PIN.p) { var pm = { page: PIN.p, day: dayOfPage(PIN.p), t: PIN.t || Date.now(), name: 'علامة الصلاة السابقة' }; if (PIN.k) pm.k = PIN.k; S.marks = [pm].concat(S.marks).slice(0, 100); saveMarks(); PIN = null; LS.set('mk_pin', 'null'); }
   $('btnMarks').onclick = showMyMarks;
   $('btnArchive').onclick = showArchive;
@@ -1317,7 +1317,7 @@
   $('hKhatm').onclick = showKhatm; $('hNewKh').onclick = function () { guard(archiveNow); };
   if ($('khBar')) $('khBar').addEventListener('click', function (e) { var c = e.target.closest('[data-kh]'); if (c) switchKh(c.getAttribute('data-kh')); });
   $('btnSettings').onclick = showSettings;
-  $('btnShare').onclick = function () { window.open('https://wa.me/?text=' + encodeURIComponent('📖 MAMINA-Khatma — ختمة القرآن الكريم في 30 يوما برواية ورش\n' + APP_URL), '_blank'); };
+  $('btnShare').onclick = function () { window.open('https://wa.me/?text=' + encodeURIComponent('🔖 MAMINA-Khatma — ختمة القرآن الكريم في 30 يوما برواية ورش\n' + APP_URL), '_blank'); };
   $('mClose').onclick = closeModal;
   $('modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
   $('rClose').onclick = closeReader;
@@ -1407,9 +1407,9 @@
     if (!L.supported()) { L.notAvail('svc'); return; }
     openModal('🎙 التسميع المباشر في المصحف',
       '<p>تُستر الآيات، ثم اقرأ من حفظك دون لمس الهاتف: تظهر كل كلمة حين تقرؤها، ويتحرك النص معك. يبدأ من أول كلمة مستورة ظاهرة على الشاشة، ويستمر حتى نهاية ما هو معروض.</p>' +
-      '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر للشاشة، ووميض الفلاش إن سمح الهاتف. والكلمة المطلوبة تظهر بالأحمر (متروكة) أو بالبرتقالي (لا تطابق)، والرمادي لكلمة واحدة لم تُسمع.</li><li>لمس كلمة بإصبعك يُظهرها وما قبلها، ويُكمل التسميع من بعدها.</li><li>للإيقاف: المس اللسان الصغير، ثم 🎙.</li></ul>' +
+      '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر للشاشة، واهتزاز حيث يسمح الهاتف. والكلمة المطلوبة تظهر بالأحمر (متروكة) أو بالبرتقالي (لا تطابق)، والرمادي لكلمة واحدة لم تُسمع.</li><li>لمس كلمة بإصبعك يُظهرها وما قبلها، ويُكمل التسميع من بعدها.</li><li>للإيقاف: المس اللسان الصغير، ثم 🎙.</li></ul>' +
       '<div class="lt-opts" id="rLtO0">' + L.optsHTML() + '</div>' +
-      (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى خدمة التعرّف على الكلام (Apple أو Google) لتحويله إلى نص. لا يحفظ التطبيق الصوت. وللفلاش يطلب الهاتف إذن الكاميرا، ولا تُلتقط صورة. تجريبي: التعرّف مبنيّ على العربية العامة لا على رواية ورش.</p>') +
+      (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى خدمة التعرّف على الكلام (Apple أو Google) لتحويله إلى نص. لا يحفظ التطبيق الصوت. تجريبي: التعرّف مبنيّ على العربية العامة لا على رواية ورش.</p>') +
       '<button class="btn primary" id="rLtGo" style="width:100%;margin-top:10px">▶ ابدأ' + (L.consented() ? '' : ' (موافق)') + '</button>');
     L.bindOpts($('rLtO0'));
     $('rLtGo').onclick = function () { L.setConsent(); closeModal(); L.start(LIVE_MUSHAF); };
@@ -1546,7 +1546,7 @@
     if (step === 0) {
       openModal('أهلا بك في ختمة مامين',
         '<div class="wl">' + dots(0) + '<p class="wl-lead">رفيقك في ختم القرآن الكريم برواية ورش عن نافع.</p>' +
-        '<ul class="wl-list"><li>📖 وِرد يومي محسوب، تقرؤه من المصحف بصفحاته</li><li>📍 تسجّل موضعك بلمسة، فتعود إليه متى شئت</li><li>🧠 تراجع حفظك بإخفاء الآيات وكشفها</li><li>📿 أذكار وأدعية ومسبحة، ومواقيت الصلاة والأذان</li></ul>' +
+        '<ul class="wl-list"><li>🔖 وِرد يومي محسوب، تقرؤه من المصحف بصفحاته</li><li>📍 تسجّل موضعك بلمسة، فتعود إليه متى شئت</li><li>🧠 تراجع حفظك بإخفاء الآيات وكشفها</li><li>📿 أذكار وأدعية ومسبحة، ومواقيت الصلاة والأذان</li></ul>' +
         '<p class="note">تقدّمك وعلاماتك تبقى على جهازك وحده، دون حساب. ويُحصى عدد المستخدمين إحصاء مجهولا لا يُعرف به أحد.</p>' +
         '<button class="btn primary" id="wlNext" style="width:100%">ابدأ ←</button></div>');
       $('wlNext').onclick = function () { showWelcome(1); };
@@ -1661,5 +1661,5 @@
     var body = 'اكتب هنا ما لاحظته:\n\n\n\n— معلومات تساعد على إصلاحه —\nالموضع: ' + (where || '—') + '\nالإصدار: ' + VERSION + '\nالجهاز: ' + (navigator.userAgent || '') + '\nالتاريخ: ' + new Date().toISOString().slice(0, 16).replace('T', ' ');
     location.href = 'mailto:' + REPORT_EMAIL + '?subject=' + encodeURIComponent('ختمة مامين — ملاحظة أو خطأ') + '&body=' + encodeURIComponent(body);
   }
-  window.__MK = { autoHide: autoHide, report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate, dayRange: dayRange, stopScroll: function () { stopScroll(); }, wirdEnd: function () { return curDay ? dayRange(curDay).end : null; } };
+  window.__MK = { setTheme: setTheme, isScrolling: function () { return !!scrollTimer; }, autoHide: autoHide, report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate, dayRange: dayRange, stopScroll: function () { stopScroll(); }, wirdEnd: function () { return curDay ? dayRange(curDay).end : null; } };
 })();

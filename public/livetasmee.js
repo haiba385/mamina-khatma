@@ -1,6 +1,6 @@
 /* MAMINA-Khatma — التسميع المباشر (v2.29.0، تجريبي)
    تجلس أمام الهاتف وتقرأ من حفظك دون لمس : الآيات مستورة بالعرض العادي، وتظهر كلمةً كلمة كلما تعرّف عليها،
-   ويتحرك النص مع قراءتك. عند الخطأ : نغمتا تنبيه، ووميض أحمر للشاشة، ووميض فلاش الكاميرا (حيث يسمح الهاتف)، واهتزاز.
+   ويتحرك النص مع قراءتك. عند الخطأ : نغمتا تنبيه، ووميض أحمر للشاشة، واهتزاز حيث يسمح الهاتف.
    التعرّف بخدمة التعرّف على الكلام في المتصفح (Web Speech API) : يحتاج إلى الإنترنت، ويُرسَل الصوت إلى خدمة Apple أو Google.
    لا يحفظ التطبيق الصوت. التسميع غير المباشر (داخل الهاتف) يبقى كما هو.
    المطابقة : محاذاة كاملة لكل ما سُمع منذ بداية الجلسة مع الآيات في كل مرة، لأن الخدمة تعيد كتابة نصها وتصحّحه أثناء القراءة.
@@ -16,7 +16,6 @@
   /* stt[i] : 0 لم تُسمع، 1 سُمعت، 2 رمادي (كلمة واحدة لم تُسمع)، 3 أحمر (متروك)، 4 برتقالي (أُظهرت بعد قراءة لا تطابق) */
   function TS() { return window.__TASMEE; }
   function mode() { var m = MK.LS.get('mk_lt_mode'); return m === 'mid' || m === 'strict' ? m : 'easy'; }
-  function torchOn() { return MK.LS.get('mk_lt_torch') !== '0'; }
   function supported() { return !!SR; }
   function standalone() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
 
@@ -68,8 +67,8 @@
     return { match: match, lastM: lastM, trailX: b - 1 - lastHm };
   }
 
-  /* ===== التنبيهات : صوت يعمل ولو كان الهاتف صامتا (عنصر صوت، وجلسة الصوت «تشغيل وتسجيل»)، ووميض الشاشة، والفلاش، والاهتزاز ===== */
-  var SND = {}, torchTrack = null, torchBusy = false;
+  /* ===== التنبيهات : صوت يعمل ولو كان الهاتف صامتا (عنصر صوت، وجلسة الصوت «تشغيل وتسجيل»)، ووميض الشاشة، والاهتزاز ===== */
+  var SND = {};
   function wavURL(seq) {
     var sr = 22050, dur = 0, k; seq.forEach(function (s) { dur = Math.max(dur, s[1] + s[2]); }); var N = Math.ceil((dur + 0.05) * sr);
     var buf = new ArrayBuffer(44 + N * 2), v = new DataView(buf);
@@ -94,21 +93,8 @@
     try { if (navigator.vibrate && navigator.vibrate([80, 60, 80])) return; } catch (e) { }
     try { var l = $('ltHap'); if (!l) { l = document.createElement('label'); l.id = 'ltHap'; l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0'; var i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i); document.body.appendChild(l); } l.click(); setTimeout(function () { l.click(); }, 150); } catch (e) { }
   }
-  function openTorch() {
-    if (!torchOn() || torchTrack || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (s) {
-      if (!on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
-      torchTrack = s.getVideoTracks()[0];
-      return torchTrack.applyConstraints({ advanced: [{ torch: false }] }).catch(function () { closeTorch(); toast('لم يسمح الهاتف بالتحكم في الفلاش؛ يبقى وميض الشاشة والصوت'); });
-    }).catch(function () { });
-  }
-  function closeTorch() { if (torchTrack) { try { torchTrack.stop(); } catch (e) { } torchTrack = null; } torchBusy = false; }
-  function torchBlink() {
-    if (!torchTrack || torchBusy) return; torchBusy = true;
-    var t = torchTrack, set = function (v) { return t.applyConstraints({ advanced: [{ torch: v }] }).catch(function () { }); };
-    set(true).then(function () { setTimeout(function () { set(false).then(function () { setTimeout(function () { set(true).then(function () { setTimeout(function () { set(false); torchBusy = false; }, 220); }); }, 160); }); }, 220); });
-  }
-  function alertErr() { play('err'); screenFlash(); haptic(); torchBlink(); }
+  /* v2.30.0 — أُلغي وميض فلاش الكاميرا بطلب Pr Ahmed (الفلاش في الخلف لا يُرى)؛ يكفي وميض الشاشة الأحمر */
+  function alertErr() { play('err'); screenFlash(); haptic(); }
 
   /* ===== العرض ===== */
   function el(i) { var r = ref[i]; return r && r.el && r.el.isConnected ? r.el : null; }
@@ -168,15 +154,14 @@
   }
 
   function status() { HZ.status(AD === HZ && on); if (AD && AD !== HZ && AD.status) AD.status(on, Math.min(q, n), n); }
-  /* خيارات الدقّة والفلاش : تُرسم في أي مكان (أدوات الحفظ، ونافذة البدء في المصحف) */
+  /* خيار الدقّة : تُرسم في أي مكان (أدوات الحفظ، ونافذة البدء في المصحف) */
   function optsHTML() {
     return '<label>الدقّة <select class="field lt-mode"><option value="easy">متسامح</option><option value="mid">متوسّط</option><option value="strict">دقيق</option></select></label>' +
-      '<label class="lt-chk"><input type="checkbox" class="lt-torch"' + (torchOn() ? ' checked' : '') + '> 🔦 وميض الفلاش عند الخطأ</label>';
+      '';
   }
   function bindOpts(box) {
-    var m = box.querySelector('.lt-mode'), t = box.querySelector('.lt-torch'); if (!m) return;
+    var m = box.querySelector('.lt-mode'); if (!m) return;
     m.value = mode(); m.onchange = function () { MK.LS.set('mk_lt_mode', this.value); };
-    t.onchange = function () { MK.LS.set('mk_lt_torch', this.checked ? '1' : '0'); if (on) { if (this.checked) openTorch(); else closeTorch(); } };
   }
   function btn() { status(); }
 
@@ -212,8 +197,8 @@
     if (MK.LS.get('mk_lt_ok') === '1') { go(); return; }
     MK.openModal('🎙 التسميع المباشر (تجريبي)',
       '<p>اجلس أمام الهاتف واقرأ المقطع من حفظك دون أن تلمسه. الآيات مستورة، وتظهر كلمةً كلمة كلما تعرّف عليها التطبيق، ويتحرك النص مع قراءتك.</p>' +
-      '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر للشاشة، ووميض فلاش الكاميرا إن سمح الهاتف، واهتزاز. وتظهر الكلمة المطلوبة <b style="color:#b42318">بالأحمر</b> (متروكة) أو <b style="color:#a76b00">بالبرتقالي</b> (قراءة لا تطابق).</li><li>الكلمة الواحدة التي لم تسمعها الخدمة بين كلمات مسموعة تظهر <b style="color:#7b8580">بالرمادي</b> دون تنبيه (في الدقّة «متسامح»).</li><li>نغمة خفيفة عند تمام كل آية، وثلاث نغمات عند تمام المقطع.</li></ul>' +
-      '<p class="note"><b>الخصوصية:</b> يعمل بخدمة التعرّف على الكلام في المتصفح، فيحتاج إلى الإنترنت ويُرسَل صوتك أثناء التسميع إلى خدمة Apple (أو Google على أندرويد) لتحويله إلى نص. لا يحفظ التطبيق الصوت. وللفلاش يطلب الهاتف إذن الكاميرا، ولا تُلتقط صورة ولا تُحفظ. أما «التسميع» العادي فيبقى داخل الهاتف دون إرسال.</p>' +
+      '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر للشاشة، واهتزاز حيث يسمح الهاتف. وتظهر الكلمة المطلوبة <b style="color:#b42318">بالأحمر</b> (متروكة) أو <b style="color:#a76b00">بالبرتقالي</b> (قراءة لا تطابق).</li><li>الكلمة الواحدة التي لم تسمعها الخدمة بين كلمات مسموعة تظهر <b style="color:#7b8580">بالرمادي</b> دون تنبيه (في الدقّة «متسامح»).</li><li>نغمة خفيفة عند تمام كل آية، وثلاث نغمات عند تمام المقطع.</li></ul>' +
+      '<p class="note"><b>الخصوصية:</b> يعمل بخدمة التعرّف على الكلام في المتصفح، فيحتاج إلى الإنترنت ويُرسَل صوتك أثناء التسميع إلى خدمة Apple (أو Google على أندرويد) لتحويله إلى نص. لا يحفظ التطبيق الصوت. أما «التسميع» العادي فيبقى داخل الهاتف دون إرسال.</p>' +
       '<p class="note">تجريبي: التعرّف مبنيّ على العربية العامة لا على رواية ورش، فقد يعدّ صوابا خطأ أو يفوته خطأ.</p>' +
       '<button class="btn primary" id="ltGo" style="width:100%">موافق، ابدأ</button>');
     $('ltGo').onclick = function () { MK.LS.set('mk_lt_ok', '1'); MK.closeModal(); go(); };
@@ -258,7 +243,7 @@
       if (!n || from >= n) { toast('لا توجد كلمات مستورة بعد هذا الموضع', 'error'); if (AD.teardown) AD.teardown(); return; }
       q = from; qS = from; hypOff = 0; T = ''; ALTS = []; restarts = 0; beeped = {}; heard = []; lastHeard = ''; t0 = Date.now();
       stt = ref.map(function (x, i) { return i < from ? 1 : 0; });
-      on = true; status(); openTorch(); follow(from);
+      on = true; status(); follow(from);
       try { rec = r0; rec.start(); } catch (e) { on = false; status(); notAvail('svc'); return; }
       clearInterval(tick); tick = setInterval(function () { if (on && T && Date.now() - lastChg > STABLE) { lastChg = Infinity; update(true); } }, 300);
       toast('اقرأ من حفظك… تظهر الكلمات مع قراءتك');
@@ -267,7 +252,6 @@
   function stop(silent) {
     var was = on; on = false; clearInterval(tick);
     if (rec) { try { rec.onend = null; rec.abort(); } catch (e) { } rec = null; }
-    closeTorch();
     try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) { }
     if (AD && AD.teardown) AD.teardown();
     status();

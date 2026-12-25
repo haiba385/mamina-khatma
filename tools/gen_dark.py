@@ -5,7 +5,7 @@ surfaces claires → surfaces sombres de même teinte (la hiérarchie carte/fond
 couleurs saturées moyennes (boutons verts, or) inchangées. À relancer après toute modification des feuilles."""
 import re, colorsys, sys, os
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'public')
-FILES = ['style.css', 'style2.css', 'theme.css', 'theme-c.css']
+FILES = ['style.css', 'style2.css', 'theme.css', 'theme-c.css', 'design.css']
 PROPS_BG = ('background', 'background-color', 'background-image')
 PROPS_FG = ('color', 'fill', 'stroke', '-webkit-text-fill-color', 'caret-color')
 PROPS_BD = ('border', 'border-color', 'border-top', 'border-bottom', 'border-left', 'border-right', 'border-top-color', 'border-bottom-color', 'border-left-color', 'border-right-color', 'outline', 'outline-color', 'border-inline-start', 'border-inline-end', 'border-block-start', 'border-block-end')
