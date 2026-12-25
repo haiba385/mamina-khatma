@@ -3,7 +3,8 @@
    ويتحرك النص مع قراءتك. عند الخطأ : نغمتا تنبيه، ووميض أحمر للشاشة، ووميض فلاش الكاميرا (حيث يسمح الهاتف)، واهتزاز.
    التعرّف بخدمة التعرّف على الكلام في المتصفح (Web Speech API) : يحتاج إلى الإنترنت، ويُرسَل الصوت إلى خدمة Apple أو Google.
    لا يحفظ التطبيق الصوت. التسميع غير المباشر (داخل الهاتف) يبقى كما هو.
-   المطابقة : محاذاة كاملة لكل ما سُمع منذ بداية الجلسة مع الآيات في كل مرة، لأن الخدمة تعيد كتابة نصها وتصحّحه أثناء القراءة. */
+   المطابقة : محاذاة كاملة لكل ما سُمع منذ بداية الجلسة مع الآيات في كل مرة، لأن الخدمة تعيد كتابة نصها وتصحّحه أثناء القراءة.
+   v2.30.0 : محرّك واحد تستعمله شاشتان عبر «محوّل» : شاشة الحفظ، والمصحف (الورد والمصحف العادي، بكل أوضاع العرض). */
 (function () {
   var MK = window.__MK; if (!MK) return;
   var $ = function (id) { return document.getElementById(id); };
@@ -11,7 +12,7 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var LANG = 'ar-SA', STABLE = 900;
   var on = false, rec = null, ref = [], n = 0, q = 0, qS = 0, hypOff = 0, T = '', ALTS = [], lastChg = 0, tick = null, t0 = 0, restarts = 0;
-  var stt = [], beeped = {}, heard = [], lastHeard = '';
+  var stt = [], beeped = {}, heard = [], lastHeard = '', AD = null;
   /* stt[i] : 0 لم تُسمع، 1 سُمعت، 2 رمادي (كلمة واحدة لم تُسمع)، 3 أحمر (متروك)، 4 برتقالي (أُظهرت بعد قراءة لا تطابق) */
   function TS() { return window.__TASMEE; }
   function mode() { var m = MK.LS.get('mk_lt_mode'); return m === 'mid' || m === 'strict' ? m : 'easy'; }
@@ -110,17 +111,25 @@
   function alertErr() { play('err'); screenFlash(); haptic(); torchBlink(); }
 
   /* ===== العرض ===== */
-  function el(i) { var r = ref[i], b = $('hrBody'); return r && b ? b.querySelector('[data-k="' + r.k + '"] .w[data-i="' + r.i + '"]') : null; }
+  function el(i) { var r = ref[i]; return r && r.el && r.el.isConnected ? r.el : null; }
   function paint(i, s) {
     if (stt[i] === s) return; stt[i] = s; var e = el(i); if (!e) return;
     e.classList.remove('t-miss', 't-hint', 't-soft');
     if (s >= 1) e.classList.add('rev');
     if (s === 2) e.classList.add('t-soft'); else if (s === 3) e.classList.add('t-miss'); else if (s === 4) e.classList.add('t-hint');
+    if (AD && AD.onPaint) AD.onPaint(e, s);
   }
   function follow(i) {
-    var e = el(Math.max(0, Math.min(n - 1, i))), b = $('hrBody'); if (!e || !b) return;
+    var e = el(Math.max(0, Math.min(n - 1, i))), b = AD && AD.body(); if (!e || !b) return;
+    if (AD.follow && AD.follow(e) === true) return;
     var br = b.getBoundingClientRect(), y = e.getBoundingClientRect().top - br.top + b.scrollTop, target = Math.max(0, y - b.clientHeight * 0.33);
     if (Math.abs(target - b.scrollTop) > 6) b.scrollTo({ top: target, behavior: 'smooth' });
+  }
+  /* لمس كلمة بالإصبع أثناء التسميع : تظهر هي وما قبلها، ويُكمل التسميع من بعدها */
+  function jumpEl(e) {
+    if (!on || !e) return; var i = e._li; if (i == null || i < q) return;
+    for (var x = q; x <= i; x++) if (stt[x] === 0) paint(x, 1);
+    q = i + 1; qS = q; hypOff = tokens(T).length; status(); if (q >= n) finish(true);
   }
 
   /* ===== التحديث : تُعاد المحاذاة كاملة في كل مرة؛ ولا يُحكم بالترك إلا بعد سماع كلمتين بعدها واستقرار النص.
@@ -158,20 +167,16 @@
     if (q >= n) finish(true);
   }
 
-  function status() {
-    var b = $('hdLt'); if (b) { b.classList.toggle('rec-on', on); b.innerHTML = on ? '■ إيقاف التسميع المباشر <small>' + Math.min(q, n) + '/' + n + '</small>' : '<svg class="ico"><use href="#i-mic"/></svg> التسميع المباشر'; }
-    var e = $('hrEdge'); if (e) e.classList.toggle('lt-on', on);
-    opts();
+  function status() { HZ.status(AD === HZ && on); if (AD && AD !== HZ && AD.status) AD.status(on, Math.min(q, n), n); }
+  /* خيارات الدقّة والفلاش : تُرسم في أي مكان (أدوات الحفظ، ونافذة البدء في المصحف) */
+  function optsHTML() {
+    return '<label>الدقّة <select class="field lt-mode"><option value="easy">متسامح</option><option value="mid">متوسّط</option><option value="strict">دقيق</option></select></label>' +
+      '<label class="lt-chk"><input type="checkbox" class="lt-torch"' + (torchOn() ? ' checked' : '') + '> 🔦 وميض الفلاش عند الخطأ</label>';
   }
-  function opts() {
-    var b = $('hdLt'); if (!b || !b.parentNode) return; var o = $('hdLtO');
-    if (!o) { o = document.createElement('div'); o.id = 'hdLtO'; o.className = 'hd-row lt-opts'; b.parentNode.insertAdjacentElement('afterend', o); }
-    var key = mode() + torchOn(); if (o._m === key) return; o._m = key;
-    o.innerHTML = '<label>الدقّة <select class="field" id="ltMode"><option value="easy">متسامح</option><option value="mid">متوسّط</option><option value="strict">دقيق</option></select></label>' +
-      '<label class="lt-chk"><input type="checkbox" id="ltTorch"' + (torchOn() ? ' checked' : '') + '> 🔦 وميض الفلاش عند الخطأ</label>';
-    $('ltMode').value = mode();
-    $('ltMode').onchange = function () { MK.LS.set('mk_lt_mode', this.value); };
-    $('ltTorch').onchange = function () { MK.LS.set('mk_lt_torch', this.checked ? '1' : '0'); if (on) { if (this.checked) openTorch(); else closeTorch(); } };
+  function bindOpts(box) {
+    var m = box.querySelector('.lt-mode'), t = box.querySelector('.lt-torch'); if (!m) return;
+    m.value = mode(); m.onchange = function () { MK.LS.set('mk_lt_mode', this.value); };
+    t.onchange = function () { MK.LS.set('mk_lt_torch', this.checked ? '1' : '0'); if (on) { if (this.checked) openTorch(); else closeTorch(); } };
   }
   function btn() { status(); }
 
@@ -213,19 +218,47 @@
       '<button class="btn primary" id="ltGo" style="width:100%">موافق، ابدأ</button>');
     $('ltGo').onclick = function () { MK.LS.set('mk_lt_ok', '1'); MK.closeModal(); go(); };
   }
-  function start() {
-    var H = window.__HIFZ; if (!H || !TS()) return;
+  /* ===== محوّل شاشة الحفظ ===== */
+  var HZ = {
+    id: 'hifz',
+    body: function () { return $('hrBody'); },
+    setup: function () {
+      var H = window.__HIFZ;
+      return H.tsView(true).then(function () {
+        var b = $('hrBody'), list = TS().buildRef(H.cur()).map(function (x) { return { k: x.k, w: x.w, el: b.querySelector('[data-k="' + x.k + '"] .w[data-i="' + x.i + '"]') }; });
+        b.querySelectorAll('.w.t-miss,.w.t-sub,.w.t-hint,.w.t-soft').forEach(function (x) { x.classList.remove('t-miss', 't-sub', 't-hint', 't-soft'); });
+        H.setHidden(true); b.classList.add('live'); if ($('hrReHide')) $('hrReHide').hidden = true; b.querySelectorAll('.rev').forEach(function (x) { x.classList.remove('rev'); }); b.scrollTop = 0;
+        H.setFs(true);
+        return { list: list, from: 0 };
+      });
+    },
+    teardown: function () { var b = $('hrBody'); if (b) b.classList.remove('live'); },
+    summary: function (html) { var H = window.__HIFZ; if (H) { H.setHidden(false); H.setFs(false); } var p = $('hdTsP'); if (p) p.innerHTML = html; },
+    status: function (act) {
+      var b = $('hdLt'); if (!b) return;
+      b.classList.toggle('rec-on', act); b.innerHTML = act ? '■ إيقاف التسميع المباشر <small>' + Math.min(q, n) + '/' + n + '</small>' : '<svg class="ico"><use href="#i-mic"/></svg> التسميع المباشر';
+      var e = $('hrEdge'); if (e) e.classList.toggle('lt-on', act);
+      var o = $('hdLtO'); if (!o && b.parentNode) { o = document.createElement('div'); o.id = 'hdLtO'; o.className = 'hd-row lt-opts'; b.parentNode.insertAdjacentElement('afterend', o); }
+      if (o && !o.firstChild) { o.innerHTML = optsHTML(); bindOpts(o); }
+    }
+  };
+  function start(A) {
+    AD = A || HZ;
+    if (!TS()) return;
     if (!supported()) { notAvail('svc'); return; }
     prepAlerts(); /* داخل اللمسة */
     if (TS().cancel) try { TS().cancel(); } catch (e) { }
     var r0; try { r0 = newRec(); } catch (e) { notAvail('svc'); return; }
-    H.tsView(true).then(function () {
-      ref = TS().buildRef(H.cur()).map(function (x) { return { k: x.k, i: x.i, w: x.w, s: nz(x.w) }; }); n = ref.length;
-      if (!n) { toast('لا توجد آيات في هذا المقطع', 'error'); return; }
-      q = 0; qS = 0; hypOff = 0; T = ''; ALTS = []; restarts = 0; stt = ref.map(function () { return 0; }); beeped = {}; heard = []; lastHeard = ''; t0 = Date.now();
-      var b = $('hrBody'); b.querySelectorAll('.w.t-miss,.w.t-sub,.w.t-hint,.w.t-soft').forEach(function (x) { x.classList.remove('t-miss', 't-sub', 't-hint', 't-soft'); });
-      H.setHidden(true); b.classList.add('live'); if ($('hrReHide')) $('hrReHide').hidden = true; b.querySelectorAll('.rev').forEach(function (x) { x.classList.remove('rev'); }); b.scrollTop = 0;
-      on = true; status(); H.setFs(true); openTorch();
+    Promise.resolve(AD.setup()).then(function (S) {
+      if (!S) return;
+      ref = S.list.filter(function (x) { return x.el; }).map(function (x, i) { x.s = nz(x.w); x.el._li = i; return x; }).filter(function (x) { return x.s; });
+      ref.forEach(function (x, i) { x.el._li = i; }); n = ref.length;
+      var from = Math.max(0, Math.min(n, S.from || 0));
+      if (S.fromEl && S.fromEl._li != null) from = S.fromEl._li;
+      if (!n || from >= n) { toast('لا توجد كلمات مستورة بعد هذا الموضع', 'error'); if (AD.teardown) AD.teardown(); return; }
+      q = from; qS = from; hypOff = 0; T = ''; ALTS = []; restarts = 0; beeped = {}; heard = []; lastHeard = ''; t0 = Date.now();
+      stt = ref.map(function (x, i) { return i < from ? 1 : 0; });
+      on = true; status(); openTorch(); follow(from);
       try { rec = r0; rec.start(); } catch (e) { on = false; status(); notAvail('svc'); return; }
       clearInterval(tick); tick = setInterval(function () { if (on && T && Date.now() - lastChg > STABLE) { lastChg = Infinity; update(true); } }, 300);
       toast('اقرأ من حفظك… تظهر الكلمات مع قراءتك');
@@ -236,23 +269,24 @@
     if (rec) { try { rec.onend = null; rec.abort(); } catch (e) { } rec = null; }
     closeTorch();
     try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) { }
-    var b = $('hrBody'); if (b) b.classList.remove('live');
+    if (AD && AD.teardown) AD.teardown();
     status();
     if (was && !silent) summary(false);
   }
   function finish(done) { if (!on) return; stop(true); if (done) play('done'); summary(done); }
   function counts() { var c = { red: 0, grey: 0, hint: 0 }; stt.forEach(function (s) { if (s === 3) c.red++; else if (s === 2) c.grey++; else if (s === 4) c.hint++; }); return c; }
-  function summary(done) {
-    var H = window.__HIFZ; if (H) { H.setHidden(false); H.setFs(false); }
-    var c = counts(), e = c.red + c.hint, s = Math.round((Date.now() - t0) / 1000);
-    var p = $('hdTsP'); if (!p) return;
-    p.innerHTML = '<div class="ts-panel"><p class="ts-sum">' + (done ? (e ? '✓ أتممت المقطع، مع ' + e + ' تنبيه' : '✓ أتممت المقطع دون تنبيه') : 'توقّف التسميع المباشر عند الكلمة ' + Math.min(q, n) + ' من ' + n) +
+  function summaryHTML(done) {
+    var c = counts(), e = c.red + c.hint, s = Math.round((Date.now() - t0) / 1000), unit = AD === HZ ? 'المقطع' : 'الورد المعروض';
+    return '<div class="ts-panel"><p class="ts-sum">' + (done ? (e ? '✓ أتممت ' + unit + '، مع ' + e + ' تنبيه' : '✓ أتممت ' + unit + ' دون تنبيه') : 'توقّف التسميع المباشر عند الكلمة ' + Math.min(q, n) + ' من ' + n) +
       ' — ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '</p>' +
       (c.red ? '<p class="note">بالأحمر: كلمات بدت متروكة (' + c.red + ').</p>' : '') + (c.hint ? '<p class="note">بالبرتقالي: مواضع لم تطابق فيها القراءة، فأُظهرت الكلمة المطلوبة (' + c.hint + ').</p>' : '') +
       (c.grey ? '<p class="note">بالرمادي: كلمات مفردة لم تسمعها الخدمة، دون تنبيه (' + c.grey + ').</p>' : '') +
       '<details><summary class="note">ما سمعه التطبيق</summary><p class="ts-heard">' + esc(heard.join(' … ') || '—') + '</p></details>' +
       '<p class="note">تنبيه آلي تجريبي، لا يحكم على التجويد.</p></div>';
   }
-  function toggle() { if (on) stop(); else consent(start); }
-  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align }, toggle: toggle, stop: stop, btn: btn, supported: supported, _state: function () { var c = counts(); return { on: on, q: q, n: n, red: c.red, grey: c.grey, hint: c.hint, T: T }; } };
+  function summary(done) { if (AD && AD.summary) AD.summary(summaryHTML(done), done); }
+  /* toggle() لشاشة الحفظ؛ toggle(محوّل) للمصحف. البدء يكون داخل لمسة المستخدم (شرط الصوت والتعرّف في Safari) */
+  function toggle(A) { if (on) { stop(); return; } var X = A || HZ; consent(function () { start(X); }); }
+  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align }, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
+    optsHTML: optsHTML, bindOpts: bindOpts, consented: function () { return MK.LS.get('mk_lt_ok') === '1'; }, setConsent: function () { MK.LS.set('mk_lt_ok', '1'); }, notAvail: notAvail, _state: function () { var c = counts(); return { on: on, q: q, n: n, red: c.red, grey: c.grey, hint: c.hint, T: T }; } };
 })();

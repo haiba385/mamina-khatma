@@ -21,8 +21,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
 <title>ختمة مامين</title>
-<link rel="manifest" href="/manifest.json?v=2.29.0">
-<link rel="icon" type="image/png" href="/icons/icon2-192.png?v=2.29.0">
+<link rel="manifest" href="/manifest.json?v=2.30.0">
+<link rel="icon" type="image/png" href="/icons/icon2-192.png?v=2.30.0">
 <!-- v2.27.2 — أيقونة الآيفون: الحجم صريح، ونسخة في الجذر بلا استعلام (المسار الذي يجرّبه iOS افتراضيا) -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -30,12 +30,12 @@
 <link rel="preload" href="/fonts/tajawal-ar-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/tajawal-ar-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/scheherazade-new-ar-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/img/chinguetti-deco-v3.webp?v=2.29.0" as="image" fetchpriority="high">
-<link rel="stylesheet" href="/style.css?v=2.29.0">
+<link rel="preload" href="/img/chinguetti-deco-v3.webp?v=2.30.0" as="image" fetchpriority="high">
+<link rel="stylesheet" href="/style.css?v=2.30.0">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.29.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.29.0">
-<link rel="stylesheet" href="/theme-dark.css?v=2.29.0">
+<link rel="stylesheet" href="/theme.css?v=2.30.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.30.0">
+<link rel="stylesheet" href="/theme-dark.css?v=2.30.0">
 <!-- v2.27.2 — إحصاء مجهول مجمّع (Vercel Web Analytics، بلا كوكيز): يُعدّ الفتح فقط، والمسار يُستبدل بـ /app (مثبّت) أو /web (متصفح) -->
 <script>
 window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -145,6 +145,7 @@ window.addEventListener('load', function () {
           <button class="btn primary" id="btnRead"><svg class="ico"><use href="#i-book"/></svg> اقرأ الورد</button>
           <button class="btn done" id="btnDone">✓ تمّ ورد اليوم</button>
         </div>
+        <button class="wlag-line" id="wLagLine" hidden aria-label="تفاصيل التأخر في الختمة"></button>
         <button class="link" id="btnResume" hidden></button>
         <div class="home-tip" id="homeTip" hidden></div>
         <div class="kh-end home" id="khEndBox" hidden><div class="kh-end-t" id="khEndT"></div><button class="btn gold" id="hKhatm">🤲 دعاء ختم القرآن</button><button class="btn ghost" id="hNewKh">📿 ابدأ ختمة جديدة</button></div>
@@ -315,7 +316,7 @@ window.addEventListener('load', function () {
     <button class="rf-btn" id="rFNext" aria-label="الصفحة التالية">‹</button>
     <span class="rf-sp"></span>
     <button class="rf-btn rf-view" id="rView" aria-label="طريقة عرض المصحف">عرض</button>
-    <button class="rf-btn" id="rHide" aria-label="اختبار الحفظ: إخفاء الآيات"><svg class="ico"><use href="#i-eye"/></svg></button>
+    <button class="rf-btn" id="rHide" aria-label="اختبار الحفظ: إخفاء الآيات"><svg class="ico"><use href="#i-eye"/></svg></button><button class="rf-btn" id="rLive" aria-label="التسميع المباشر: اقرأ من حفظك فتظهر الكلمات"><svg class="ico"><use href="#i-mic"/></svg></button>
     <button class="rf-btn" id="rMenu" aria-label="قائمة المصحف">☰</button>
   </div>
 </div>
@@ -330,21 +331,21 @@ window.addEventListener('load', function () {
 
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="/lock.js?v=2.29.0"></script>
-<script defer src="/app.js?v=2.29.0"></script>
-<script defer src="/adhkar.js?v=2.29.0"></script>
-<script defer src="/pagelayout.js?v=2.29.0"></script>
-<script defer src="/hifz.js?v=2.29.0"></script>
-<script defer src="/tajweed.js?v=2.29.0"></script>
-<script defer src="/ayah.js?v=2.29.0"></script>
-<script defer src="/tasmee.js?v=2.29.0"></script>
-<script defer src="/livetasmee.js?v=2.29.0"></script>
+<script defer src="/lock.js?v=2.30.0"></script>
+<script defer src="/app.js?v=2.30.0"></script>
+<script defer src="/adhkar.js?v=2.30.0"></script>
+<script defer src="/pagelayout.js?v=2.30.0"></script>
+<script defer src="/hifz.js?v=2.30.0"></script>
+<script defer src="/tajweed.js?v=2.30.0"></script>
+<script defer src="/ayah.js?v=2.30.0"></script>
+<script defer src="/tasmee.js?v=2.30.0"></script>
+<script defer src="/livetasmee.js?v=2.30.0"></script>
 <script defer src="/vendor/adhan-4.4.6.min.js"></script>
-<script defer src="/prayer.js?v=2.29.0"></script>
-<script defer src="/fajr.js?v=2.29.0"></script>
-<script defer src="/recite.js?v=2.29.0"></script>
-<script defer src="/offline.js?v=2.29.0"></script>
-<script defer src="/install.js?v=2.29.0"></script>
-<script defer src="/about.js?v=2.29.0"></script>
+<script defer src="/prayer.js?v=2.30.0"></script>
+<script defer src="/fajr.js?v=2.30.0"></script>
+<script defer src="/recite.js?v=2.30.0"></script>
+<script defer src="/offline.js?v=2.30.0"></script>
+<script defer src="/install.js?v=2.30.0"></script>
+<script defer src="/about.js?v=2.30.0"></script>
 </body>
 </html>

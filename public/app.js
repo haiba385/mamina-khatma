@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.29.0
+/* MAMINA-Khatma v2.30.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.29.0';
+  var VERSION = '2.30.0';
   var VERSION_DATE = '25/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -174,7 +174,8 @@
   /* ---------- utilitaires UI ---------- */
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  /* v2.30.0 — الأرقام 0123456789 في التطبيق كله (قرار Pr Ahmed 25/12/2026)؛ وأرقام الآيات في نص المصحف تبقى من رسمه */
+  function arNum(n) { return String(n); }
   var toastT;
   function toast(msg, type) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (type === 'error' ? ' error' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3000); }
   function openModal(title, html) { $('modal').classList.remove('full'); $('mTitle').textContent = title; $('mBody').innerHTML = html; $('modal').hidden = false; }
@@ -296,8 +297,9 @@
     renderJuz();
     try { renderNextOcc(); } catch (e) { }
     renderKhBar();
-    var mb = $('missedBanner');
-    if (missed.length) {
+    var mb = $('missedBanner'); LAG_MISSED = missed.slice();
+    /* v2.30.0 — لا مربّع أحمر في الرئيسية : الأيام الفائتة في تفاصيل سطر التأخر الهادئ */
+    if (missed.length && false) {
       mb.hidden = false;
       mb.innerHTML = 'أيام فائتة في هذه الختمة (' + missed.length + '): ' + missed.map(function (x) { return '<button data-d="' + x + '">' + x + '</button>'; }).join('،');
     } else mb.hidden = true;
@@ -362,6 +364,7 @@
   function pagesAr(n) { return n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتان' : n <= 10 ? n + ' صفحات' : n + ' صفحة'; }
   function daysGen(n) { return n === 2 ? 'يومين' : daysAr(n); }
   function daysAr(n) { if (n === 1) return 'يوم واحد'; if (n === 2) return 'يومان'; if (n >= 3 && n <= 10) return n + ' أيام'; return n + ' يوما'; }
+  var LAG_MISSED = [], LAG_INFO = null;
   function renderLag(cur) {
     if (!$('wBarBox')) return;
     var lag = 0, lagPages = 0, first = 0, el = elapsedDays(), od = overdueDays();
@@ -383,6 +386,23 @@
     $('wBar').style.width = (lv === 0 ? 100 : Math.max(8, Math.min(100, Math.round(lag / 15 * 100)))) + '%'; $('wBarT').textContent = txt;
     if (full) first = 0;
     var go = $('wLagGo'); go.hidden = !first; if (first) { go.textContent = 'ابدأ الاستدراك ← ورد اليوم ' + first; go.onclick = function () { openReader(first); }; }
+    /* v2.30.0 — التأخر في سطر واحد هادئ بلون ذهبي تحت بطاقة الورد؛ ولمسه يفتح التفاصيل (الأيام الفائتة والاستدراك) */
+    var ln = $('wLagLine'), late = !full && el >= 1 && lv > 0;
+    LAG_INFO = { txt: txt, first: first, lagPages: lagPages, dd: dd, pace: pace, od: od };
+    box.hidden = late; if (ln) {
+      ln.hidden = !late;
+      if (late) ln.innerHTML = '<span class="wl-i">⏳</span><span class="wl-t">' + (od ? 'انتهت مدة الختمة منذ ' + daysGen(od) + ' · بقي ' + pagesAr(lagPages) : 'عليك ' + (dd < 1 ? pagesAr(lagPages) : daysAr(Math.round(dd))) + (pace ? ' — تلحق بـ ' + pace + ' صفحة يوميا' : '')) + '</span><span class="wl-go">تدارك ›</span>';
+    }
+  }
+  function lagSheet() {
+    var I = LAG_INFO; if (!I) return;
+    openModal('⏳ التأخر في الختمة',
+      '<p class="lg-txt">' + esc(String(I.txt).replace(/^⚠ /, '')) + '</p>' +
+      (LAG_MISSED.length ? '<p class="note">الأيام الفائتة في هذه الختمة (' + LAG_MISSED.length + '): المس يوما لتراه.</p><div class="lg-days">' + LAG_MISSED.map(function (x) { return '<button class="chip" data-lgd="' + x + '">' + x + '</button>'; }).join('') + '</div>' : '') +
+      (I.first ? '<button class="btn primary" id="lgGo" style="width:100%;margin-top:12px">📖 ابدأ الاستدراك ← ورد اليوم ' + I.first + '</button>' : '') +
+      '<p class="note">يُحسب التأخر بالصفحات المقروءة فعلا في الأيام الماضية، لا يدخل فيه ورد اليوم.</p>');
+    $('mBody').querySelectorAll('[data-lgd]').forEach(function (b) { b.onclick = function () { closeModal(); selectDay(+b.getAttribute('data-lgd')); }; });
+    if ($('lgGo')) $('lgGo').onclick = function () { closeModal(); openReader(I.first); };
   }
   function toggleDay(d) {
     if (isDone(d)) {
@@ -485,6 +505,7 @@
           '<button class="btn ' + (done ? 'done on' : 'primary') + '" id="rDone">' + (done ? '✓ هذا الورد مكتمل' : '✓ تمّ ورد اليوم ' + d) + '</button>' +
           '<div class="reader-nav"><button class="btn ghost" id="rPrev"' + (d <= 1 ? ' disabled' : '') + '>اليوم السابق</button><button class="btn ghost" id="rNext">اليوم التالي</button></div>') +
         '<p class="note">النص: مجمع الملك فهد لطباعة المصحف الشريف — رواية ورش عن نافع، الإصدار 10. ترقيم الصفحات وفق مصحف المدينة برواية ورش (604 صفحات).</p></div>';
+      if (window.__LIVETS && window.__LIVETS.isOn() && window.__LIVETS.adapter() === LIVE_MUSHAF) { window.__LIVETS.stop(true); toast('توقّف التسميع المباشر لتغيّر العرض'); }
       $('rBody').innerHTML = html.replace(/<div class="qtext"><\/div>/g, ''); MW = null; revTo = -1; if ($('rBody').classList.contains('masked')) wordify(); markRecAya();
       $('rBody').scrollTop = 0; $('rBody').scrollLeft = 0;
       var post = function () {
@@ -653,7 +674,7 @@
         '<p>موضعك الآن: <b>' + esc(recLabel(REC)) + '</b></p>' +
         '<p>سيعود إلى: <b>' + (e.prev.rec ? esc(recLabel(e.prev.rec)) : 'بداية الختمة') + '</b></p>' +
         '<p class="note">تعود الصفحات والأوراد المقروءة إلى ما كانت عليه قبل هذا التسجيل.</p>' +
-        '<div class="reader-nav"><button class="btn primary" id="unNo">إبقاء الموضع</button><button class="btn ghost" id="unYes" disabled>↩ تراجع (٢)</button></div>');
+        '<div class="reader-nav"><button class="btn primary" id="unNo">إبقاء الموضع</button><button class="btn ghost" id="unYes" disabled>↩ تراجع (2)</button></div>');
       var n = 2, y = $('unYes'), tm = setInterval(function () { n--; if (!document.body.contains(y)) { clearInterval(tm); return; } if (n > 0) y.textContent = '↩ تراجع (' + arNum(n) + ')'; else { clearInterval(tm); y.disabled = false; y.textContent = '↩ نعم، تراجع'; } }, 1000);
       $('unNo').onclick = function () { clearInterval(tm); closeModal(); };
       y.onclick = function () { if (y.disabled) return; clearInterval(tm); closeModal(); undoRec(); };
@@ -1281,6 +1302,7 @@
   if ($('wSeg')) { $('wSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-wseg]'); if (b) setSeg(b.getAttribute('data-wseg')); }); setSeg(LS.get('mk_wseg') || 'days'); }
   if ($('juzGrid')) $('juzGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-page]'); if (b) openPage(parseInt(b.getAttribute('data-page'), 10)); });
   $('dayGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) selectDay(parseInt(b.getAttribute('data-d'), 10)); });
+  if ($('wLagLine')) $('wLagLine').onclick = lagSheet;
   $('missedBanner').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) selectDay(parseInt(b.getAttribute('data-d'), 10)); });
   $('btnDone').onclick = function () { toggleDay(S.sel || currentDay()); };
   $('btnRead').onclick = openRec;
@@ -1345,7 +1367,55 @@
   window.__LOUPE = { open: openLoupe, close: closeLoupe };
   /* اختبار في المصحف : الآيات مستورة، وتظهر بتمرير الإصبع */
   function setRHide(on) { MW = null; revTo = -1; if (on) wordify(); $('rBody').classList.toggle('masked', on); $('rHide').classList.toggle('on', on); $('rReHide').hidden = !on; $('rBody').querySelectorAll('.rev').forEach(function (x) { x.classList.remove('rev'); }); }
-  $('rHide').onclick = function () { var on = !$('rBody').classList.contains('masked'); setRHide(on); toast(on ? 'اقرأ من حفظك، ثم المس الكلمة التي وصلت إليها فيظهر كل ما قبلها' : 'النص ظاهر'); };
+  /* ===== v2.30.0 — التسميع المباشر في المصحف (الورد والمصحف العادي، بكل أوضاع العرض) =====
+     الآيات مستورة، ويبدأ التسميع من أول كلمة مستورة ظاهرة على الشاشة (أو بعد آخر كلمة أظهرتها بالإصبع)،
+     وتظهر الكلمات مع القراءة ويتحرك النص معها حتى نهاية ما هو معروض. والإصبع يبقى يعمل معه. */
+  function liveWords() {
+    var b = $('rBody'), print = !!b.querySelector('.aya.pa .w');
+    var els = print ? [].filter.call(b.querySelectorAll('.aya.pa'), function (e) { return !!e.querySelector('.w'); }) : [].slice.call(b.querySelectorAll('.mw:not(.ano)'));
+    return els.map(function (e) { var a = e.getAttribute('data-k') ? e : e.closest('[data-k]'); return { el: e, w: (e.querySelector('.w') || e).textContent, k: a ? a.getAttribute('data-k') : '' }; });
+  }
+  var LIVE_MUSHAF = {
+    id: 'mushaf',
+    body: function () { return $('rBody'); },
+    setup: function () {
+      if (!$('rBody').classList.contains('masked')) setRHide(true);
+      var list = liveWords(), b = $('rBody'), top = b.getBoundingClientRect().top, fromEl = null;
+      for (var i = 0; i < list.length; i++) { var e = list[i].el; if (e.classList.contains('rev')) continue; if (e.getBoundingClientRect().bottom > top + 4) { fromEl = e; break; } }
+      if (!fromEl) for (var j = 0; j < list.length; j++) if (!list[j].el.classList.contains('rev')) { fromEl = list[j].el; break; }
+      b.classList.add('live'); $('reader').classList.add('fs'); $('rEdge').classList.remove('open'); rAH.cancel();
+      return { list: list, fromEl: fromEl };
+    },
+    teardown: function () { $('rBody').classList.remove('live'); },
+    onPaint: function (e) { var nx = e.nextElementSibling; if (nx && nx.classList.contains('ano')) nx.classList.add('rev'); },
+    follow: function (e) { if (!$('reader').classList.contains('slidev')) return false; try { e.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (x) { } return true; },
+    status: function (act, q, n) {
+      $('rLive').classList.toggle('on', act); $('rLive').setAttribute('aria-label', act ? 'إيقاف التسميع المباشر (' + q + ' من ' + n + ')' : 'التسميع المباشر: اقرأ من حفظك فتظهر الكلمات');
+      $('rEdge').classList.toggle('lt-on', act);
+    },
+    summary: function (html) {
+      openModal('🎙 نتيجة التسميع المباشر', html + '<div class="lt-opts" id="rLtO">' + window.__LIVETS.optsHTML() + '</div>' +
+        '<div class="hd-row" style="margin-top:10px"><button class="btn primary sm" id="rLtAgain">🎙 أكمل التسميع من حيث وقفت</button><button class="btn sm" id="rLtShow">إظهار الآيات</button></div>');
+      window.__LIVETS.bindOpts($('rLtO'));
+      $('rLtAgain').onclick = function () { closeModal(); window.__LIVETS.start(LIVE_MUSHAF); };
+      $('rLtShow').onclick = function () { closeModal(); setRHide(false); };
+    }
+  };
+  function liveSheet() {
+    var L = window.__LIVETS; if (!L) return;
+    if (L.isOn()) { L.stop(); return; }
+    if (!L.supported()) { L.notAvail('svc'); return; }
+    openModal('🎙 التسميع المباشر في المصحف',
+      '<p>تُستر الآيات، ثم اقرأ من حفظك دون لمس الهاتف: تظهر كل كلمة حين تقرؤها، ويتحرك النص معك. يبدأ من أول كلمة مستورة ظاهرة على الشاشة، ويستمر حتى نهاية ما هو معروض.</p>' +
+      '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر للشاشة، ووميض الفلاش إن سمح الهاتف. والكلمة المطلوبة تظهر بالأحمر (متروكة) أو بالبرتقالي (لا تطابق)، والرمادي لكلمة واحدة لم تُسمع.</li><li>لمس كلمة بإصبعك يُظهرها وما قبلها، ويُكمل التسميع من بعدها.</li><li>للإيقاف: المس اللسان الصغير، ثم 🎙.</li></ul>' +
+      '<div class="lt-opts" id="rLtO0">' + L.optsHTML() + '</div>' +
+      (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى خدمة التعرّف على الكلام (Apple أو Google) لتحويله إلى نص. لا يحفظ التطبيق الصوت. وللفلاش يطلب الهاتف إذن الكاميرا، ولا تُلتقط صورة. تجريبي: التعرّف مبنيّ على العربية العامة لا على رواية ورش.</p>') +
+      '<button class="btn primary" id="rLtGo" style="width:100%;margin-top:10px">▶ ابدأ' + (L.consented() ? '' : ' (موافق)') + '</button>');
+    L.bindOpts($('rLtO0'));
+    $('rLtGo').onclick = function () { L.setConsent(); closeModal(); L.start(LIVE_MUSHAF); };
+  }
+  $('rLive').onclick = liveSheet;
+  $('rHide').onclick = function () { if (window.__LIVETS && window.__LIVETS.isOn() && window.__LIVETS.adapter() === LIVE_MUSHAF) window.__LIVETS.stop(true); var on = !$('rBody').classList.contains('masked'); setRHide(on); toast(on ? 'اقرأ من حفظك، ثم المس الكلمة التي وصلت إليها فيظهر كل ما قبلها' : 'النص ظاهر'); };
   $('rReHide').onclick = function () { setRHide(true); };
   /* v2.20.0 — الكشف كلمةً كلمة : في صفحات المطبوع كل كلمة عنصر مستقل ؛ وفي الخط الكبير والمتصل تُقسَّم الآيات إلى كلمات عند بدء الاختبار */
   function wordify() {
@@ -1367,6 +1437,7 @@
     if (i <= revTo) return;
     for (var j = Math.max(0, revTo + 1); j <= i; j++) L[j].classList.add('rev');
     revTo = i;
+    if (window.__LIVETS && window.__LIVETS.isOn()) window.__LIVETS.jumpEl(a.classList.contains('ano') ? (a.previousElementSibling || a) : a);
   }
   $('rBody').addEventListener('touchmove', function (e) { if (e.touches.length === 1) rReveal(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   $('rBody').addEventListener('touchstart', function (e) { if (e.touches.length === 1) rReveal(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });

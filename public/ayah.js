@@ -135,7 +135,7 @@
     $('ayRec').onclick = function () { MK.closeModal(); if (page && MK.recordAt) MK.recordAt(s + ':' + a, page); };
     var NK = s + ':' + a, notes = MK.notes ? MK.notes.all() : {};
     $('ayNote').value = notes[NK] ? notes[NK].x : '';
-    $('ayNoteS').textContent = notes[NK] ? 'آخر تعديل ' + new Date(notes[NK].t).toLocaleDateString('ar') : '';
+    $('ayNoteS').textContent = notes[NK] ? 'آخر تعديل ' + new Date(notes[NK].t).toLocaleDateString('ar-u-nu-latn') : '';
     $('ayNote').oninput = function () { if (MK.notes) { MK.notes.set(NK, this.value, page); $('ayNoteS').textContent = this.value.trim() ? '✓ حُفظت' : ''; } };
     $('aySel').onchange = function () { MK.LS.set('mk_tafsir', this.value); show(this.value); };
     /* v2.28.0 — التفسير بملء الشاشة : بالزر أو بلمس نص التفسير */

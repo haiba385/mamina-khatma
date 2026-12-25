@@ -56,7 +56,7 @@
   function leftOf(n) { return n === 0 ? Infinity : n - 1; }
   function stopMode() { return LS.get('mk_rc_stop') || 'wird'; }
   function rate() { return +LS.get('mk_rc_rate') || 1; }
-  function ar(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  function ar(n) { return String(n); } /* v2.30.0 — الأرقام 0123456789 */
   function pad(n) { return String(n).padStart(3, '0'); }
   function suraName(s) { return MK.S.meta ? MK.S.meta.suras[s] : s; }
   function rows() { return ROWS ? Promise.resolve(ROWS) : MK.loadAll().then(function (r) { ROWS = r; PAGE = {}; IDX = {}; CNT = {}; r.forEach(function (x, i) { var k = x[1] + ':' + x[2]; PAGE[k] = x[0]; if (IDX[k] == null) IDX[k] = i; CNT[x[1]] = Math.max(CNT[x[1]] || 0, x[2]); }); return r; }); }
