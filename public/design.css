@@ -200,3 +200,85 @@ html.dark .pt-c{background:var(--d-surface2)!important}html.dark .pt-c.on{backgr
 /* عنوان الرأس : بلا توهّج أبيض كثيف */
 body[data-tab="ward"] .hdr h1{text-shadow:0 1px 0 rgba(255,255,255,.7)!important}
 #btnResume,#btnResume .rl-main{font-weight:400!important;font-size:14px!important;line-height:1.6}
+/* ===== v2.30.0 — إكمال المظهر ===== */
+/* «آل عمران»: مدّة الألف كانت تُقصّ في بطاقات الأيام */
+.dgrid .dc-s{line-height:1.9!important;padding-top:1px}
+/* الرأس: الصورة أقلّ ارتفاعا فتصعد بطاقة الورد */
+body[data-tab="ward"] .hdr .hijri{margin-top:min(17vw,78px)!important}
+/* أيقونات خطية بدل الرموز */
+.set-ic .ico{width:18px;height:18px;color:var(--d-primary)}
+.wl-i .ico{width:18px;height:18px;color:var(--d-goldt)}
+.dk-defhead .ico,.pill-btn .ico{width:17px;height:17px;margin-inline-end:4px;vertical-align:-3px}
+.hz-cnt .ico{width:13px;height:13px;vertical-align:-2px}
+.seg-b .ico{stroke-width:1.7}
+.vp-chip{font-weight:700}
+#mSearch,input[placeholder^="ابحث في نص القرآن"]{background:var(--d-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B6458' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M20 20l-4.2-4.2'/%3E%3C/svg%3E") no-repeat right 12px center/18px!important;padding-inline-start:40px!important}
+/* الحاسوب: الورد في عمود، والصلاة والبطاقات السريعة في عمود */
+@media (min-width:1100px){
+  .wrap{max-width:1040px!important}
+  #v-ward{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:20px;align-items:start}
+  #v-ward>*{grid-column:1/-1;min-width:0;position:relative;z-index:1}
+  #v-ward>#wardCard{grid-column:1;grid-row:span 3}
+  #v-ward>.d-tips,#v-ward>#ptCard,#v-ward>#quickCards{grid-column:2}
+  #v-ward>.d-tips:empty{display:none}
+  #v-ward>.d-tips{margin-bottom:12px}
+}
+/* v2.30.0 — الرأس في صفّ واحد على كل الشاشات: الشعار فوق المنارة يمينا، وزرّ القائمة مقابله يسارا (لا التفاف) */
+.hdr-row{flex-wrap:nowrap!important;row-gap:0!important}
+.hdr-btns{order:0!important;flex:0 0 auto!important;margin:0!important;padding:0!important;justify-content:flex-start!important}
+.hdr .icon-btn.d-menu{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;border-radius:15px!important;padding:0!important}
+.hdr .icon-btn.d-menu .ico{width:22px!important;height:22px!important}
+.brand{flex:1 1 0!important}
+@media (max-width:360px){.hdr .icon-btn.d-menu{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}.brand-badge{width:44px!important;height:52px!important}}
+/* v2.30.0 — تكوين الرأس على صورة شنقيط (طلب 25/12 15:59 و16:01):
+   الشعار فوق قمّة المنارة (80٪ من عرض الصورة)، وزرّ القائمة مقابله فوق النخلة (20٪)، والاسم والوصف في الوسط فوق السماء */
+.hdr-row{position:relative!important;display:block!important;height:72px;margin:0 -16px!important;max-width:none!important}
+@media (min-width:640px){.hdr-row{width:640px!important;margin:0 auto!important}}
+.hdr .brand{display:block!important;position:static!important}
+.hdr .brand-badge{position:absolute!important;left:80%;top:2px;transform:translateX(-50%);width:52px!important;height:62px!important;margin:0!important}
+.hdr .brand>div{position:absolute!important;left:50%;top:2px;transform:translateX(-50%);width:44%;text-align:center!important}
+.hdr h1{text-align:center!important;display:block!important;white-space:nowrap!important;overflow:visible!important;font-size:clamp(21px,7.4vw,34px)!important}
+@supports (font-size:1cqi){.hdr h1{font-size:clamp(20px,19cqi,34px)!important}}
+.hdr .sub{text-align:center!important;font-size:12.5px!important;line-height:1.35!important;white-space:normal!important}
+.hdr .brand-orn{margin-inline:auto!important;display:block!important}
+.hdr .hdr-btns{position:absolute!important;left:20%;top:13px;transform:translateX(-50%)}
+.hdr .brand>div{width:48%}
+.hdr .sub{display:block!important;-webkit-line-clamp:unset!important;max-width:100%;font-size:12px!important}
+@media (min-width:640px){.hdr .hijri{max-width:640px!important;margin-left:auto!important;margin-right:auto!important}}
+/* ===== v2.30.0 — النتوء (طلب 25/12 16:04): ألوان فاتحة منيرة، والعناصر والأيقونات بارزة لا مسطّحة ===== */
+:root{--rz-bg:linear-gradient(180deg,#FFFFFF 0%,#F5EEDF 100%);--rz-bd:#E3D8C2;
+  --rz-sh:inset 0 1px 0 #fff,0 2px 0 #E0D3B9,0 5px 12px rgba(80,58,20,.10);--rz-sh-p:inset 0 2px 5px rgba(80,58,20,.16);
+  --rz-g:linear-gradient(180deg,#1C8A5B 0%,#0B4D31 100%);--rz-gsh:inset 0 1px 0 rgba(255,255,255,.30),0 3px 0 #063521,0 7px 14px rgba(11,77,49,.26);
+  --rz-gold:linear-gradient(180deg,#FFF8E4 0%,#F3E2B4 100%)}
+/* خانات الأيام والأجزاء والأحزاب */
+.dgrid .dcell:not(.today),.grid .dcell{background:var(--rz-bg)!important;border:1px solid var(--rz-bd)!important;box-shadow:var(--rz-sh)!important;transition:transform .08s,box-shadow .08s}
+.dgrid .dcell:active,.grid .dcell:active{transform:translateY(2px);box-shadow:var(--rz-sh-p)!important}
+.dgrid .dcell.done:not(.today){background:linear-gradient(180deg,#F3FBF6 0%,#DCF0E3 100%)!important;border-color:#BFDCC9!important}
+.dgrid .dcell.missed:not(.today){box-shadow:inset -3px 0 0 var(--d-warn),var(--rz-sh)!important}
+.dgrid .dcell.today{background:var(--rz-gold)!important;box-shadow:inset 0 1px 0 #fff,0 2px 0 #D9BE7A,0 6px 14px rgba(150,110,30,.18)!important}
+.dgrid .dcell b,.grid .dcell{color:var(--d-primary)!important}
+/* شريط الأقسام: كل أيقونة في لوح بارز، والمختار أخضر بارز بأيقونة ذهبية */
+.tabbar .tab .ico{width:42px!important;height:34px!important;padding:6px 9px!important;border-radius:12px!important;background:var(--rz-bg)!important;box-shadow:var(--rz-sh)!important;color:#5F6A57!important;border:1px solid var(--rz-bd)!important}
+.tabbar .tab.on .ico{background:var(--rz-g)!important;box-shadow:var(--rz-gsh)!important;color:#FFE7A3!important;border-color:#0B4D31!important}
+.tabbar .tab.on::after{display:none!important}
+.tabbar .tab:active .ico{transform:translateY(2px)!important;box-shadow:var(--rz-sh-p)!important}
+.tabbar .tab span{margin-top:5px!important}
+/* البطاقات السريعة وعناوين الإعدادات وقائمة الرأس */
+.qcard .ico{width:46px!important;height:46px!important;padding:11px!important;border-radius:50%!important;background:var(--rz-gold)!important;box-shadow:inset 0 1px 0 #fff,0 2px 0 #DCC48A,0 5px 10px rgba(150,110,30,.16)!important;color:#8A6516!important}
+.d-mi>.ico,.set-ic{display:inline-grid;place-items:center;width:38px!important;height:38px!important;padding:9px!important;border-radius:12px;background:var(--rz-bg)!important;box-shadow:var(--rz-sh)!important;border:1px solid var(--rz-bd);color:var(--d-primary)!important;box-sizing:border-box}
+.set-ic{padding:0!important;margin-inline-end:8px}
+.hdr .icon-btn.d-menu{background:var(--rz-bg)!important;border:1px solid var(--rz-bd)!important;box-shadow:var(--rz-sh)!important}
+.hdr .icon-btn.d-menu:active{transform:translateY(2px);box-shadow:var(--rz-sh-p)!important}
+/* الأزرار */
+.btn.primary{background:var(--rz-g)!important;box-shadow:var(--rz-gsh)!important;border:0!important}
+.btn.ghost,.btn.done,.pill-btn,.chip{background:var(--rz-bg)!important;box-shadow:var(--rz-sh)!important;border:1px solid var(--rz-bd)!important}
+.chip.on,.chips .chip.on{background:var(--rz-g)!important;box-shadow:var(--rz-gsh)!important;color:#fff!important;border-color:#0B4D31!important}
+.btn:active,.pill-btn:active,.chip:active{transform:translateY(2px)}
+.btn.primary:active{box-shadow:inset 0 2px 5px rgba(0,0,0,.25)!important}
+/* أقسام الأذكار: حوض غائر، والمختار بارز */
+.seg-b{border-radius:14px!important}
+.seg-b.on{background:var(--rz-bg)!important;box-shadow:var(--rz-sh)!important}
+.seg-b.on .ico{color:var(--d-gold)!important}
+/* شريط المصحف السفلي والعلوي: أزرار بارزة على الأخضر */
+.rf-btn,.reader-bar .icon-btn{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 0 rgba(0,0,0,.28)!important;border-radius:12px!important}
+.rf-btn:active,.reader-bar .icon-btn:active{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.3)!important}

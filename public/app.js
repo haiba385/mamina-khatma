@@ -178,7 +178,7 @@
   function arNum(n) { return String(n); }
   var toastT;
   function toast(msg, type) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (type === 'error' ? ' error' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3000); }
-  function openModal(title, html) { $('modal').classList.remove('full'); $('mTitle').textContent = title; $('mBody').innerHTML = html; $('modal').hidden = false; }
+  function openModal(title, html) { $('modal').classList.remove('full'); $('mTitle').textContent = String(title).replace(/^\s*\p{Extended_Pictographic}\uFE0F?\s*/u, ''); /* v2.30.0 — عناوين النوافذ دون رموز تعبيرية */ $('mBody').innerHTML = html; $('modal').hidden = false; }
   function closeModal() { $('modal').hidden = true; $('modal').classList.remove('full'); $('mBody').innerHTML = ''; }
   /* v2.28.0 — الإخفاء هو الأصل في شاشات القراءة : تظهر الأشرطة بلمس لسان الحافة، وتختفي وحدها بعد 10 ثوانٍ
      دون لمس لزرّ فيها. كل لمسة على الأشرطة تعيد العدّ، ولا تختفي ما دامت نافذة أو قائمة مفتوحة. */
@@ -391,7 +391,7 @@
     LAG_INFO = { txt: txt, first: first, lagPages: lagPages, dd: dd, pace: pace, od: od };
     box.hidden = late; if (ln) {
       ln.hidden = !late;
-      if (late) ln.innerHTML = '<span class="wl-i">⏳</span><span class="wl-t">' + (od ? 'انتهت مدة الختمة منذ ' + daysGen(od) + ' · بقي ' + pagesAr(lagPages) : 'عليك ' + (dd < 1 ? pagesAr(lagPages) : daysAr(Math.round(dd))) + (pace ? ' — تلحق بـ ' + pace + ' صفحة يوميا' : '')) + '</span><span class="wl-go">تدارك ›</span>';
+      if (late) ln.innerHTML = '<span class="wl-i"><svg class="ico"><use href="#i-hourglass"/></svg></span><span class="wl-t">' + (od ? 'انتهت مدة الختمة منذ ' + daysGen(od) + ' · بقي ' + pagesAr(lagPages) : 'عليك ' + (dd < 1 ? pagesAr(lagPages) : daysAr(Math.round(dd))) + (pace ? ' — تلحق بـ ' + pace + ' صفحة يوميا' : '')) + '</span><span class="wl-go">تدارك ›</span>';
     }
   }
   function lagSheet() {
@@ -480,8 +480,8 @@
       var html = '', page = null, buf = '', psura = null;
       /* v2.17.0 — رأس كل صفحة : السورة والجزء والحزب (جدول quran-meta لورش، مطابق لترقيم مجمع الملك فهد صفحةً صفحة) */
       function phead(p, s) {
-        var m = S.pm && S.pm[p - 1], q = m ? ['', ' ¼', ' ½', ' ¾'][(m[3] - 1) % 4] : '';
-        return '<div class="qp-head"><span>سورة ' + esc(S.meta ? S.meta.suras[s] : s) + '</span>' + (m ? '<span>الجزء ' + arNum(m[1]) + ' · الحزب ' + arNum(m[2]) + q + '</span>' : '') + '</div>';
+        var m = S.pm && S.pm[p - 1]; /* v2.30.0 — ربع الحزب ونصفه وثلاثة أرباعه بالكلمات بدل ¼ ½ ¾ */
+        return '<div class="qp-head"><span>سورة ' + esc(S.meta ? S.meta.suras[s] : s) + '</span>' + (m ? '<span>الجزء ' + arNum(m[1]) + ' · ' + ['الحزب ', 'ربع الحزب ', 'نصف الحزب ', 'ثلاثة أرباع الحزب '][(m[3] - 1) % 4] + arNum(m[2]) + '</span>' : '') + '</div>';
       }
       function flush() { if (page != null) html += '<section class="qpage" data-p="' + page + '">' + phead(page, psura) + '<div class="qtext">' + buf + '</div><div class="pno">صفحة ' + arNum(page) + '</div></section>'; buf = ''; }
       rows.forEach(function (a) {
@@ -498,7 +498,7 @@
           /* v2.22.0 — آخر ورد من الختمة : تمام الختمة ودعاؤها والختمة الجديدة بدل «اليوم التالي» */
           '<div class="kh-end"><div class="kh-end-t">🌙 آخر ورد من الختمة</div>' +
           '<button class="btn ' + (done ? 'done on' : 'primary') + '" id="rDone">' + (done ? '✓ تمّت الختمة بحمد الله' : '✓ تمّت الختمة') + '</button>' +
-          '<button class="btn gold" id="rKhatm">🤲 دعاء ختم القرآن</button>' +
+          '<button class="btn gold" id="rKhatm"><svg class="ico"><use href="#i-hands"/></svg> دعاء ختم القرآن</button>' +
           '<button class="btn ghost" id="rNewKh">📿 ابدأ ختمة جديدة</button>' +
           '<div class="reader-nav"><button class="btn ghost" id="rPrev"' + (d <= 1 ? ' disabled' : '') + '>اليوم السابق</button></div></div>'
         :
@@ -938,7 +938,7 @@
     opt = opt || {};
     var h = '';
     if (opt.reader) h += '<div class="rm-acts"><button class="btn primary" id="rmRecite">🎧 استمع من الآية الظاهرة مع تظليلها</button><button class="btn ghost" id="rmReader">🎙 اختيار القارئ</button><button class="btn ghost" id="rmOffl">⬇ الاستماع دون اتصال</button><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🔁 اسمع وكرّر هذه الصفحة</button></div>';
-    h += '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔎 ابحث في نص القرآن: كلمة أو عبارة"><div id="qsOut"></div></div>';
+    h += '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث في نص القرآن: كلمة أو عبارة"><div id="qsOut"></div></div>';
     if (REC) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">🔖 إلى موضعك: ' + esc(recLabel(REC)) + '</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604" dir="ltr"><button id="goBtn" class="btn primary sm" style="min-width:64px">اذهب</button></div></div>';
     if (S.marks.length) {
@@ -1208,14 +1208,15 @@
     };
   }
   function showSettings() {
-    function sec(ic, t, body) { return '<section class="set-sec"><h4><span class="set-ic">' + ic + '</span>' + t + '</h4>' + body + '</section>'; }
+    var SIC = { '🌓': 'i-contrast', '🔖': 'i-quran', '🕌': 'i-mosque', '⏰': 'i-alarm', '📿': 'i-beads', '🌙': 'i-cal', '🎧': 'i-headphones', '🔒': 'i-lock', '💾': 'i-save' }; /* v2.30.0 — أيقونات خطية لعناوين الإعدادات */
+    function sec(ic, t, body) { return '<section class="set-sec"><h4><span class="set-ic">' + (SIC[ic] ? '<svg class="ico"><use href="#' + SIC[ic] + '"/></svg>' : ic) + '</span>' + t + '</h4>' + body + '</section>'; }
     var hfs = window.__HIFZSET ? window.__HIFZSET.fs() : 32;
     var h = '' +
       sec('🌓', 'المظهر',
         '<div class="row"><label>مظهر التطبيق</label><div class="chips" id="thChips">' + [['auto', 'تلقائي'], ['day', 'نهاري'], ['night', 'ليلي']].map(function (t) { return '<button class="chip' + (S.theme === t[0] ? ' on' : '') + '" data-th="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
         '<p class="note">«تلقائي» يتبع إعداد الهاتف (فاتح أو داكن). المصحف يتبع المظهر، وزر 🌙 في القارئ يبدّل بين النهاري والليلي.</p>') +
       sec('🔖', 'عرض المصحف',
-        '<div class="row"><label>طريقة العرض</label><div class="chips" id="vwChips">' + [['print', '📄 صفحات المطبوع'], ['big', 'ا خط كبير'], ['cont', '📜 متصلة']].map(function (t) { return '<button class="chip' + (S.view === t[0] ? ' on' : '') + '" data-vw="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="row"><label>طريقة العرض</label><div class="chips" id="vwChips">' + [['print', 'صفحات المطبوع'], ['big', 'خط كبير'], ['cont', 'متصلة']].map(function (t) { return '<button class="chip' + (S.view === t[0] ? ' on' : '') + '" data-vw="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
         '<p class="note">صفحات المطبوع: الصفحة بأسطرها الخمسة عشر كما في مصحف المدينة لورش؛ أول كلمة وآخر كلمة من كل آية في سطرهما، والانكسار داخل الآية تقديري. خط كبير: النص يتكيّف مع الشاشة. متصلة: بلا فواصل بملء الشاشة.</p>' +
         '<div class="row"><label>تقليب الصفحات</label><div class="chips" id="tnChips"><button class="chip' + (S.turn !== 'slide' ? ' on' : '') + '" data-tn="scroll">↕ تمرير</button><button class="chip' + (S.turn === 'slide' ? ' on' : '') + '" data-tn="slide">↔ انزلاق الصفحة</button></div></div>' +
         '<div class="row"><label>ألوان المصحف</label><div class="chips" id="ikChips"><button class="chip' + (S.ink !== 'mono' ? ' on' : '') + '" data-ik="color">ملوّنة</button><button class="chip' + (S.ink === 'mono' ? ' on' : '') + '" data-ik="mono">حبر واحد</button></div></div>' +
@@ -1629,7 +1630,7 @@
       '<p class="note">رواه الدارمي في سننه (كتاب فضائل القرآن، باب في ختم القرآن) وابن أبي شيبة وغيرهما. قال النووي في «التبيان» و«الأذكار»: إسناده صحيح، وقال ابن حجر في «نتائج الأفكار»: موقوف صحيح. أما نسبة ذلك إلى النبي ﷺ فقال فيها البيهقي في «شعب الإيمان»: ليس بشيء، وفي إسناده مجاهيل.</p>' +
       '<p>فيُستحب أن تجمع أهلك عند الختم وتدعو بما شئت من خيري الدنيا والآخرة. ومن أجمع الدعاء ما جاء في القرآن نفسه:</p>' +
       '<div id="kdAyat"><div class="loading">…</div></div>' +
-      '<div class="reader-nav"><button class="btn ghost" id="kdJami">🤲 الدعاء الجامع من السنة</button></div></div>';
+      '<div class="reader-nav"><button class="btn ghost" id="kdJami"><svg class="ico"><use href="#i-hands"/></svg> الدعاء الجامع من السنة</button></div></div>';
     openModal('عند ختم القرآن', h);
     $('kdJami').onclick = function () { closeModal(); var t = document.querySelector('[data-tab="adhkar"]'); if (t) t.click(); setTimeout(function () { var j = document.querySelector('[data-adk="j"]'); if (j) j.click(); }, 150); };
     loadAll().then(function (rows) {

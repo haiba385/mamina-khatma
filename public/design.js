@@ -92,5 +92,21 @@
       document.querySelectorAll('[data-tm]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-tm'); MK.closeModal(); setTimeout(function () { $(id).click(); }, 40); }; });
     };
   }
-  window.__DESIGN = { menu: menu, aaSheet: aaSheet };
+  /* ===== الرموز التعبيرية في أول الأزرار والشارات تُحذف، فتبقى الأيقونات الخطية وحدها (النص كما هو) ===== */
+  var EMO = /^\s*(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u, SEL = '.btn,.pill-btn,.chip,.vp-chip,.rl-main,.pt-alarm,.hd-lbl,.act-h,.kh-end-t,#homeTip>span';
+  function clean(root) {
+    if (!root || root.nodeType !== 1) return;
+    var list = root.matches && root.matches(SEL) ? [root] : [];
+    list = list.concat(Array.prototype.slice.call(root.querySelectorAll(SEL)));
+    list.forEach(function (el) {
+      var tn = el.firstChild; while (tn && tn.nodeType === 3 && !tn.nodeValue.trim()) tn = tn.nextSibling;
+      if (!tn || tn.nodeType !== 3 || !EMO.test(tn.nodeValue)) return;
+      var rest = tn.nodeValue.replace(EMO, '');
+      if (!rest.trim() && !tn.nextSibling) return; /* زرّ رمزه هو مضمونه كله */
+      tn.nodeValue = rest;
+    });
+  }
+  clean(document.body);
+  new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) clean(n); else if (n.nodeType === 3 && n.parentNode) clean(n.parentNode); }); }); }).observe(document.body, { childList: true, subtree: true });
+  window.__DESIGN = { menu: menu, aaSheet: aaSheet, clean: clean };
 })();

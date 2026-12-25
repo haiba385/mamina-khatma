@@ -109,7 +109,7 @@
   function rowHTML(x) {
     var late = !x.done && x.d < today();
     return '<div class="hz-row' + (x.done ? ' done' : '') + (late ? ' late' : '') + (x.d === today() ? ' today' : '') + '"><button class="hz-rowm" data-open="' + x.id + '"><span class="hz-d">' + esc(dLabel(x.d)) + '</span><span class="hz-r">' + esc(rangeText(x)) + '</span></button>' +
-      '<span class="hz-st">' + (x.done ? '✓' : late ? '!' : '') + '</span>' + ((H.st[x.id] && H.st[x.id].t) || H.reps[x.id] ? '<span class="hz-cnt" title="مجموع التكرار">🔁 ' + ((H.st[x.id] && H.st[x.id].t) || H.reps[x.id]) + '</span>' : '') + '<button class="hz-del" data-del="' + x.id + '" aria-label="حذف">×</button></div>';
+      '<span class="hz-st">' + (x.done ? '✓' : late ? '!' : '') + '</span>' + ((H.st[x.id] && H.st[x.id].t) || H.reps[x.id] ? '<span class="hz-cnt" title="مجموع التكرار"><svg class="ico"><use href="#i-repeat"/></svg> ' + ((H.st[x.id] && H.st[x.id].t) || H.reps[x.id]) + '</span>' : '') + '<button class="hz-del" data-del="' + x.id + '" aria-label="حذف">×</button></div>';
   }
   $('hifzBox').addEventListener('click', function (e) {
     var o = e.target.closest('[data-open]'); if (o) { openReader(o.getAttribute('data-open')); return; }
@@ -196,8 +196,8 @@
   }
   /* ===== v2.18.0 — عرض المقطع في صفحته من المصحف، بأسطرها الخمسة عشر (المحرّك في pagelayout.js منذ 2.19.0) ===== */
   function pageHTML(p, lay, seg) {
-    var pm = MK.S.pm && MK.S.pm[p - 1], q = pm ? ['', ' ¼', ' ½', ' ¾'][(pm[3] - 1) % 4] : '', first = (byPage[p] || [])[0];
-    return '<section class="pl-page' + (p <= 2 ? ' pl-open' : '') + '" data-p="' + p + '"><div class="pl-head"><span>' + (first ? 'سورة ' + esc(suraName(first[1])) : '') + '</span>' + (pm ? '<span>الجزء ' + pm[1] + ' · الحزب ' + pm[2] + q + '</span>' : '') + '</div>' +
+    var pm = MK.S.pm && MK.S.pm[p - 1], first = (byPage[p] || [])[0];
+    return '<section class="pl-page' + (p <= 2 ? ' pl-open' : '') + '" data-p="' + p + '"><div class="pl-head"><span>' + (first ? 'سورة ' + esc(suraName(first[1])) : '') + '</span>' + (pm ? '<span>الجزء ' + pm[1] + ' · ' + ['الحزب ', 'ربع الحزب ', 'نصف الحزب ', 'ثلاثة أرباع الحزب '][(pm[3] - 1) % 4] + pm[2] + '</span>' : '') + '</div>' +
       window.__PL.linesHTML(p, lay, { span: function (it) { return ['pa ' + (seg[it.k] ? 'pin' : 'pout')]; } }) + '<div class="pl-no">' + p + '</div></section>';
   }
   /* v2.28.0 — بملء الشاشة : تبقى صفحة المصحف المطبوعة بأسطرها ومواضع كلماتها، وتُكبَّر كلها بنسبة واحدة حتى تملأ الشاشة.
@@ -248,7 +248,7 @@
   function paintView() {
     var it = curIt; if (!it) return;
     var pv = H.view !== 'list' && !tsList;
-    $('hrView').innerHTML = pv ? '☰' : '📄'; $('hrView').setAttribute('aria-label', pv ? 'عرض الآيات متفرقة' : 'عرض الصفحة كاملة');
+    $('hrView').innerHTML = '<svg class="ico"><use href="#' + (pv ? 'i-list' : 'i-quran') + '"/></svg>'; $('hrView').setAttribute('aria-label', pv ? 'عرض الآيات متفرقة' : 'عرض الصفحة كاملة');
     if (!pv) { renderListView(it); applyTest(); return Promise.resolve(); }
     return renderPageView(it).then(function (ok) { if (!ok) { renderListView(it); toast('تعذّر ترتيب الصفحة، عُرضت الآيات'); } applyTest(); });
   }

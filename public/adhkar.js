@@ -12,7 +12,7 @@
   function loadData() {
     if (data) return Promise.resolve(data);
     if (!dataP) dataP = fetch('/data/adhkar.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (j) { data = j; return j; }).catch(function (e) { dataP = null; throw e; });
+      .then(function (j) { /* v2.30.0 — الآيات داخل الأذكار بين القوسين المزخرفين ﴿ ﴾ بدل { } */ (j.chapters || []).forEach(function (c) { (c.i || []).forEach(function (it) { if (it.x) it.x = it.x.replace(/\{\s*/g, '\uFD3F').replace(/\s*\}/g, '\uFD3E'); }); }); data = j; return j; }).catch(function (e) { dataP = null; throw e; });
     return dataP;
   }
   function textHTML(t) {
@@ -176,7 +176,7 @@
       };
       var defs = [], rest = [];
       ch.i.forEach(function (it, k) { var done = (st[it.key] || 0) >= it.c; (!done && isDeferred(st, it) ? defs : rest).push([it, k]); });
-      if (defs.length) h += '<div class="dk-defhead">⏳ مؤجّلة — أدِّها حين تتيسّر</div>' + defs.map(function (x) { return card(x[0], x[1]); }).join('') + '<div class="dk-defhead rest">بقية الأذكار</div>';
+      if (defs.length) h += '<div class="dk-defhead"><svg class="ico"><use href="#i-hourglass"/></svg> مؤجّلة — أدِّها حين تتيسّر</div>' + defs.map(function (x) { return card(x[0], x[1]); }).join('') + '<div class="dk-defhead rest">بقية الأذكار</div>';
       rest.forEach(function (x) { h += card(x[0], x[1]); });
       h += '<button class="card add-own" id="adkAdd">＋ إضافة ذكر خاص إلى ' + (seg === 'm' ? 'أذكار الصباح' : seg === 'e' ? 'أذكار المساء' : 'الدعاء الجامع') + '</button>';
       $('adkList').innerHTML = h;
@@ -372,7 +372,7 @@
     loadData().then(function () {
       var q = norm(duaFilter.trim()), h = '', shown = 0;
       if (!q && !duaChip) {
-        h += '<button class="card goto-adk" data-go2="j"><svg class="ico"><use href="#i-lantern"/></svg> دعاء جامع من الأدعية المأثورة</button>';
+        h += '<button class="card goto-adk" data-go2="j"><svg class="ico"><use href="#i-hands"/></svg> دعاء جامع من الأدعية المأثورة</button>';
         h += '<button class="card goto-adk" data-go2="m"><svg class="ico"><use href="#i-sun"/></svg> أذكار الصباح والمساء مع العدّاد</button>';
         if (dprog && data.chapters[dprog.c]) h += '<button class="link resume-dua" data-open="' + dprog.c + '">↩ متابعة: ' + esc(data.chapters[dprog.c].t) + '</button>';
       }
@@ -389,7 +389,7 @@
         shown++;
         var open = !!q || duaChip === '*fav';
         h += '<details class="card dua-ch" data-ci="' + ci + '"' + (open ? ' open' : '') + '><summary><span>' + esc(ch.t) + '</span><small>' + items.length + '</small></summary>' +
-          (items.length > 1 ? '<button class="pill-btn cr-open" data-cont="' + ci + '" data-items="' + items.join(',') + '">📜 قراءة متتالية</button>' : '') +
+          (items.length > 1 ? '<button class="pill-btn cr-open" data-cont="' + ci + '" data-items="' + items.join(',') + '"><svg class="ico"><use href="#i-list"/></svg> قراءة متتالية</button>' : '') +
           items.map(function (ii) { return duaItem(ci, ii); }).join('') + '</details>';
       });
       if (!shown) h += '<p class="note center">' + (duaChip === '*fav' ? 'لا توجد أدعية في المفضلة بعد. اضغط ☆ بجانب أي دعاء لإضافته.' : 'لا نتائج.') + '</p>';

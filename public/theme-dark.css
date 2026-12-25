@@ -508,6 +508,19 @@ html.dark .pt-c{background:#252016!important}
 html.dark .pt-next{background:#17261f!important;color:#cae9dc!important}
 html.dark #btnResume{color:#c9c7c2!important}
 html.dark #btnResume .rl-main{color:#dbe2de}
+html.dark .set-ic .ico{color:#cae9dc}
+html.dark .wl-i .ico{color:#e2d5b9}
+html.dark .dgrid .dcell:not(.today), html.dark .grid .dcell{background:linear-gradient(180deg,#1a2a22 0%,#262117 100%)!important;border:1px solid #433a28!important}
+html.dark .dgrid .dcell.done:not(.today){background:linear-gradient(180deg,#192820 0%,#16251c 100%)!important;border-color:#284231!important}
+html.dark .dgrid .dcell.today{background:linear-gradient(180deg,#282417 0%,#262010 100%)!important}
+html.dark .dgrid .dcell b, html.dark .grid .dcell{color:#cae9dc!important}
+html.dark .tabbar .tab .ico{background:linear-gradient(180deg,#1a2a22 0%,#262117 100%)!important;color:#c5cac2!important;border:1px solid #433a28!important}
+html.dark .qcard .ico{background:linear-gradient(180deg,#282417 0%,#262010 100%)!important;color:#e2d4b7!important}
+html.dark .d-mi>.ico, html.dark .set-ic{background:linear-gradient(180deg,#1a2a22 0%,#262117 100%)!important;border:1px solid #433a28;color:#cae9dc!important}
+html.dark .hdr .icon-btn.d-menu{background:linear-gradient(180deg,#1a2a22 0%,#262117 100%)!important;border:1px solid #433a28!important}
+html.dark .btn.ghost, html.dark .btn.done, html.dark .pill-btn, html.dark .chip{background:linear-gradient(180deg,#1a2a22 0%,#262117 100%)!important;border:1px solid #433a28!important}
+html.dark .seg-b.on{background:linear-gradient(180deg,#1a2a22 0%,#262117 100%)!important}
+html.dark .seg-b.on .ico{color:#dac7a4!important}
 /* ---- ضبط يدوي للمظهر الليلي (يُلحق بالملف المولَّد) ---- */
 html.dark{color-scheme:dark}
 html.dark body{background:#0c1511!important;color:#e3ebe6}
