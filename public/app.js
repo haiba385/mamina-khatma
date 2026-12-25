@@ -1463,6 +1463,7 @@
     });
     /* في أثناء القراءة : زرّ خافت لحفظ الموضع إن لم يُفهم «الله أكبر» */
     var kb = document.createElement('button'); kb.id = 'prKbr'; kb.className = 'pr-kbr'; kb.hidden = true; kb.textContent = 'ركعت — احفظ موضعي'; document.body.appendChild(kb);
+    var md = document.createElement('div'); md.id = 'prMode'; md.className = 'pr-mode'; md.hidden = true; document.body.appendChild(md);
     kb.onclick = function () { if (PR.st === 'read') prStop(null); };
     return o;
   }
@@ -1475,12 +1476,65 @@
     $('prHeard').textContent = PR.heard && PR.lis !== 'err' ? 'سمعتُ: «' + PR.heard + '»' : '';
     $('prAlt').hidden = PR.lis === 'err';
     var kb = $('prKbr'); if (kb) kb.hidden = PR.st !== 'read';
+    prModePaint();
   }
   function prWake() { try { if (navigator.wakeLock && !PR.wake) navigator.wakeLock.request('screen').then(function (w) { PR.wake = w; w.addEventListener && w.addEventListener('release', function () { PR.wake = null; }); }, function () { }); } catch (e) { } }
   document.addEventListener('visibilitychange', function () { if (PR.st !== 'off' && document.visibilityState === 'visible') prWake(); });
-  function prRead() { var L = window.__LIVETS; PR.st = 'read'; L.resync(); prPaint(); L.follow(L.pos()); }
+  /* ===== v2.31.0 — N23 (طلب 25/12/2026 21:08) : متابعة تنبّؤية للصوت، وحركة تلقائية حين لا يُسمع =====
+     بصوت مسموع : تُقاس سرعة القارئ (كلمة في الثانية) ويتحرك النص حركة مستمرة بها بين وصول الكلمات، فيُعوَّض تأخّر الخدمة.
+     سرّا (لا كلمات مطابقة نحو 3 ثوانٍ) : حركة تلقائية بسرعة وضع الصلاة (الأصل 7)، ويُنقل موضع المتابعة مع سطر القراءة،
+     فإذا عاد الصوت تُستأنف المتابعة منه. الخط والسرعة خاصّان بوضع الصلاة (الأصل 38 و7)، وتعود إعدادات المصحف بعد الخروج. */
+  var PRM = { raf: 0, mode: 'voice', lastQ: 0, tLast: 0, rate: 2, hold: 0, saved: null, sync: 0, line: 0.25 };
+  function prFont() { return Math.max(18, Math.min(44, parseInt(LS.get('mk_pr_font'), 10) || 38)); }
+  function prSpeed() { return Math.max(1, Math.min(10, parseInt(LS.get('mk_pr_speed'), 10) || 7)); }
+  function prApplySettings() { if (!PRM.saved) PRM.saved = { font: S.font, speed: S.speed }; S.font = prFont(); applyFont(); S.speed = prSpeed(); }
+  function prRestore() { if (PRM.saved) { S.font = PRM.saved.font; S.speed = PRM.saved.speed; applyFont(); PRM.saved = null; } }
+  function prElY(e, b) { return e.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop; }
+  function prIdxAtLine(b, from) {
+    var L = window.__LIVETS, n = L.count(), lineY = b.scrollTop + b.clientHeight * PRM.line, i = Math.max(0, Math.min(n - 1, from));
+    while (i < n - 1 && prElY(L.ref(i).el, b) < lineY - 4) i++;
+    while (i > 0 && prElY(L.ref(i - 1).el, b) >= lineY - 4) i--;
+    return i;
+  }
+  function prModePaint() { var m = $('prMode'); if (!m) return; m.hidden = PR.st !== 'read'; m.textContent = PRM.mode === 'auto' ? 'حركة تلقائية (' + arNum(S.speed) + ') — اقرأ بصوت مسموع ليتبعك' : 'يتبع صوتك'; m.classList.toggle('auto', PRM.mode === 'auto'); }
+  function prLoopStop() { if (PRM.raf) cancelAnimationFrame(PRM.raf); PRM.raf = 0; }
+  function prLoopStart() {
+    prLoopStop(); var L = window.__LIVETS, b = $('rBody'), last = 0, acc = 0;
+    if ($('reader').classList.contains('slidev')) return; /* انزلاق الصفحات : تبقى متابعة المحرّك */
+    PRM.mode = 'voice'; PRM.lastQ = L.pos(); PRM.tLast = performance.now(); PRM.sync = 0; prModePaint();
+    var step = function (t) {
+      if (PR.st !== 'read' || !L.isOn()) { PRM.raf = 0; return; }
+      var dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
+      var q = L.pos(), n = L.count();
+      if (q > PRM.lastQ) {
+        var gap = Math.max(0.15, (t - PRM.tLast) / 1000), inst = (q - PRM.lastQ) / gap;
+        if (PRM.mode === 'voice') PRM.rate = Math.max(0.8, Math.min(4, PRM.rate * 0.65 + inst * 0.35));
+        PRM.lastQ = q; PRM.tLast = t; if (PRM.mode !== 'voice') { PRM.mode = 'voice'; prModePaint(); }
+      }
+      if (t < PRM.hold) { PRM.raf = requestAnimationFrame(step); return; }
+      var silent = (t - PRM.tLast) / 1000;
+      if (PRM.mode === 'voice' && silent > 3) { PRM.mode = 'auto'; prModePaint(); }
+      if (PRM.mode === 'voice') {
+        var lead = Math.min(PRM.rate * Math.min(silent, 1.4), 6), p = Math.min(n - 1, Math.floor(q + lead)), r = L.ref(Math.max(0, p));
+        if (r && r.el) {
+          var target = Math.max(0, prElY(r.el, b) - b.clientHeight * PRM.line), d = target - b.scrollTop;
+          if (d > 0 || d < -60) { var mv = d * Math.min(1, dt * 3.2); if (Math.abs(mv) >= 0.5) b.scrollTop += mv; }
+        }
+      } else {
+        acc += dt * (6 + S.speed * 6); var px = Math.floor(acc); if (px) { acc -= px; b.scrollTop += px; }
+        if ((PRM.sync += dt) > 0.8) { PRM.sync = 0; var li = prIdxAtLine(b, q); if (li > q) { L.setPos(li); PRM.lastQ = li; } }
+        if (b.scrollTop + b.clientHeight >= b.scrollHeight - 2) { PRM.raf = requestAnimationFrame(step); return; }
+      }
+      PRM.raf = requestAnimationFrame(step);
+    };
+    PRM.raf = requestAnimationFrame(step);
+  }
+  $('rBody').addEventListener('touchstart', function () { if (PR.st === 'read') PRM.hold = performance.now() + 3000; }, { passive: true });
+  $('rBody').addEventListener('wheel', function () { if (PR.st === 'read') PRM.hold = performance.now() + 3000; }, { passive: true });
+  function prRead() { var L = window.__LIVETS; PR.st = 'read'; L.resync(); prPaint(); prLoopStart(); }
   function prStop(cap) {
     var L = window.__LIVETS; if (cap != null) L.alignTo(cap);
+    prLoopStop(); if (PRM.mode === 'auto') { var bb = $('rBody'), li = prIdxAtLine(bb, L.pos()); if (li > L.pos()) L.setPos(li); }
     PR.st = 'wait'; PR.rak++;
     var q = L.pos(), R = prAyaOf(q >= L.count() ? L.count() - 1 : q);
     if (R && R.page && (!REC || recCmp(R, REC) !== 0)) applyRec(R, 'pray');
@@ -1488,8 +1542,8 @@
     if (q >= L.count()) { prEnd(true); }
   }
   function prEnd(reachedEnd) {
-    var L = window.__LIVETS; PR.ending = true; if (L && L.isOn() && L.adapter() === PRAY) L.stop(true); PR.ending = false;
-    PR.st = 'off'; PR.need = false; if ($('prayOv')) $('prayOv').hidden = true; if ($('prKbr')) $('prKbr').hidden = true;
+    var L = window.__LIVETS; PR.ending = true; prLoopStop(); if (L && L.isOn() && L.adapter() === PRAY) L.stop(true); PR.ending = false; prRestore();
+    PR.st = 'off'; PR.need = false; if ($('prayOv')) $('prayOv').hidden = true; if ($('prKbr')) $('prKbr').hidden = true; if ($('prMode')) $('prMode').hidden = true;
     if (PR.wake) { try { PR.wake.release(); } catch (e) { } PR.wake = null; }
     var mins = Math.max(1, Math.round((Date.now() - PR.t0) / 60000));
     openModal('🕌 انتهى وضع الصلاة',
@@ -1505,6 +1559,7 @@
     id: 'pray', unit: 'الورد', silent: true, noJudge: true, keepAlive: true, startToast: null,
     body: function () { return $('rBody'); },
     hold: function () { return PR.st !== 'read'; },
+    follow: function () { return !$('reader').classList.contains('slidev'); }, /* الحلقة التنبّؤية هي التي تحرّك النص */
     setup: function () {
       setRHide(true); setRHide(false); /* تقسيم الآيات إلى كلمات، والنص ظاهر */
       var list = liveWords(), b = $('rBody'), fromEl = null, i;
@@ -1515,7 +1570,7 @@
     },
     teardown: function () {
       $('rBody').classList.remove('live', 'praying'); $('rBody').querySelectorAll('.rev').forEach(function (x) { x.classList.remove('rev'); });
-      if (!PR.ending && PR.st !== 'off') { PR.st = 'off'; if ($('prayOv')) $('prayOv').hidden = true; if ($('prKbr')) $('prKbr').hidden = true; toast('توقّف وضع الصلاة'); }
+      if (!PR.ending && PR.st !== 'off') { prLoopStop(); prRestore(); PR.st = 'off'; if ($('prayOv')) $('prayOv').hidden = true; if ($('prKbr')) $('prKbr').hidden = true; toast('توقّف وضع الصلاة'); }
     },
     onListen: function () { if (PR.lis !== 'on') { PR.lis = 'on'; prPaint(); } },
     onError: function (c, restarts) {
@@ -1559,17 +1614,22 @@
       '<li>قل <b>«الله أكبر»</b> للركوع: يُحفظ موضع توقفك في علامة الورد 🔖، وتُظلم الشاشة.</li>' +
       '<li>في كل ركعة: <b>«آمين»</b> بعد الفاتحة تفتح من حيث توقفت.</li>' +
       '<li>بعد التشهّد: <b>«السلام عليكم»</b> تنهي الوضع، وتظهر خلاصة.</li></ol>' +
-      '<ul class="ab-list"><li>لا صوت ولا اهتزاز ولا تلوين للأخطاء، حتى لا يشغلك.</li><li>إن ظهر «انقطع الاستماع»: المس أي مكان من الشاشة المظلمة، ولا حاجة إلى إصابة زرّ.</li><li>تبقى الشاشة مضاءة ما أمكن؛ يُفضَّل أن يكون الهاتف موصولا بالشاحن في الصلاة الطويلة.</li></ul>' +
+      '<div class="d-row"><span>خط المصحف في الصلاة</span><span class="d-step"><button class="btn sm" id="prF0">−</button><b id="prF">' + prFont() + '</b><button class="btn sm" id="prF1">+</button></span></div>' +
+      '<div class="d-row"><span>سرعة الحركة حين تُسرّ القراءة</span><span class="d-step"><button class="btn sm" id="prV0">−</button><b id="prV">' + prSpeed() + '</b><button class="btn sm" id="prV1">+</button></span></div>' +
+      '<ul class="ab-list"><li>بصوت مسموع يتبع النص قراءتك ويواكبها؛ وإن أسررت (لا يُسمع صوتك نحو 3 ثوانٍ) يتحرك النص وحده بالسرعة المختارة، ثم يعود إلى تتبّعك إذا جهرت. وتعود إعدادات المصحف المعتادة بعد الخروج.</li><li>لا صوت ولا اهتزاز ولا تلوين للأخطاء، حتى لا يشغلك.</li><li>إن ظهر «انقطع الاستماع»: المس أي مكان من الشاشة المظلمة، ولا حاجة إلى إصابة زرّ.</li><li>تبقى الشاشة مضاءة ما أمكن؛ يُفضَّل أن يكون الهاتف موصولا بالشاحن في الصلاة الطويلة.</li></ul>' +
       (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل الصوت طوال الوضع إلى خدمة التعرّف على الكلام (Apple أو Google). لا يحفظ التطبيق الصوت.</p>') +
       '<p class="note">تجريبي: التعرّف مبنيّ على العربية العامة، وقد يقلّ مع الصوت الخافت. جرّبه أولا في نافلة.</p>' +
       ((function () { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } })() ? '<p class="note"><b>تنبيه:</b> أنت في التطبيق المثبّت. على الآيفون قد لا تعمل خدمة التعرّف على الكلام هنا؛ إن ظهر ذلك على الشاشة المظلمة فافتح التطبيق في Safari نفسه.</p>' : '') +
       '<p class="note">على الشاشة المظلمة يظهر ما يسمعه التطبيق («سمعتُ: …»)، لتعرف أنه يسمعك. وإن لم يُفهم «آمين» فالمس الشاشة مرتين؛ وإن لم يُفهم «الله أكبر» ففي أسفل الورد زرّ خافت «ركعت — احفظ موضعي».</p>' +
       '<button class="btn primary" id="prGo" style="width:100%;margin-top:10px">▶ ابدأ' + (L.consented() ? '' : ' (موافق)') + '</button>');
+    var prSet = function (k, d, lo, hi, id) { var v = Math.max(lo, Math.min(hi, (k === 'mk_pr_font' ? prFont() : prSpeed()) + d)); LS.set(k, String(v)); $(id).textContent = v; };
+    $('prF0').onclick = function () { prSet('mk_pr_font', -2, 18, 44, 'prF'); }; $('prF1').onclick = function () { prSet('mk_pr_font', 2, 18, 44, 'prF'); };
+    $('prV0').onclick = function () { prSet('mk_pr_speed', -1, 1, 10, 'prV'); }; $('prV1').onclick = function () { prSet('mk_pr_speed', 1, 1, 10, 'prV'); };
     $('prGo').onclick = function () {
       L.setConsent(); closeModal();
       if (L.isOn()) L.stop(true);
       PR.st = 'wait'; PR.rak = 0; PR.cmdOff = 0; PR.need = false; PR.lis = 'starting'; PR.err = ''; PR.heard = ''; PR.t0 = Date.now(); PR.ends = []; PR.startLbl = REC && REC.k ? prLbl(REC) : '';
-      prWake(); prPaint(); L.start(PRAY);
+      prApplySettings(); prWake(); prPaint(); L.start(PRAY);
     };
   }
   window.__PRAY = { sheet: prSheet, state: function () { return { st: PR.st, rak: PR.rak, need: PR.need, cmdOff: PR.cmdOff }; }, end: prEnd };
