@@ -45,3 +45,11 @@ html.dark .tabbar .tab .ico{color:#A9B3AB!important}
 html.dark .tabbar .tab.on .ico{color:#FFF1C4!important}
 html.dark .qcard .ico{color:var(--d-gold)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 #0A140F,0 5px 10px rgba(0,0,0,.35)!important}
 html.dark .d-mi>.ico,html.dark .set-ic{color:var(--d-gold)!important}
+html.dark #crBody .mw.t-miss{background:rgba(217,45,32,.25);color:#ff9b93!important}
+html.dark .cr-tip{background:#2A261A;border-color:#4A4230;color:var(--d-ink)}
+html.dark .d-pray-link{border-color:#4A4230}
+html.dark .d-pray-link b{color:var(--d-gold)}
+html.dark .ab-ui-bar.tabs{background:#15241D!important;border-color:#263A30}
+html.dark .ab-sheet,html.dark .ab-fs:not(.dark){background:#15241D;border-color:#263A30;color:var(--d-ink)}
+html.dark .ab-row{border-color:#263A30}
+html.dark .ab-fs b{color:var(--d-gold)}

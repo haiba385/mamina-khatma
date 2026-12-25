@@ -130,27 +130,136 @@
   var CNT = { 2: 'مرتين', 3: 'ثلاثا', 4: 'أربعا', 5: 'خمسا', 6: 'ستا', 7: 'سبعا', 8: 'ثماني مرات', 9: 'تسعا', 10: 'عشرا', 100: 'مائة مرة' };
   function cntWord(c) { return c > 1 ? (CNT[c] || c + ' مرة') : ''; }
   var crFs = parseInt(LS.get('mk_crfs'), 10) || 22;
+  /* v2.31.0 — «القراءة المتتالية» أداة لاختبار حفظ الأذكار والأدعية (طلب 25/12/2026) :
+     شريط سفلي كشريط المصحف : «إخفاء» (المس الكلمة فيظهر ما قبلها)، و«تسميع» (التسميع المباشر بالمحرّك نفسه)،
+     و«الحركة» (تحريك تلقائي بسرعة تُضبط)، و«Aa» (الخط والسرعة). كل ذكر يُعرض مرة واحدة ومعه عدده، ولا يُسمَّع العدد */
+  var crSpd = parseInt(LS.get('mk_crspd'), 10) || 3, crAuto = null, crTitle = '';
+  function crBodyEl() { return $('crBody'); }
+  function crWords() { return [].slice.call(crBodyEl().querySelectorAll('.cr-p .mw')); }
+  function crWordify() {
+    crBodyEl().querySelectorAll('.cr-p').forEach(function (p, pi) {
+      var walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null), nodes = [], t;
+      while ((t = walk.nextNode())) if (!t.parentNode.closest('.cr-n')) nodes.push(t);
+      nodes.forEach(function (tn) {
+        var parts = tn.nodeValue.split(/(\s+)/), fr = document.createDocumentFragment();
+        parts.forEach(function (w) {
+          if (!w) return;
+          if (/^\s+$/.test(w) || !/[\u0621-\u064A]/.test(w)) { fr.appendChild(document.createTextNode(w)); return; }
+          var sp = document.createElement('span'); sp.className = 'mw'; sp.setAttribute('data-k', String(pi)); sp.textContent = w; fr.appendChild(sp);
+        });
+        tn.parentNode.replaceChild(fr, tn);
+      });
+    });
+  }
+  function crSetHide(on) {
+    var b = crBodyEl(); b.classList.toggle('masked', on); b.querySelectorAll('.mw.rev').forEach(function (x) { x.classList.remove('rev'); });
+    $('crHide').classList.toggle('on', on);
+  }
+  function crAutoStop() { if (crAuto) { cancelAnimationFrame(crAuto.raf); crAuto = null; } var bt = $('crMove'); if (bt) bt.classList.remove('on'); }
+  function crAutoStart() {
+    crAutoStop(); var b = crBodyEl(), last = 0, acc = 0; crAuto = {};
+    var step = function (t) {
+      if (!crAuto) return;
+      if (last) { acc += (t - last) / 1000 * (8 + crSpd * 7); var px = Math.floor(acc); if (px) { acc -= px; b.scrollTop += px; } }
+      last = t;
+      if (b.scrollTop + b.clientHeight >= b.scrollHeight - 2) { crAutoStop(); toast('انتهت القراءة'); return; }
+      crAuto.raf = requestAnimationFrame(step);
+    };
+    crAuto.raf = requestAnimationFrame(step); $('crMove').classList.add('on');
+  }
+  var CONT_LT = {
+    id: 'adhkar', unit: 'القراءة',
+    body: function () { return crBodyEl(); },
+    setup: function () {
+      crAutoStop(); if (!crBodyEl().classList.contains('masked')) crSetHide(true);
+      var list = crWords().map(function (e) { return { el: e, w: e.textContent, k: e.getAttribute('data-k') }; }), fromEl = null;
+      for (var i = 0; i < list.length; i++) if (!list[i].el.classList.contains('rev')) { fromEl = list[i].el; break; }
+      crBodyEl().classList.add('live');
+      return { list: list, fromEl: fromEl };
+    },
+    teardown: function () { crBodyEl().classList.remove('live'); },
+    status: function (act, q, n) { var bt = $('crLive'); if (!bt) return; bt.classList.toggle('on', act); bt.querySelector('.d-l').textContent = act ? 'إيقاف' : 'تسميع'; },
+    summary: function (html) {
+      MK.openModal('🎙 نتيجة التسميع المباشر', html + '<div class="hd-row" style="margin-top:10px"><button class="btn primary sm" id="crLtAgain">🎙 أكمل من حيث وقفت</button><button class="btn sm" id="crLtShow">إظهار النص</button><button class="btn sm" id="crLtRe">ابدأ من الأول</button></div>');
+      $('crLtAgain').onclick = function () { MK.closeModal(); window.__LIVETS.start(CONT_LT); };
+      $('crLtShow').onclick = function () { MK.closeModal(); crSetHide(false); };
+      $('crLtRe').onclick = function () { MK.closeModal(); crSetHide(true); crBodyEl().scrollTop = 0; window.__LIVETS.start(CONT_LT); };
+    }
+  };
+  function crLiveSheet() {
+    var L = window.__LIVETS; if (!L) return;
+    if (L.isOn()) { L.stop(); return; }
+    if (!L.supported()) { L.notAvail('svc'); return; }
+    MK.openModal('🎙 تسميع «' + crTitle + '»',
+      '<p>يُستر النص، ثم اقرأ من حفظك دون لمس الهاتف: تظهر كل كلمة حين تقرؤها، ويتحرك النص معك. كل ذكر مرة واحدة، والعدد المكتوب بجانبه لا يُقرأ.</p>' +
+      '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر، واهتزاز حيث يسمح الهاتف؛ والكلمة المطلوبة بالأحمر أو بالبرتقالي.</li><li>إن نسيت: المس الكلمة التي وصلت إليها، فيظهر ما قبلها ويُكمل التسميع من بعدها.</li><li>للإيقاف: زرّ «إيقاف» في الشريط السفلي.</li></ul>' +
+      '<div class="lt-opts" id="crLtO">' + L.optsHTML() + '</div>' +
+      (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى خدمة التعرّف على الكلام (Apple أو Google) لتحويله إلى نص. لا يحفظ التطبيق الصوت.</p>') +
+      '<button class="btn primary" id="crLtGo" style="width:100%;margin-top:10px">▶ ابدأ' + (L.consented() ? '' : ' (موافق)') + '</button>');
+    L.bindOpts($('crLtO'));
+    $('crLtGo').onclick = function () { L.setConsent(); MK.closeModal(); L.start(CONT_LT); };
+  }
+  function crAaSheet() {
+    MK.openModal('Aa — القراءة',
+      '<div class="d-row"><span>حجم الخط</span><span class="d-step"><button class="btn sm" id="crAaS">−</button><b id="crAaF">' + crFs + '</b><button class="btn sm" id="crAaB">+</button></span></div>' +
+      '<div class="d-row"><span>سرعة الحركة</span><span class="d-step"><button class="btn sm" id="crAaV0">−</button><b id="crAaV">' + crSpd + '</b><button class="btn sm" id="crAaV1">+</button></span></div>' +
+      '<p class="note">«الحركة» في الشريط السفلي تحرّك النص وحدها بهذه السرعة؛ المسها مرة أخرى للإيقاف. وفي «تسميع» يتحرك النص مع قراءتك.</p>');
+    $('crAaS').onclick = function () { $('crS').click(); $('crAaF').textContent = crFs; };
+    $('crAaB').onclick = function () { $('crB').click(); $('crAaF').textContent = crFs; };
+    var sp = function (d) { crSpd = Math.max(1, Math.min(10, crSpd + d)); LS.set('mk_crspd', String(crSpd)); $('crAaV').textContent = crSpd; };
+    $('crAaV0').onclick = function () { sp(-1); }; $('crAaV1').onclick = function () { sp(1); };
+  }
+  function crClose() {
+    var el = $('cRead'); if (window.__LIVETS && window.__LIVETS.isOn() && window.__LIVETS.adapter() === CONT_LT) window.__LIVETS.stop(true);
+    crAutoStop(); el.hidden = true; document.body.style.overflow = ''; document.body.classList.remove('cr-open'); if (crWake) { try { crWake.release(); } catch (e) { } crWake = null; }
+  }
   function contOpen(title, items) {
     var el = $('cRead');
     if (!el) {
       el = document.createElement('div'); el.className = 'creader'; el.id = 'cRead'; el.hidden = true;
-      el.innerHTML = '<div class="cr-bar" id="crBar"><button class="icon-btn dark" id="crX" aria-label="إغلاق">✕</button><b id="crT"></b><button class="icon-btn dark" id="crS" aria-label="تصغير الخط">ا-</button><button class="icon-btn dark" id="crB" aria-label="تكبير الخط">ا+</button></div>' +
-        '<div class="cr-body" id="crBody"></div><button class="fs-edge" id="crEdge" aria-label="إظهار الشريط"><span>⚙</span></button>';
+      var fb = function (id, ic, l) { return '<button class="rf-btn" id="' + id + '"><svg class="ico"><use href="#' + ic + '"/></svg><span class="d-l">' + l + '</span></button>'; };
+      el.innerHTML = '<div class="cr-bar" id="crBar"><button class="icon-btn dark" id="crX" aria-label="إغلاق"><svg class="ico"><use href="#i-x"/></svg></button><b id="crT"></b><button class="icon-btn dark" id="crS" aria-label="تصغير الخط" hidden>ا-</button><button class="icon-btn dark" id="crB" aria-label="تكبير الخط" hidden>ا+</button><button class="icon-btn dark d-aa" id="crAa" aria-label="الخط والسرعة">Aa</button></div>' +
+        '<div class="cr-body" id="crBody"></div>' +
+        '<div class="r-foot cr-foot" id="crFoot">' + fb('crHide', 'i-eye', 'إخفاء') + fb('crLive', 'i-mic', 'تسميع') + fb('crMove', 'i-scroll', 'الحركة') + fb('crTop', 'i-undo', 'من الأول') + '</div>' +
+        '<div class="cr-tip" id="crTip" hidden></div>' +
+        '<button class="fs-edge" id="crEdge" aria-label="إظهار الشريط"><span>⚙</span></button>';
       document.body.appendChild(el);
       var size = function (d) { crFs = Math.max(16, Math.min(40, crFs + d)); LS.set('mk_crfs', String(crFs)); $('crBody').style.fontSize = crFs + 'px'; };
-      $('crX').onclick = function () { el.hidden = true; document.body.style.overflow = ''; if (crWake) { try { crWake.release(); } catch (e) { } crWake = null; } };
+      $('crX').onclick = crClose;
       $('crS').onclick = function () { size(-2); }; $('crB').onclick = function () { size(2); };
+      $('crAa').onclick = crAaSheet;
       $('crEdge').onclick = function () { var o = el.classList.toggle('crb'); $('crEdge').classList.toggle('open', o); };
+      $('crHide').onclick = function () {
+        if (window.__LIVETS && window.__LIVETS.isOn() && window.__LIVETS.adapter() === CONT_LT) window.__LIVETS.stop(true);
+        var on = !crBodyEl().classList.contains('masked'); crSetHide(on);
+        toast(on ? 'اقرأ من حفظك، ثم المس الكلمة التي وصلت إليها فيظهر كل ما قبلها' : 'النص ظاهر');
+      };
+      $('crLive').onclick = crLiveSheet;
+      $('crMove').onclick = function () { if (crAuto) crAutoStop(); else { if (window.__LIVETS && window.__LIVETS.isOn()) { toast('الحركة تعمل وحدها في التسميع'); return; } crAutoStart(); } };
+      $('crTop').onclick = function () { crAutoStop(); if (window.__LIVETS && window.__LIVETS.isOn() && window.__LIVETS.adapter() === CONT_LT) window.__LIVETS.stop(true); crBodyEl().querySelectorAll('.mw.rev,.mw.t-miss,.mw.t-hint,.mw.t-soft').forEach(function (x) { x.classList.remove('rev', 't-miss', 't-hint', 't-soft'); }); crBodyEl().scrollTop = 0; };
+      /* الإصبع : في الإخفاء يُظهر الكلمة الملموسة وما قبلها؛ وفي التسميع يُكمل من بعدها */
+      $('crBody').addEventListener('click', function (e) {
+        var w = e.target.closest('.mw'); if (crAuto) { crAutoStop(); return; } if (!w || !crBodyEl().classList.contains('masked')) return;
+        if (window.__LIVETS && window.__LIVETS.isOn() && window.__LIVETS.adapter() === CONT_LT) { window.__LIVETS.jumpEl(w); return; }
+        var L = crWords(), i = L.indexOf(w); for (var x = 0; x <= i; x++) L[x].classList.add('rev');
+      });
+      $('crBody').addEventListener('touchstart', function () { if (crAuto) crAutoStop(); }, { passive: true });
     }
+    crTitle = title; crAutoStop();
     $('crT').textContent = title;
     $('crBody').style.fontSize = crFs + 'px';
     $('crBody').innerHTML = items.map(function (it) { var w = cntWord(it.c); return '<p class="cr-p">' + textHTML(it.x) + (w ? ' <span class="cr-n">(' + w + ')</span>' : '') + '</p>'; }).join('<div class="cr-orn" aria-hidden="true">۞</div>');
-    el.classList.remove('crb'); $('crEdge').classList.remove('open');
-    el.hidden = false; el.scrollTop = 0; $('crBody').scrollTop = 0; document.body.style.overflow = 'hidden';
+    crWordify(); crSetHide(false);
+    el.classList.add('crb'); $('crEdge').classList.add('open');
+    el.hidden = false; el.scrollTop = 0; $('crBody').scrollTop = 0; document.body.style.overflow = 'hidden'; document.body.classList.add('cr-open');
+    if (LS.get('mk_cr_tip') !== '1') {
+      var tip = $('crTip'); tip.innerHTML = '<b>جديد:</b> اختبر حفظك هنا — «إخفاء» ثم المس الكلمة، أو «تسميع» واقرأ من حفظك، أو «الحركة» ليتحرك النص وحده. <button class="btn sm" id="crTipOk">فهمت</button>';
+      tip.hidden = false; $('crTipOk').onclick = function () { tip.hidden = true; LS.set('mk_cr_tip', '1'); };
+    }
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { crWake = w; }, function () { }); } catch (e) { }
   }
   var crWake = null;
-  window.__CONT = { open: contOpen, word: cntWord };
+  window.__CONT = { open: contOpen, word: cntWord, adapter: function () { return CONT_LT; }, close: crClose };
   function renderAdhkar() {
     if (!seg) seg = autoSeg();
     document.querySelectorAll('[data-adk]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-adk') === seg); });

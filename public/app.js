@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.30.0
+/* MAMINA-Khatma v2.31.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.30.0';
+  var VERSION = '2.31.0';
   var VERSION_DATE = '25/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -404,11 +404,22 @@
     $('mBody').querySelectorAll('[data-lgd]').forEach(function (b) { b.onclick = function () { closeModal(); selectDay(+b.getAttribute('data-lgd')); }; });
     if ($('lgGo')) $('lgGo').onclick = function () { closeModal(); openReader(I.first); };
   }
-  function toggleDay(d) {
+  function toggleDay(d, after) {
     if (isDone(d)) {
       guard(function () { confirmBox('إلغاء تسجيل ورد اليوم ' + d + '؟', function () { S.completed['day_' + d] = []; saveCompleted(); var r = dayRange(d); for (var q = r.start; q <= r.end; q++) delete READ[q]; saveRead(); render(); }); });
       return;
     }
+    /* v2.31.0 — «تمّ ورد اليوم» محمي (طلب 25/12/2026) : لمسة خاطئة لا تُتمّ الورد؛ نافذة تأكيد، وزرّ التأكيد لا يعمل إلا بعد ثانية ونصف */
+    var rg = dayRange(d);
+    openModal('تأكيد إتمام الورد',
+      '<p>هل قرأت <b>الورد ' + arNum(d) + '</b> كاملا (ص ' + arNum(rg.start) + '–' + arNum(rg.end) + ')؟</p>' +
+      '<p class="note">يُعدّ الورد مقروءا، وينتقل موضعك 🔖 إلى بداية الورد التالي' + (rg.end < TOTAL_PAGES ? ' (ص ' + arNum(rg.end + 1) + ')' : '') + '. هذا الزرّ لمن قرأ في مصحف ورقي؛ وإن قرأت في التطبيق فيكفي أن تسجّل موضعك بـ🔖.</p>' +
+      '<div class="reader-nav"><button class="btn ghost" id="dnNo">إلغاء</button><button class="btn primary" id="dnYes" disabled>نعم، قرأته كاملا</button></div>');
+    setTimeout(function () { var y = $('dnYes'); if (y) y.disabled = false; }, 1500);
+    $('dnNo').onclick = closeModal;
+    $('dnYes').onclick = function () { closeModal(); markDayDone(d); if (after) after(); };
+  }
+  function markDayDone(d) {
     S.completed['day_' + d] = PRAYERS.slice(); saveCompleted();
     S.log[localISO()] = d; LS.set('mk_log', JSON.stringify(S.log));
     (function () { var r = dayRange(d); if (!REC || (REC.page >= r.start && REC.page <= r.end)) { var np = Math.min(r.end + 1, TOTAL_PAGES + 1); var R = { page: np, k: null }; if (np <= TOTAL_PAGES) applyRec(R, 'done'); else { REC = { page: np, k: null, t: Date.now() }; LS.set('mk_rec', JSON.stringify(REC)); } } })();
@@ -515,7 +526,7 @@
       saveLast(); readerProg(); footPage(); paintNotes(); markRecAya();
       };
       if (S.view === 'print') printify(rows).then(post, post); else post();
-      $('rDone').onclick = function () { if (!isDone(d)) { toggleDay(d); closeReader(); } };
+      $('rDone').onclick = function () { if (!isDone(d)) toggleDay(d, closeReader); };
       $('rPrev').onclick = function () { if (d > 1) { openReader(d - 1); } };
       if ($('rNext')) $('rNext').onclick = function () { if (d < DAYS) { openReader(d + 1); } };
       if ($('rKhatm')) $('rKhatm').onclick = function () { showKhatm(); };
@@ -937,7 +948,7 @@
   function showMushaf(target, opt) {
     opt = opt || {};
     var h = '';
-    if (opt.reader) h += '<div class="rm-acts"><button class="btn primary" id="rmRecite">🎧 استمع من الآية الظاهرة مع تظليلها</button><button class="btn ghost" id="rmReader">🎙 اختيار القارئ</button><button class="btn ghost" id="rmOffl">⬇ الاستماع دون اتصال</button><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🔁 اسمع وكرّر هذه الصفحة</button></div>';
+    if (opt.reader) h += '<div class="rm-acts"><button class="btn primary" id="rmRecite">🎧 استمع من الآية الظاهرة مع تظليلها</button><button class="btn ghost" id="rmReader">🎙 اختيار القارئ</button><button class="btn ghost" id="rmOffl">⬇ الاستماع دون اتصال</button><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🔁 اسمع وكرّر هذه الصفحة</button><button class="btn ghost" id="rmPray"><svg class="ico"><use href="#i-mosque"/></svg> وضع الصلاة: «آمين» تفتح الورد</button></div>';
     h += '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث في نص القرآن: كلمة أو عبارة"><div id="qsOut"></div></div>';
     if (REC) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">🔖 إلى موضعك: ' + esc(recLabel(REC)) + '</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604" dir="ltr"><button id="goBtn" class="btn primary sm" style="min-width:64px">اذهب</button></div></div>';
@@ -960,6 +971,7 @@
     var q = function (id) { return b.querySelector('#' + id); };
     if (q('goLast')) q('goLast').onclick = function () { closeModal(); openRec(); };
     if (q('rmMark')) q('rmMark').onclick = function () { closeModal(); addMark(); };
+    if (q('rmPray')) q('rmPray').onclick = function () { closeModal(); setTimeout(prSheet, 60); };
     if (q('rmRecite')) q('rmRecite').onclick = function () { closeModal(); if (window.__RECITE) window.__RECITE.choose(); };
     if (q('rmOffl')) q('rmOffl').onclick = function () { closeModal(); if (window.__OFFL) setTimeout(window.__OFFL.choose, 60); };
     if (q('rmReader')) q('rmReader').onclick = function () { closeModal(); if (window.__RECITE) setTimeout(function () { window.__RECITE.chooseReader(); }, 60); };
@@ -1309,6 +1321,7 @@
   $('btnRead').onclick = openRec;
   $('btnBackToday').onclick = function () { S.sel = null; render(); };
   $('btnResume').onclick = showRecLog;
+  if ($('btnPray')) $('btnPray').onclick = function () { if (window.__PRAY) window.__PRAY.sheet(); };
   /* v2.22.0 — أُلغيت العلامة السريعة للصلاة : علامة الورد 🔖 هي علامة الصلاة نفسها. تُنقل علامة الصلاة القديمة إلى «علاماتي» */
   if (PIN && PIN.p) { var pm = { page: PIN.p, day: dayOfPage(PIN.p), t: PIN.t || Date.now(), name: 'علامة الصلاة السابقة' }; if (PIN.k) pm.k = PIN.k; S.marks = [pm].concat(S.marks).slice(0, 100); saveMarks(); PIN = null; LS.set('mk_pin', 'null'); }
   $('btnMarks').onclick = showMyMarks;
@@ -1416,6 +1429,122 @@
     $('rLtGo').onclick = function () { L.setConsent(); closeModal(); L.start(LIVE_MUSHAF); };
   }
   $('rLive').onclick = liveSheet;
+  /* ===== v2.31.0 — «وضع الصلاة» (طلب Pr Ahmed، 25/12/2026) =====
+     لمسة واحدة قبل تكبيرة الإحرام، ثم بالصوت وحده : «آمين» بعد الفاتحة يُظهر الورد من موضعك ويتبع قراءتك،
+     و«الله أكبر» للركوع يحفظ موضع التوقف (علامة الورد 🔖) ويُظلم الشاشة، و«السلام عليكم» ينهي الوضع.
+     لا صوت ولا اهتزاز ولا تلوين للأخطاء. إن انقطع الاستماع : لمسة في أي مكان من الشاشة المظلمة تعيده. */
+  var PR = { st: 'off', cmdOff: 0, rak: 0, need: false, wake: null, t0: 0, startQ: 0, startLbl: '', ends: [] }, PCMD = null;
+  function prCmd() {
+    if (PCMD) return PCMD; var nz = window.__LIVETS._dbg.nz;
+    PCMD = { amen: ['آمين', 'امين', 'أمين', 'آمِين', 'آمِينَ'].map(nz), allah: nz('الله'), akbar: nz('أكبر'), salam: nz('السلام'), alaykum: nz('عليكم') };
+    return PCMD;
+  }
+  function prAyaOf(i) {
+    var L = window.__LIVETS, r = L.ref(Math.max(0, Math.min(L.count() - 1, i))); if (!r) return null;
+    var a = r.el.matches('.aya[data-k][data-p]') ? r.el : r.el.closest('.aya[data-k][data-p]'); if (!a) return null;
+    return { page: parseInt(a.getAttribute('data-p'), 10), k: a.getAttribute('data-k') };
+  }
+  function prLbl(R) { if (!R || !R.k) return ''; var p = R.k.split(':'); return 'سورة ' + (S.meta ? S.meta.suras[+p[0]] : p[0]) + '، آية ' + arNum(+p[1]); }
+  function prOv() {
+    var o = $('prayOv'); if (o) return o;
+    o = document.createElement('div'); o.id = 'prayOv'; o.className = 'pray-ov'; o.hidden = true;
+    o.innerHTML = '<div class="pr-in"><div class="pr-rak" id="prRak"></div><p class="pr-msg" id="prMsg"></p><p class="pr-where" id="prWhere"></p><p class="pr-ear" id="prEar"></p></div><button class="pr-end" id="prEnd">إنهاء وضع الصلاة</button>';
+    document.body.appendChild(o);
+    o.addEventListener('click', function (e) {
+      if (e.target.closest('#prEnd')) { prEnd(false); return; }
+      if (PR.need) { PR.need = false; window.__LIVETS.restartRec(); prPaint(); }
+    });
+    return o;
+  }
+  function prPaint() {
+    var o = prOv(); o.hidden = PR.st !== 'wait';
+    $('prRak').textContent = PR.rak ? 'انتهت قراءة الركعة ' + arNum(PR.rak) : 'وضع الصلاة';
+    $('prMsg').innerHTML = PR.rak ? 'في الركعة التالية: اقرأ الفاتحة ثم قل <b>«آمين»</b>.<br>وبعد التشهّد: <b>«السلام عليكم»</b> تنهي الوضع.' : 'كبّر، واقرأ الفاتحة، ثم قل <b>«آمين»</b>: يظهر الورد من موضعك.';
+    $('prWhere').textContent = REC && REC.k ? 'موضعك: ' + prLbl(REC) : '';
+    $('prEar').innerHTML = PR.need ? '<span class="pr-tap">انقطع الاستماع — المس أي مكان من الشاشة ليعود</span>' : '<span class="pr-dot"></span> يسمعك الآن';
+  }
+  function prWake() { try { if (navigator.wakeLock && !PR.wake) navigator.wakeLock.request('screen').then(function (w) { PR.wake = w; w.addEventListener && w.addEventListener('release', function () { PR.wake = null; }); }, function () { }); } catch (e) { } }
+  document.addEventListener('visibilitychange', function () { if (PR.st !== 'off' && document.visibilityState === 'visible') prWake(); });
+  function prRead() { var L = window.__LIVETS; PR.st = 'read'; L.resync(); prPaint(); L.follow(L.pos()); }
+  function prStop(cap) {
+    var L = window.__LIVETS; if (cap != null) L.alignTo(cap);
+    PR.st = 'wait'; PR.rak++;
+    var q = L.pos(), R = prAyaOf(q >= L.count() ? L.count() - 1 : q);
+    if (R && R.page && (!REC || recCmp(R, REC) !== 0)) applyRec(R, 'pray');
+    PR.ends.push(q); L.resync(); prPaint();
+    if (q >= L.count()) { prEnd(true); }
+  }
+  function prEnd(reachedEnd) {
+    var L = window.__LIVETS; if (L && L.isOn() && L.adapter() === PRAY) L.stop(true);
+    PR.st = 'off'; PR.need = false; if ($('prayOv')) $('prayOv').hidden = true;
+    if (PR.wake) { try { PR.wake.release(); } catch (e) { } PR.wake = null; }
+    var mins = Math.max(1, Math.round((Date.now() - PR.t0) / 60000));
+    openModal('🕌 انتهى وضع الصلاة',
+      '<p>' + (PR.rak ? 'قرأت في ' + (PR.rak === 1 ? 'ركعة واحدة' : PR.rak === 2 ? 'ركعتين' : arNum(PR.rak) + (PR.rak <= 10 ? ' ركعات' : ' ركعة')) + ' — نحو ' + arNum(mins) + ' دقيقة.' : 'لم تُسجَّل قراءة في هذه المرة.') + '</p>' +
+      (PR.startLbl ? '<p class="note">بدأت من: ' + esc(PR.startLbl) + '</p>' : '') +
+      (REC && REC.k ? '<p><b>موضعك المحفوظ الآن: ' + esc(prLbl(REC)) + '</b></p>' : '') +
+      (reachedEnd ? '<p class="note">بلغت آخر ما هو معروض من الورد.</p>' : '') +
+      '<p class="note">إن لم يكن الموضع دقيقا: حرّك المصحف إلى موضعك الصحيح والمس 🔖 في الشريط العلوي.</p>' +
+      '<div class="hd-row" style="margin-top:10px"><button class="btn primary sm" id="prOk">حسنا</button><button class="btn sm" id="prAgain">وضع الصلاة مرة أخرى</button></div>');
+    $('prOk').onclick = closeModal; $('prAgain').onclick = function () { closeModal(); setTimeout(prSheet, 60); };
+  }
+  var PRAY = {
+    id: 'pray', unit: 'الورد', silent: true, noJudge: true, keepAlive: true, startToast: null,
+    body: function () { return $('rBody'); },
+    hold: function () { return PR.st !== 'read'; },
+    setup: function () {
+      setRHide(true); setRHide(false); /* تقسيم الآيات إلى كلمات، والنص ظاهر */
+      var list = liveWords(), b = $('rBody'), fromEl = null, i;
+      if (REC && REC.k) for (i = 0; i < list.length; i++) if (list[i].k === REC.k) { fromEl = list[i].el; break; }
+      if (!fromEl) { var top = b.getBoundingClientRect().top; for (i = 0; i < list.length; i++) if (list[i].el.getBoundingClientRect().bottom > top + 4) { fromEl = list[i].el; break; } }
+      b.classList.add('live', 'praying'); $('reader').classList.add('fs'); $('rEdge').classList.remove('open'); rAH.cancel();
+      return { list: list, fromEl: fromEl };
+    },
+    teardown: function () { $('rBody').classList.remove('live', 'praying'); $('rBody').querySelectorAll('.rev').forEach(function (x) { x.classList.remove('rev'); }); },
+    onReset: function () { PR.cmdOff = 0; },
+    onNeedTap: function () { PR.need = true; if (PR.st === 'read') { PR.st = 'wait'; } prPaint(); },
+    onRaw: function (toks) {
+      if (PR.st === 'off') return;
+      var C = prCmd(), L = window.__LIVETS, i, j;
+      if (PR.cmdOff > toks.length) PR.cmdOff = toks.length;
+      if (PR.need) { PR.need = false; prPaint(); }
+      if (PR.st === 'wait') {
+        for (i = PR.cmdOff; i < toks.length; i++) if (C.amen.indexOf(toks[i]) >= 0) { PR.cmdOff = i + 1; prRead(); return; }
+        if (PR.rak > 0) for (i = PR.cmdOff; i + 1 < toks.length; i++) if (toks[i] === C.salam && toks[i + 1] === C.alaykum) { PR.cmdOff = toks.length; prEnd(false); return; }
+        return;
+      }
+      for (i = PR.cmdOff; i + 1 < toks.length; i++) if (toks[i] === C.allah && toks[i + 1] === C.akbar) {
+        var q = L.pos(), exp = false; for (j = q; j < q + 4; j++) { var r = L.ref(j); if (r && r.s === C.akbar) exp = true; }
+        if (exp) { PR.cmdOff = i + 2; continue; } /* «ولذكر الله أكبر» في نص الورد نفسه */
+        PR.cmdOff = toks.length; prStop(i); return;
+      }
+    },
+    status: function () { },
+    summary: function (html, done) { if (PR.st !== 'off') prEnd(!!done); }
+  };
+  function prSheet() {
+    var L = window.__LIVETS; if (!L) return;
+    if (!L.supported()) { L.notAvail('svc'); return; }
+    if ($('reader').hidden) { openRec(); var tries = 0; var w = setInterval(function () { if ($('rBody').querySelector('.aya[data-k]') || ++tries > 40) { clearInterval(w); prSheet(); } }, 150); return; }
+    openModal('🕌 وضع الصلاة',
+      '<p>اقرأ وردك في الصلاة دون لمس الهاتف. ضعه أمامك، ثم:</p>' +
+      '<ol class="pr-steps"><li><b>المس «ابدأ» الآن</b>، قبل تكبيرة الإحرام. تُظلم الشاشة.</li>' +
+      '<li>كبّر واقرأ الفاتحة، ثم قل <b>«آمين»</b>: يظهر الورد من موضعك' + (REC && REC.k ? ' (' + esc(prLbl(REC)) + ')' : '') + '، ويتحرك مع قراءتك.</li>' +
+      '<li>قل <b>«الله أكبر»</b> للركوع: يُحفظ موضع توقفك في علامة الورد 🔖، وتُظلم الشاشة.</li>' +
+      '<li>في كل ركعة: <b>«آمين»</b> بعد الفاتحة تفتح من حيث توقفت.</li>' +
+      '<li>بعد التشهّد: <b>«السلام عليكم»</b> تنهي الوضع، وتظهر خلاصة.</li></ol>' +
+      '<ul class="ab-list"><li>لا صوت ولا اهتزاز ولا تلوين للأخطاء، حتى لا يشغلك.</li><li>إن ظهر «انقطع الاستماع»: المس أي مكان من الشاشة المظلمة، ولا حاجة إلى إصابة زرّ.</li><li>تبقى الشاشة مضاءة ما أمكن؛ يُفضَّل أن يكون الهاتف موصولا بالشاحن في الصلاة الطويلة.</li></ul>' +
+      (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل الصوت طوال الوضع إلى خدمة التعرّف على الكلام (Apple أو Google). لا يحفظ التطبيق الصوت.</p>') +
+      '<p class="note">تجريبي: التعرّف مبنيّ على العربية العامة، وقد يقلّ مع الصوت الخافت. جرّبه أولا في نافلة.</p>' +
+      '<button class="btn primary" id="prGo" style="width:100%;margin-top:10px">▶ ابدأ' + (L.consented() ? '' : ' (موافق)') + '</button>');
+    $('prGo').onclick = function () {
+      L.setConsent(); closeModal();
+      if (L.isOn()) L.stop(true);
+      PR.st = 'wait'; PR.rak = 0; PR.cmdOff = 0; PR.need = false; PR.t0 = Date.now(); PR.ends = []; PR.startLbl = REC && REC.k ? prLbl(REC) : '';
+      prWake(); prPaint(); L.start(PRAY);
+    };
+  }
+  window.__PRAY = { sheet: prSheet, state: function () { return { st: PR.st, rak: PR.rak, need: PR.need, cmdOff: PR.cmdOff }; }, end: prEnd };
   $('rHide').onclick = function () { if (window.__LIVETS && window.__LIVETS.isOn() && window.__LIVETS.adapter() === LIVE_MUSHAF) window.__LIVETS.stop(true); var on = !$('rBody').classList.contains('masked'); setRHide(on); toast(on ? 'اقرأ من حفظك، ثم المس الكلمة التي وصلت إليها فيظهر كل ما قبلها' : 'النص ظاهر'); };
   $('rReHide').onclick = function () { setRHide(true); };
   /* v2.20.0 — الكشف كلمةً كلمة : في صفحات المطبوع كل كلمة عنصر مستقل ؛ وفي الخط الكبير والمتصل تُقسَّم الآيات إلى كلمات عند بدء الاختبار */
@@ -1547,7 +1676,7 @@
     if (step === 0) {
       openModal('أهلا بك في ختمة مامين',
         '<div class="wl">' + dots(0) + '<p class="wl-lead">رفيقك في ختم القرآن الكريم برواية ورش عن نافع.</p>' +
-        '<ul class="wl-list"><li>🔖 وِرد يومي محسوب، تقرؤه من المصحف بصفحاته</li><li>📍 تسجّل موضعك بلمسة، فتعود إليه متى شئت</li><li>🧠 تراجع حفظك بإخفاء الآيات وكشفها</li><li>📿 أذكار وأدعية ومسبحة، ومواقيت الصلاة والأذان</li></ul>' +
+        '<ul class="wl-list"><li>🔖 وِرد يومي محسوب، تقرؤه من المصحف بصفحاته</li><li>📍 تسجّل موضعك بلمسة، فتعود إليه متى شئت</li><li>🧠 تراجع حفظك بإخفاء الآيات وكشفها، أو بالتسميع المباشر: تقرأ فتظهر الكلمات</li><li>🕌 تقرأ وردك في الصلاة بالصوت: «آمين» تفتحه، و«الله أكبر» تحفظ موضعك</li><li>📿 أذكار وأدعية ومسبحة، ومواقيت الصلاة والأذان</li></ul>' +
         '<p class="note">تقدّمك وعلاماتك تبقى على جهازك وحده، دون حساب. ويُحصى عدد المستخدمين إحصاء مجهولا لا يُعرف به أحد.</p>' +
         '<button class="btn primary" id="wlNext" style="width:100%">ابدأ ←</button></div>');
       $('wlNext').onclick = function () { showWelcome(1); };

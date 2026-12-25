@@ -83,7 +83,7 @@
       '<div class="seg3 ig-tabs"><button data-ig="ios" class="' + (ios ? 'on' : '') + '">آيفون</button><button data-ig="and" class="' + (ios ? '' : 'on') + '">أندرويد</button></div>' +
       '<div id="igSteps">' + stepsHTML(ios ? iosSteps() : andSteps()) + '</div>' +
       '<p class="note">إن لم تجد الخيار: تأكد أنك في Safari (آيفون) أو Chrome (أندرويد)، لا داخل واتساب أو فيسبوك. وعلى الآيفون مرّر قائمة المشاركة إلى آخرها؛ فإن لم يظهر «إضافة إلى الشاشة الرئيسية» فاضغط «تعديل الإجراءات» في آخرها وأضفه.</p>' +
-      '<p class="note">بعد التثبيت: بيانات التطبيق المثبّت منفصلة عن Safari؛ فإن كنت بدأت في Safari فانقل بياناتك بالنسخة الاحتياطية (الإعدادات ← «💾 حفظ / مشاركة نسخة احتياطية» ثم «📂 استعادة من ملف»).</p>' +
+      '<p class="note">بعد التثبيت: بيانات التطبيق المثبّت منفصلة عن Safari؛ فإن كنت بدأت في Safari فانقل بياناتك بالنسخة الاحتياطية (الإعدادات ← «حفظ / مشاركة نسخة احتياطية» ثم «📂 استعادة من ملف»).</p>' +
       (opts.back && window.__ABOUT ? '<button class="btn ghost" id="igBack" style="width:100%;margin-top:6px">↩ العودة إلى «عن التطبيق»</button>' : '<button class="btn ghost" id="igOk" style="width:100%;margin-top:6px">حسنا</button>'));
     if ($('igBack')) $('igBack').onclick = function () { window.__ABOUT.open(); };
     if ($('igOk')) $('igOk').onclick = function () { MK.closeModal(); };

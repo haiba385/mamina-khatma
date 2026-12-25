@@ -12,7 +12,7 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var LANG = 'ar-SA', STABLE = 900;
   var on = false, rec = null, ref = [], n = 0, q = 0, qS = 0, hypOff = 0, T = '', ALTS = [], lastChg = 0, tick = null, t0 = 0, restarts = 0;
-  var stt = [], beeped = {}, heard = [], lastHeard = '', AD = null;
+  var stt = [], beeped = {}, heard = [], lastHeard = '', AD = null, live = false, CAP = null;
   /* stt[i] : 0 لم تُسمع، 1 سُمعت، 2 رمادي (كلمة واحدة لم تُسمع)، 3 أحمر (متروك)، 4 برتقالي (أُظهرت بعد قراءة لا تطابق) */
   function TS() { return window.__TASMEE; }
   function mode() { var m = MK.LS.get('mk_lt_mode'); return m === 'mid' || m === 'strict' ? m : 'easy'; }
@@ -87,14 +87,14 @@
     /* فتح الصوت داخل لمسة المستخدم (شرط Safari) */
     Object.keys(SND).forEach(function (k) { var a = SND[k]; try { a.muted = true; var p = a.play(); if (p && p.then) p.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); else { a.pause(); a.muted = false; } } catch (e) { } });
   }
-  function play(k) { var a = SND[k]; if (!a) return; try { a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+  function play(k) { if (AD && AD.silent) return; var a = SND[k]; if (!a) return; try { a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
   function screenFlash() { var f = $('ltFlash'); if (!f) { f = document.createElement('div'); f.id = 'ltFlash'; f.className = 'lt-flash'; document.body.appendChild(f); } f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   function haptic() {
     try { if (navigator.vibrate && navigator.vibrate([80, 60, 80])) return; } catch (e) { }
     try { var l = $('ltHap'); if (!l) { l = document.createElement('label'); l.id = 'ltHap'; l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0'; var i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i); document.body.appendChild(l); } l.click(); setTimeout(function () { l.click(); }, 150); } catch (e) { }
   }
   /* v2.30.0 — أُلغي وميض فلاش الكاميرا بطلب Pr Ahmed (الفلاش في الخلف لا يُرى)؛ يكفي وميض الشاشة الأحمر */
-  function alertErr() { play('err'); screenFlash(); haptic(); }
+  function alertErr() { if (AD && AD.silent) return; play('err'); screenFlash(); haptic(); }
 
   /* ===== العرض ===== */
   function el(i) { var r = ref[i]; return r && r.el && r.el.isConnected ? r.el : null; }
@@ -121,7 +121,8 @@
   /* ===== التحديث : تُعاد المحاذاة كاملة في كل مرة؛ ولا يُحكم بالترك إلا بعد سماع كلمتين بعدها واستقرار النص.
      الكلمة المعلَّمة إذا سُمعت بعد تصحيح الخدمة تُرفع عنها العلامة ===== */
   function update(settle) {
-    var H = tokens(T).slice(hypOff); if (!H.length || q >= n) return;
+    if (AD && AD.hold && AD.hold()) return; /* v2.31.0 — وضع الصلاة : لا متابعة أثناء الانتظار */
+    var H = tokens(T).slice(hypOff, CAP == null ? undefined : Math.max(hypOff, CAP)); if (!H.length || q >= n) return;
     var W = Math.min(n, qS + Math.ceil(H.length * 1.5) + 8), R = [], i;
     for (i = qS; i < W; i++) R.push(ref[i].s);
     var A = align(R, H), L = A.lastM >= 0 ? qS + A.lastM : qS - 1;
@@ -133,7 +134,7 @@
     }
     if (L + 1 > q) q = L + 1;
     var alarm = false;
-    if (settle) {
+    if (settle && !(AD && AD.noJudge)) {
       var lim = L - 2, runs = [], cur = null, md = mode();
       for (i = qS; i <= lim; i++) {
         if (stt[i] === 0 || stt[i] === 2 || stt[i] === 3) { if (cur && cur.e === i - 1) cur.e = i; else { cur = { b: i, e: i }; runs.push(cur); } }
@@ -170,16 +171,19 @@
     r.onresult = function (ev) {
       var s = '', alts = [], fin = false;
       for (var i = 0; i < ev.results.length; i++) { var R0 = ev.results[i]; s += ' ' + R0[0].transcript; for (var a = 1; a < (R0.length || 1); a++) if (R0[a] && R0[a].transcript) alts.push(R0[a].transcript); if (i === ev.results.length - 1) fin = !!R0.isFinal; }
-      T = s; ALTS = alts; lastChg = Date.now(); update(fin); if (fin) heardPush();
+      T = s; ALTS = alts; lastChg = Date.now(); live = true;
+      if (AD && AD.onRaw) { AD.onRaw(tokens(T), fin); if (!on) return; } /* v2.31.0 — الأوامر الصوتية (وضع الصلاة) */
+      update(fin); if (fin) heardPush();
     };
     r.onerror = function (ev) {
       var c = ev && ev.error;
       if (c === 'no-speech' || c === 'aborted') return;
+      if ((c === 'not-allowed' || c === 'service-not-allowed') && AD && AD.keepAlive && restarts > 0) { live = false; if (AD.onNeedTap) AD.onNeedTap(); return; }
       if (c === 'not-allowed' || c === 'service-not-allowed') { stop(true); notAvail(c === 'service-not-allowed' || standalone() ? 'svc' : 'perm'); return; }
       if (c === 'network') { stop(true); toast('التسميع المباشر يحتاج إلى الإنترنت', 'error'); return; }
       if (c === 'language-not-supported') { stop(true); toast('التعرّف على العربية غير متاح على هذا الجهاز', 'error'); return; }
     };
-    r.onend = function () { if (!on) return; update(true); heardPush(); T = ''; ALTS = []; qS = q; hypOff = 0; lastHeard = ''; if (++restarts > 400) { stop(); return; } setTimeout(function () { if (on) try { rec = newRec(); rec.start(); } catch (e) { } }, 120); };
+    r.onend = function () { if (!on) return; update(true); heardPush(); T = ''; ALTS = []; qS = q; hypOff = 0; lastHeard = ''; live = false; if (AD && AD.onReset) AD.onReset(); if (++restarts > 400 && !(AD && AD.keepAlive)) { stop(); return; } setTimeout(function () { if (on) try { rec = newRec(); rec.start(); } catch (e) { if (AD && AD.onNeedTap) AD.onNeedTap(); } }, 120); };
     return r;
   }
   function heardPush() { var t = T.trim(); if (!t || t === lastHeard) return; if (lastHeard && heard.length) heard[heard.length - 1] = t; else heard.push(t); lastHeard = t; }
@@ -246,7 +250,7 @@
       on = true; status(); follow(from);
       try { rec = r0; rec.start(); } catch (e) { on = false; status(); notAvail('svc'); return; }
       clearInterval(tick); tick = setInterval(function () { if (on && T && Date.now() - lastChg > STABLE) { lastChg = Infinity; update(true); } }, 300);
-      toast('اقرأ من حفظك… تظهر الكلمات مع قراءتك');
+      if (AD.startToast !== null) toast(AD.startToast || 'اقرأ من حفظك… تظهر الكلمات مع قراءتك');
     });
   }
   function stop(silent) {
@@ -260,7 +264,7 @@
   function finish(done) { if (!on) return; stop(true); if (done) play('done'); summary(done); }
   function counts() { var c = { red: 0, grey: 0, hint: 0 }; stt.forEach(function (s) { if (s === 3) c.red++; else if (s === 2) c.grey++; else if (s === 4) c.hint++; }); return c; }
   function summaryHTML(done) {
-    var c = counts(), e = c.red + c.hint, s = Math.round((Date.now() - t0) / 1000), unit = AD === HZ ? 'المقطع' : 'الورد المعروض';
+    var c = counts(), e = c.red + c.hint, s = Math.round((Date.now() - t0) / 1000), unit = AD.unit || (AD === HZ ? 'المقطع' : 'الورد المعروض');
     return '<div class="ts-panel"><p class="ts-sum">' + (done ? (e ? '✓ أتممت ' + unit + '، مع ' + e + ' تنبيه' : '✓ أتممت ' + unit + ' دون تنبيه') : 'توقّف التسميع المباشر عند الكلمة ' + Math.min(q, n) + ' من ' + n) +
       ' — ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '</p>' +
       (c.red ? '<p class="note">بالأحمر: كلمات بدت متروكة (' + c.red + ').</p>' : '') + (c.hint ? '<p class="note">بالبرتقالي: مواضع لم تطابق فيها القراءة، فأُظهرت الكلمة المطلوبة (' + c.hint + ').</p>' : '') +
@@ -272,5 +276,11 @@
   /* toggle() لشاشة الحفظ؛ toggle(محوّل) للمصحف. البدء يكون داخل لمسة المستخدم (شرط الصوت والتعرّف في Safari) */
   function toggle(A) { if (on) { stop(); return; } var X = A || HZ; consent(function () { start(X); }); }
   window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align }, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
+    /* v2.31.0 — لوضع الصلاة : إسقاط ما سُمع قبل الآن من المحاذاة، والموضع، وإعادة الاستماع بلمسة */
+    resync: function () { hypOff = tokens(T).length; qS = q; }, pos: function () { return q; }, ref: function (i) { return ref[i]; }, count: function () { return n; },
+    setPos: function (i) { q = qS = Math.max(0, Math.min(n, i)); hypOff = tokens(T).length; }, listening: function () { return on && live; },
+    restartRec: function () { if (!on) return; try { if (rec) { rec.onend = null; rec.abort(); } } catch (e) { } T = ''; ALTS = []; hypOff = 0; qS = q; if (AD && AD.onReset) AD.onReset(); try { rec = newRec(); rec.start(); } catch (e) { } },
+    follow: function (i) { follow(i); }, prep: prepAlerts,
+    alignTo: function (cap) { var h = AD && AD.hold; if (AD) AD.hold = null; CAP = cap; try { update(true); } finally { CAP = null; if (AD) AD.hold = h; } },
     optsHTML: optsHTML, bindOpts: bindOpts, consented: function () { return MK.LS.get('mk_lt_ok') === '1'; }, setConsent: function () { MK.LS.set('mk_lt_ok', '1'); }, notAvail: notAvail, _state: function () { var c = counts(); return { on: on, q: q, n: n, red: c.red, grey: c.grey, hint: c.hint, T: T }; } };
 })();
