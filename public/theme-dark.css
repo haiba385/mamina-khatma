@@ -449,6 +449,7 @@ html.dark .fs-edge.lt-on::after{background:#1d0c0c}
 html.dark .adk-mini{color:#cae9dc;background:rgba(26,42,34,0.82)}
 html.dark .hz-aya .w.t-miss{background:#281717}
 html.dark .hz-aya .w.t-sub{background:#292215}
+html.dark .hr-body .w.t-soft{color:#acbdb4!important}
 /* ---- ضبط يدوي للمظهر الليلي (يُلحق بالملف المولَّد) ---- */
 html.dark{color-scheme:dark}
 html.dark body{background:#0c1511!important;color:#e3ebe6}
