@@ -368,3 +368,10 @@ body[data-tab="ward"] .hdr .hijri .greg{white-space:nowrap}
 .ab-flow .ab-fa{display:none}
 .ab-fs{position:relative;padding-top:10px}
 .ab-fs::before{counter-increment:abf;content:counter(abf);position:absolute;top:-7px;inset-inline-start:-6px;width:20px;height:20px;border-radius:50%;background:#c9a24a;color:#0b2a1c;font:800 11px/20px "Tajawal",sans-serif;text-align:center}
+.pr-heard{font-size:13px;color:#6f8077;margin:8px 0 0;min-height:1.4em;direction:rtl}
+.pr-alt{font-size:12px;color:#4f5d55;margin:14px 0 0}
+.pr-alt[hidden]{display:none}
+.pr-dot.wait{background:#8a7a4a}
+.pr-kbr{position:fixed;z-index:390;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);background:rgba(11,77,49,.14);color:#0B4D31;border:1px solid rgba(11,77,49,.25);border-radius:14px;padding:10px 16px;font:700 13px "Tajawal",sans-serif;opacity:.75}
+.pr-kbr[hidden]{display:none}
+html.dark .pr-kbr{color:#9fd6b8;background:rgba(46,158,107,.15);border-color:rgba(46,158,107,.3)}

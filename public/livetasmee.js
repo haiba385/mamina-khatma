@@ -168,16 +168,18 @@
 
   function newRec() {
     var r = new SR(); r.lang = LANG; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5;
+    r.onstart = r.onaudiostart = function () { if (AD && AD.onListen) AD.onListen(); }; /* v2.31.1 — حالة الاستماع الحقيقية */
     r.onresult = function (ev) {
       var s = '', alts = [], fin = false;
       for (var i = 0; i < ev.results.length; i++) { var R0 = ev.results[i]; s += ' ' + R0[0].transcript; for (var a = 1; a < (R0.length || 1); a++) if (R0[a] && R0[a].transcript) alts.push(R0[a].transcript); if (i === ev.results.length - 1) fin = !!R0.isFinal; }
       T = s; ALTS = alts; lastChg = Date.now(); live = true;
-      if (AD && AD.onRaw) { AD.onRaw(tokens(T), fin); if (!on) return; } /* v2.31.0 — الأوامر الصوتية (وضع الصلاة) */
+      if (AD && AD.onRaw) { AD.onRaw(tokens(T), fin, T); if (!on) return; } /* v2.31.0 — الأوامر الصوتية (وضع الصلاة) */
       update(fin); if (fin) heardPush();
     };
     r.onerror = function (ev) {
       var c = ev && ev.error;
       if (c === 'no-speech' || c === 'aborted') return;
+      if (AD && AD.onError && AD.onError(c, restarts) === true) return; /* v2.31.1 — وضع الصلاة يعرض الخطأ على شاشته */
       if ((c === 'not-allowed' || c === 'service-not-allowed') && AD && AD.keepAlive && restarts > 0) { live = false; if (AD.onNeedTap) AD.onNeedTap(); return; }
       if (c === 'not-allowed' || c === 'service-not-allowed') { stop(true); notAvail(c === 'service-not-allowed' || standalone() ? 'svc' : 'perm'); return; }
       if (c === 'network') { stop(true); toast('التسميع المباشر يحتاج إلى الإنترنت', 'error'); return; }
@@ -248,7 +250,7 @@
       q = from; qS = from; hypOff = 0; T = ''; ALTS = []; restarts = 0; beeped = {}; heard = []; lastHeard = ''; t0 = Date.now();
       stt = ref.map(function (x, i) { return i < from ? 1 : 0; });
       on = true; status(); follow(from);
-      try { rec = r0; rec.start(); } catch (e) { on = false; status(); notAvail('svc'); return; }
+      try { rec = r0; rec.start(); } catch (e) { if (AD && AD.onError && AD.onError('start-failed', 0) === true) return; on = false; status(); notAvail('svc'); return; }
       clearInterval(tick); tick = setInterval(function () { if (on && T && Date.now() - lastChg > STABLE) { lastChg = Infinity; update(true); } }, 300);
       if (AD.startToast !== null) toast(AD.startToast || 'اقرأ من حفظك… تظهر الكلمات مع قراءتك');
     });
