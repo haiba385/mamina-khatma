@@ -380,3 +380,10 @@ html.dark .pr-kbr{color:#9fd6b8;background:rgba(46,158,107,.15);border-color:rgb
 .pr-mode[hidden]{display:none}
 html.dark .pr-mode{color:#9fd6b8;background:rgba(46,158,107,.15)}
 html.dark .pr-mode.auto{color:#D9B46A;background:rgba(217,180,106,.15)}
+/* v2.32.0 — وضع الصلاة : اختيار طريقة البدء، وسطر «سمعتُ» أثناء القراءة */
+.pr-how{margin:4px 0 10px}.pr-how button{flex:1}
+.pr-mode{text-align:center;max-width:92vw}
+.pr-mode small{display:block;font-weight:400;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.pr-mode,.pr-mode.auto{opacity:.96;background:#F6EDD5;border:1px solid #E6D3A0}.pr-mode:not(.auto){background:#E3F1E8;border-color:#BFDCC9}
+.pr-kbr{background:#E3F1E8;opacity:.94}
+html.dark .pr-mode,html.dark .pr-mode.auto,html.dark .pr-kbr{background:#1C2F26;border-color:#2B4639}

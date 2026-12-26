@@ -15,7 +15,7 @@
     MK.openModal('القائمة',
       '<div class="d-menu-list">' +
       '<button class="d-mi" data-mi="btnMushaf">' + ico('i-quran') + '<span><b>المصحف</b><small>المصحف كاملا، والبحث، والسور والأجزاء</small></span></button>' +
-      '<button class="d-mi" data-mi="pray">' + ico('i-mosque') + '<span><b>وضع الصلاة</b><small>«آمين» تفتح الورد من موضعك، و«الله أكبر» تحفظ موضع التوقف</small></span></button>' +
+      '<button class="d-mi" data-mi="pray">' + ico('i-mosque') + '<span><b>وضع الصلاة</b><small>«آمين» أو التكبير يُظهر الورد من موضعك، وتكبيرة الركوع تحفظ موضع التوقف</small></span></button>' +
       '<button class="d-mi" data-mi="btnArchive">' + ico('i-stack') + '<span><b>سجل الختمات</b><small>الختمات السابقة وتواريخها</small></span>' + (n ? '<span class="d-cnt">' + n + '</span>' : '') + '</button>' +
       '<button class="d-mi" data-mi="btnSettings">' + ico('i-sliders') + '<span><b>الإعدادات</b><small>الخطة، والمظهر، والتنبيهات، والنسخ الاحتياطي</small></span></button>' +
       '<button class="d-mi" data-mi="about">' + ico('i-info') + '<span><b>عن التطبيق وطريقة استعماله</b><small>الدليل خطوة خطوة، والأسئلة الشائعة، والتثبيت</small></span></button>' +

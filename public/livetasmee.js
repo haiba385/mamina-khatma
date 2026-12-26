@@ -170,10 +170,10 @@
     var r = new SR(); r.lang = LANG; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5;
     r.onstart = r.onaudiostart = function () { if (AD && AD.onListen) AD.onListen(); }; /* v2.31.1 — حالة الاستماع الحقيقية */
     r.onresult = function (ev) {
-      var s = '', alts = [], fin = false;
-      for (var i = 0; i < ev.results.length; i++) { var R0 = ev.results[i]; s += ' ' + R0[0].transcript; for (var a = 1; a < (R0.length || 1); a++) if (R0[a] && R0[a].transcript) alts.push(R0[a].transcript); if (i === ev.results.length - 1) fin = !!R0.isFinal; }
+      var s = '', alts = [], fin = false, groups = [];
+      for (var i = 0; i < ev.results.length; i++) { var R0 = ev.results[i], G = []; s += ' ' + R0[0].transcript; for (var g = 0; g < (R0.length || 1); g++) if (R0[g] && R0[g].transcript) G.push(R0[g].transcript); groups.push(G); for (var a = 1; a < (R0.length || 1); a++) if (R0[a] && R0[a].transcript) alts.push(R0[a].transcript); if (i === ev.results.length - 1) fin = !!R0.isFinal; }
       T = s; ALTS = alts; lastChg = Date.now(); live = true;
-      if (AD && AD.onRaw) { AD.onRaw(tokens(T), fin, T); if (!on) return; } /* v2.31.0 — الأوامر الصوتية (وضع الصلاة) */
+      if (AD && AD.onRaw) { AD.onRaw(tokens(T), fin, T, groups); if (!on) return; } /* v2.31.0 — الأوامر الصوتية (وضع الصلاة) */
       update(fin); if (fin) heardPush();
     };
     r.onerror = function (ev) {
@@ -277,7 +277,7 @@
   function summary(done) { if (AD && AD.summary) AD.summary(summaryHTML(done), done); }
   /* toggle() لشاشة الحفظ؛ toggle(محوّل) للمصحف. البدء يكون داخل لمسة المستخدم (شرط الصوت والتعرّف في Safari) */
   function toggle(A) { if (on) { stop(); return; } var X = A || HZ; consent(function () { start(X); }); }
-  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align }, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
+  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align }, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
     /* v2.31.0 — لوضع الصلاة : إسقاط ما سُمع قبل الآن من المحاذاة، والموضع، وإعادة الاستماع بلمسة */
     resync: function () { hypOff = tokens(T).length; qS = q; }, pos: function () { return q; }, ref: function (i) { return ref[i]; }, count: function () { return n; },
     setPos: function (i) { q = qS = Math.max(0, Math.min(n, i)); hypOff = tokens(T).length; }, listening: function () { return on && live; },
