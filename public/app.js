@@ -1442,23 +1442,25 @@
   function prCmd() {
     if (PCMD) return PCMD; var nz = window.__LIVETS._dbg.nz, fat = {};
     'بسم الله الرحمن الرحيم الحمد لله رب العالمين مالك ملك يوم الدين إياك نعبد وإياك نستعين اهدنا الصراط المستقيم صراط الذين أنعمت عليهم غير المغضوب ولا الضالين آمين أعوذ بالله من الشيطان الرجيم'.split(' ').forEach(function (w) { fat[nz(w)] = 1; });
-    PCMD = { amen: nz('آمين'), dal: nz('الضالين'), allah: nz('الله'), akbar: nz('أكبر'), salam: nz('السلام'), alaykum: nz('عليكم'), liman: nz('لمن'), hamidah: nz('حمده'), rabbana: nz('ربنا'), walak: nz('ولك'), lak: nz('لك'), hamd: nz('الحمد'), done: [nz('انتهيت'), nz('انتهينا')], fat: fat };
+    PCMD = { amen: nz('آمين'), dal: nz('الضالين'), allah: nz('الله'), wallah: nz('والله'), rahma: nz('ورحمة'), akbar: nz('أكبر'), salam: nz('السلام'), alaykum: nz('عليكم'), liman: nz('لمن'), hamidah: nz('حمده'), rabbana: nz('ربنا'), walak: nz('ولك'), lak: nz('لك'), hamd: nz('الحمد'), done: [nz('انتهيت'), nz('انتهينا')], fat: fat };
     return PCMD;
   }
-  function prIsAmen(t) { var C = prCmd(); return t === C.amen || (t.length >= 3 && t.length <= 5 && prLev(t, C.amen) <= 1 && /م/.test(t)) || (t.length > C.dal.length && t.length <= C.dal.length + 4 && t.slice(-C.amen.length) === C.amen && /لين/.test(t)); }
-  function prIsAkbar(t) { var C = prCmd(); return t === C.akbar || (t.length >= 3 && t.length <= 5 && prLev(t, C.akbar) <= 1 && /كب|بر/.test(t)); }
+  function prIsAmen(t, p) { var C = prCmd(); return t === C.amen || (/ضلين|دلين/.test(p || '') && t.length >= 3 && t.length <= 5 && prLev(t, C.amen) <= 1) || (t.length > C.dal.length && t.length <= C.dal.length + 4 && t.slice(-C.amen.length) === C.amen && /لين/.test(t)); }
   function prIsAllah(t) { var C = prCmd(); return t === C.allah || t === 'له' || (t.length >= 2 && t.length <= 4 && prLev(t, C.allah) <= 1 && /له/.test(t)); }
   /* الأوامر في نص واحد : A آمين، K تكبير، S «سمع الله لمن حمده» أو «ربنا ولك الحمد»، T «السلام عليكم»، X «انتهيت».
-     exact للقراءات البديلة : صيغ تامة فقط */
+     exact للقراءات البديلة : صيغ تامة فقط.
+     v2.32.0 (N27) — K كل «أكبر» (للعدّ والشاشة مظلمة)، وP «الله أكبر» كلمتين تامتين (وحدها تُقبل أثناء قراءة الورد) : ففي القرآن مئات الكلمات
+     على بعد حرف واحد من «أكبر» و«آمين» (كفر، كبير، خبر، مبين، مهين…)، وW التسليم بـ«ورحمة» (وحده يُقبل أثناء القراءة) */
   function prFind(tk, exact) {
-    var C = prCmd(), o = { A: [], K: [], S: [], H: [], T: [], X: [] }, i;
+    var C = prCmd(), o = { A: [], K: [], P: [], S: [], H: [], T: [], W: [], X: [] }, i;
     for (i = 0; i < tk.length; i++) {
       var t = tk[i], p = i ? tk[i - 1] : '';
-      if (exact ? t === C.amen : prIsAmen(t)) o.A.push(i);
-      if (t === C.akbar || (!exact && p && prIsAllah(p) && prIsAkbar(t))) o.K.push(i);
+      if (exact ? t === C.amen : prIsAmen(t, p)) o.A.push(i);
+      if (t === C.akbar) { o.K.push(i); if (p && (exact ? p === C.allah || p === C.wallah : prIsAllah(p))) o.P.push(i); }
       if (t === C.hamidah && p === C.liman) o.S.push(i);
       if (t === C.hamd && (p === C.walak || p === C.lak) && i > 1 && tk[i - 2] === C.rabbana) o.H.push(i);
       if (t === C.alaykum && p === C.salam) o.T.push(i);
+      if (t === C.rahma && p === C.alaykum && i > 1 && tk[i - 2] === C.salam) o.W.push(i);
       if (C.done.indexOf(t) >= 0) o.X.push(i);
     }
     return o;
@@ -1469,7 +1471,7 @@
      وإن نقص العدد (كلمة محاها التصحيح) واستقرّ ثانية، صار الأقلّ هو الأساس فلا تضيع المرة التالية */
   function prEvents(toks, groups) {
     var f = prFind(toks, false), now = Date.now(), ev = [];
-    ['A', 'K', 'S', 'H', 'T', 'X'].forEach(function (k) {
+    ['K', 'P', 'A', 'S', 'H', 'T', 'W', 'X'].forEach(function (k) {
       var n = f[k].length, s = 0, i, x;
       (groups || []).forEach(function (g) { var m = 0; for (i = 0; i < g.length; i++) m = Math.max(m, prAltCount(g[i])[k]); s += m; });
       var cnt = Math.max(n, s), lo = PR.low[k];
@@ -1611,7 +1613,7 @@
   function prOpen(why, at) {
     var L = window.__LIVETS;
     if (PR.phase === 'idle' || PR.phase === 'post') PR.rk = 1; else if (PR.phase === 'down') PR.rk++;
-    PR.phase = 'read'; PR.st = 'read'; PR.pend = null; PR.litT = Date.now(); PR.mOff = PR.len || 0; PRM.hold = 0; PRM.touched = false;
+    PR.phase = 'read'; PR.st = 'read'; PR.pend = PR.tent = null; PR.litT = Date.now(); PR.mOff = PR.len || 0; PRM.hold = 0; PRM.touched = false;
     if (at != null) L.setPos(at); else L.resync();
     PR.openQ = L.pos();
     if (why === 'sure') { PRM.fatEnd = Date.now() + prFat() * 1000; PRM.mode = 'fat'; } else if (why === 'timer') PRM.mode = 'still'; else prVoice();
@@ -1629,7 +1631,7 @@
     return q;
   }
   function prSave(q) { var L = window.__LIVETS, R = prAyaOf(q >= L.count() ? L.count() - 1 : q); PR.rak++; if (R && R.page && (!REC || recCmp(R, REC) !== 0)) applyRec(R, 'pray'); }
-  function prDown() { PR.phase = PR.how === 'takbir' && PR.rk >= prRk() ? 'post' : 'down'; PR.c = 0; PR.lastK = Date.now(); }
+  function prDown() { PR.stopT = Date.now(); PR.phase = PR.how === 'takbir' && PR.rk >= prRk() ? 'post' : 'down'; PR.c = 0; PR.lastK = Date.now(); }
   function prStop(cap, doubt) {
     var L = window.__LIVETS; if (PRM.mode === 'voice') L.alignTo(cap == null || cap === Infinity ? (PR.len || 0) : cap);
     prLoopStop(); var q = prStopAt();
@@ -1639,7 +1641,7 @@
     if (!doubt && q >= L.count()) prEnd(true);
   }
   function prCommit() { var L = window.__LIVETS; L.setPos(PR.pend); prSave(PR.pend); PR.pend = null; prDown(); }
-  function prSalam() { prLoopStop(); PR.pend = null; PR.pn++; PR.phase = 'idle'; PR.rk = 0; PR.c = 0; PR.st = 'wait'; PR.mOff = PR.len || 0; window.__LIVETS.resync(); prPaint(); }
+  function prSalam() { PR.salT = Date.now(); prLoopStop(); PR.pend = PR.tent = null; PR.pn++; PR.phase = 'idle'; PR.rk = 0; PR.c = 0; PR.st = 'wait'; PR.mOff = PR.len || 0; window.__LIVETS.resync(); prPaint(); }
   function prEnd(reachedEnd) {
     var L = window.__LIVETS; PR.ending = true; prLoopStop(); clearInterval(PR.tick); if (L && L.isOn() && L.adapter() === PRAY) L.stop(true); PR.ending = false; prRestore();
     PR.st = 'off'; PR.need = false; ['prayOv', 'prKbr', 'prMode'].forEach(function (x) { if ($(x)) $(x).hidden = true; });
@@ -1657,8 +1659,11 @@
   /* أمر سُمع */
   function prOn(e) {
     var tk = PR.how === 'takbir', p = PR.phase, k = e.k, now = Date.now();
-    if (k === 'X') { if (p === 'idle') prEnd(false); return; }
-    if (k === 'T') { if (tk ? p !== 'idle' : p === 'down') prSalam(); return; }
+    if (k === 'X') { if (p === 'idle' && PR.salT && now - PR.salT < 180000) prEnd(false); return; } /* N27 : لا تُنهي الوضع إلا بعد تسليم مسموع في الدقائق الثلاث الأخيرة، فـ«أأنذرتهم» قد تُسمع «انتهيت» */
+    var flow = p === 'read' && (PRM.mode === 'voice' || PRM.mode === 'auto'); /* في أثناء قراءة الورد لا تُقبل إلا الصيغ التامة */
+    if (k === 'W') { if (flow) prSalam(); return; }
+    if (k === 'T') { if (flow) return; if (tk ? p !== 'idle' : p === 'down') prSalam(); return; }
+    if (PR.tent && (k === 'P' || k === 'S' || k === 'H')) { prTentGo(); p = PR.phase; if (k !== 'P') return; k = 'K'; }
     if (k === 'S' || k === 'H') { if (p === 'read') prStop(e.i === Infinity ? null : e.i - 3, false); else if (p === 'susp') { prCommit(); prPaint(); } return; }
     if (k === 'A') {
       if (p === 'read') { if (PRM.mode === 'fat') { window.__LIVETS.resync(); prVoice(); } } /* والنص ثابت بالوقت : قد تكون «آمين» في دعاء السجود، فلا يتحرك */
@@ -1667,11 +1672,13 @@
       return;
     }
     /* التكبير */
+    if (k === 'K' && p === 'read') return;
+    if (k === 'P' && p !== 'read') return;
     if (p === 'read') {
       if (prTextAkbar()) return; /* «ولذكر الله أكبر» في نص الورد نفسه */
       if (tk && PRM.mode === 'fat') { PRM.fatEnd = now + prFat() * 1000; return; } /* قبل القراءة : قيام لا ركوع */
       if (PRM.mode === 'still') { if (now - PR.litT < PRC.ghost) { PR.litT = now; PRM.fatEnd = now + prFat() * 1000; prSetMode('fat'); } else prStop(null, true); return; }
-      prStop(e.i === Infinity ? null : e.i - 1, false); return;
+      PR.tent = { t: now, cap: e.i === Infinity ? null : e.i - 1 }; PR.mOff = PR.len || 0; return; /* تأكيد : لا تُظلم الشاشة إلا إن لم تتبعه كلمات من الورد */
     }
     if (!tk) return;
     PR.lastK = now;
@@ -1681,10 +1688,12 @@
     if (p === 'post') { if (PR.c >= 5) { PR.pn++; prOpen('sure'); } return; } /* فات التسليم : الخامسة إحرام جديد */
     if (PR.c >= prNeed()) prOpen('sure');
   }
+  function prTentGo() { var c = PR.tent.cap; PR.tent = null; prStop(c, false); }
   function prNeed() { return PR.rk === 2 && prRk() > 2 ? 5 : 4; } /* بعد الثانية في الثلاثية والرباعية : جلوس للتشهّد ثم قيام */
-  function prTextAkbar() { var L = window.__LIVETS, C = prCmd(), q = PRM.mode === 'auto' ? Math.floor(PRM.vp) : L.pos(), a = PRM.mode === 'auto' ? 30 : 3; if (PRM.mode === 'fat' || PRM.mode === 'still') return false; for (var j = Math.max(1, q - a); j < q + 15; j++) { var r = L.ref(j); if (r && r.s === C.akbar && prIsAllah(L.ref(j - 1).s)) return true; } return false; }
+  function prTextAkbar() { var L = window.__LIVETS, C = prCmd(), au = PRM.mode === 'auto', q = au ? Math.floor(PRM.vp) : L.pos(), a = au ? 30 : 3; if (!au && PRM.mode !== 'voice') return false; for (var j = Math.max(1, q - a); j < q + 15; j++) { var r = L.ref(j); if (r && r.s === C.akbar && prIsAllah(L.ref(j - 1).s)) return true; } return false; }
   function prTick() {
     if (PR.st === 'off') return; var now = Date.now();
+    if (PR.tent && now - PR.tent.t > 1200) { prTentGo(); return; }
     if (PR.st === 'read' && PRM.mode === 'fat' && now >= PRM.fatEnd) { prFatOver(); return; }
     if (PR.st === 'read' && PRM.mode === 'fat') prModePaint(); /* العدّ التنازلي */
     if (PR.how !== 'takbir') return;
@@ -1694,7 +1703,7 @@
   var PRAY = {
     id: 'pray', unit: 'الورد', silent: true, noJudge: true, keepAlive: true, startToast: null,
     body: function () { return $('rBody'); },
-    hold: function () { return PR.st !== 'read' || PRM.mode !== 'voice'; },
+    hold: function () { return PR.st !== 'read' || !!PR.tent || PRM.mode !== 'voice'; },
     follow: function () { return !prSlide(); }, /* الحلقة هي التي تحرّك النص */
     setup: function () {
       setRHide(true); setRHide(false); /* تقسيم الآيات إلى كلمات، والنص ظاهر */
@@ -1726,7 +1735,8 @@
       for (i = 0; i < ev.length; i++) { prOn(ev[i]); if (PR.st === 'off') return; }
       if (!ev.length) {
         var q = L.pos();
-        if (PR.st === 'read' && PRM.mode !== 'voice') {
+        if (PR.tent) { var tp = prFind(toks, false).P, mo = PR.mOff; if (tp.length) PR.mOff = 0; var tm = prMatch(tp.length ? toks.slice(tp[tp.length - 1] + 1) : toks, q - 3, q + 12, q); if (tp.length) PR.mOff = mo; if (tm >= 0) { PR.tent = null; PRM.tLast = performance.now(); prModePaint(); } } /* أكمل القراءة : لم يكن تكبيرا */
+        else if (PR.st === 'read' && PRM.mode !== 'voice') {
           var au = PRM.mode === 'auto'; m = prMatch(toks, q, au ? Math.floor(PRM.vp) + 15 : q + 15, au ? Math.floor(PRM.vp) - 2 : null);
           if (m >= 0) { L.setPos(m); prVoice(); }
           else if (PRM.mode === 'still' && prFatiha(toks)) { PRM.fatEnd = Date.now() + prFat() * 1000; PR.mOff = toks.length; prSetMode('fat'); }
@@ -1734,7 +1744,15 @@
             var tail = toks.slice(Math.max(PR.mOff, toks.length - 4)), f = tail.filter(function (w) { return C.fat[w]; }).length;
             if (tail.length >= 3 && f >= 3) PRM.fatEnd = Math.max(PRM.fatEnd, Date.now() + 8000);
           }
-        } else if (PR.st === 'wait' && PR.how === 'takbir' && (PR.phase === 'idle' || (PR.phase === 'down' && PR.c >= 1))) { m = prMatch(toks, q, q + 15, null); if (m >= 0) prOpen('voice', m); else if (PR.phase === 'down' && PR.c >= 2 && prFatiha(toks)) prOpen('sure'); }
+        } else if (PR.st === 'wait') {
+          /* العودة وحده : كلمات متتالية من الورد والشاشة مظلمة تعيده، في الطريقتين. فإن أُظلمت خطأ قبل قليل عُدّت الركعة نفسها */
+          var undo = (PR.phase === 'down' || PR.phase === 'post') && !PR.c && Date.now() - PR.stopT < 25000;
+          if (undo || PR.phase === 'down' || PR.phase === 'idle') {
+            m = prMatch(toks, undo ? q - 6 : q, q + 15, null);
+            if (m >= 0) { if (undo) { PR.phase = 'undo'; PR.rak--; } prOpen('voice', m); }
+            else if (PR.how === 'takbir' && PR.phase === 'down' && PR.c >= 2 && prFatiha(toks)) prOpen('sure');
+          }
+        }
       }
       if (PR.st === 'wait') prPaint(); else prModePaint();
     },
@@ -1771,7 +1789,7 @@
     $('prGo').onclick = function () {
       L.setConsent(); closeModal();
       if (L.isOn()) L.stop(true);
-      PR.how = prHow(); PR.st = 'wait'; PR.phase = 'idle'; PR.rk = PR.c = PR.rak = PR.pn = PR.mOff = PR.len = 0; PR.seen = {}; PR.low = {}; PR.pend = null; PR.need = false; PR.lis = 'starting'; PR.err = ''; PR.heard = ''; PR.t0 = Date.now(); PR.startLbl = REC && REC.k ? prLbl(REC) : '';
+      PR.how = prHow(); PR.st = 'wait'; PR.phase = 'idle'; PR.rk = PR.c = PR.rak = PR.pn = PR.mOff = PR.len = 0; PR.seen = {}; PR.low = {}; PR.pend = PR.tent = null; PR.salT = 0; PR.need = false; PR.lis = 'starting'; PR.err = ''; PR.heard = ''; PR.t0 = Date.now(); PR.startLbl = REC && REC.k ? prLbl(REC) : '';
       PRM.rate = 2; clearInterval(PR.tick); PR.tick = setInterval(prTick, 400);
       prApplySettings(); prWake(); prPaint(); L.start(PRAY);
     };
