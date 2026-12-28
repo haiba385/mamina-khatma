@@ -292,11 +292,11 @@
   }
   /* v2.35.0 — إملاء عام (لميزة «اتلُ آية») : cb(النص المتراكم، مؤكَّد)، st(الحالة، رسالة). يعيد دالة الإيقاف */
   function dictate(cb, st) {
-    if (on) stop(true); if (useQ()) { QE().setNear(null); QE().setMark(null); QE().setLog(log); QE().prepare(); } var live2 = true, r = null, acc = '', cur = '', fails = 0; LOG = []; logT = Date.now(); langI = 0;
+    if (on) stop(true); if (useQ()) { QE().setNear(null); QE().setMark(null); QE().setLog(log); QE().prepare(); } var live2 = true, sid = 0, r = null, acc = '', cur = '', fails = 0; LOG = []; logT = Date.now(); langI = 0;
     function go() {
-      if (!live2) return; r = new (engine())(); var me = r; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; sawInt = false;
+      if (!live2) return; sid++; r = new (engine())(); var me = r; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; sawInt = false;
       r.onstart = r.onaudiostart = function () { if (live2 && me === r) st('on'); };
-      r.onresult = function (ev) { if (!live2 || me !== r) return; fails = 0; var S = fold(ev.results); if (!S.length) return; cur = S.map(function (x) { return x.t; }).join(' '); log('res', cur.slice(-70)); cb(acc + ' ' + cur, S[S.length - 1].settled); };
+      r.onresult = function (ev) { if (!live2 || me !== r) return; fails = 0; var S = fold(ev.results); if (!S.length) return; cur = S.map(function (x) { return x.t; }).join(' '); log('res', cur.slice(-70)); cb(acc + ' ' + cur, S[S.length - 1].settled, cur, sid); };
       r.onerror = function (ev) {
         var c = ev && ev.error; log('error', c); if (c === 'no-speech' || c === 'aborted') return;
         if (c === 'language-not-supported' && langI < LANGS.length - 1) { langI++; return; }

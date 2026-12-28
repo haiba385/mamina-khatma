@@ -668,11 +668,32 @@
     saveT(); updTsb();
     if (g && T.n[it.id] % g === 0) {
       if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime();
-      if (g >= 11) { TSB_PAUSE = it.id; window.__TSB_QUIET = Date.now() + 600; var pb = tsbPauseEl(); $('tsbPauseT').textContent = '✓ اكتمل ' + g + ' — توقّف العدّ'; pb.hidden = false; }
+      if (g >= 11 && !(window.__DV && window.__DV.isOn())) { TSB_PAUSE = it.id; window.__TSB_QUIET = Date.now() + 600; var pb = tsbPauseEl(); $('tsbPauseT').textContent = '✓ اكتمل ' + g + ' — توقّف العدّ'; pb.hidden = false; }
       else toast('اكتمل ' + g + ' — ' + it.t.split('،')[0]);
     } else if (T.hap !== false && T.tick !== false) vib(12);
     var b = $('tsbTap'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
   }
+  /* v2.36.0 — العدّ بالصوت في المسبحة : الذكر الجاري أولا، ثم بقية القائمة */
+  var DVT = {
+    items: function () { var c = curItem(); return [c].concat(T.list.filter(function (x) { return x !== c; })).map(function (x) { return { key: x.id, text: x.t }; }); },
+    count: function (n) { while (n-- > 0) tap(); }, change: function (k) { T.cur = k; saveT(); renderTasbih(); },
+    label: function () { return curItem().t.split('،')[0]; },
+    state: function (on) { $('tsbVoice').classList.toggle('on', on); $('tsbVoice').lastChild.textContent = on ? ' إيقاف العدّ بالصوت' : ' عدّ بالصوت'; }
+  };
+  $('tsbVoice').onclick = function () { if (TSB_PAUSE) { TSB_PAUSE = null; if ($('tsbPause')) $('tsbPause').hidden = true; } window.__DV.toggle(DVT); };
+  $('tsbVoiceO').onclick = function () { window.__DV.stop(); window.__DV.options(DVT); };
+  /* وفي أذكار الصباح والمساء والدعاء الجامع : الذكر الجاري، ثم الذكران المفتوحان بعده */
+  function dvNexts() { var k0 = ACTIVE, out = [], ch = chapterOf(seg), st = adkState()[seg]; ch.i.forEach(function (it, k) { if (out.length < 2 && (k0 == null || k > k0) && (st[it.key] || 0) < it.c && !isDeferred(st, it)) out.push(k); }); return out; }
+  var DVA = {
+    items: function () { if (seg === 'd' || !data) return []; if (ACTIVE == null) { var nx = PAUSE && PAUSE.next != null ? PAUSE.next : (nextOpen(null) ? +nextOpen(null).getAttribute('data-k') : null); if (nx == null) { setTimeout(function () { window.__DV.stop(); }, 0); return []; } setActive(nx); DVA.show(); }
+      var ch = chapterOf(seg); return [ACTIVE].concat(dvNexts()).map(function (k) { return { key: seg + k, text: ch.i[k].x, k: k }; }); },
+    show: function () { var el = $('adkList').querySelector('.dk[data-k="' + ACTIVE + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+    count: function (n) { while (n-- > 0 && ACTIVE != null) tapDhikr(ACTIVE, 1); }, change: function (key) { setActive(+key.slice(1)); DVA.show(); },
+    label: function () { return ACTIVE == null ? '' : 'الذكر ' + (ACTIVE + 1); },
+    state: function (on) { $('adkVoice').classList.toggle('on', on); $('adkVoice').lastChild.textContent = on ? ' إيقاف العدّ' : ' عدّ بالصوت'; }
+  };
+  $('adkVoice').onclick = function () { window.__DV.toggle(DVA); };
+  document.addEventListener('click', function (e) { if (window.__DV && window.__DV.isOn() && e.target.closest('[data-adk], #tabbar .tab, #adkPlayAll, #adkCont, [data-go]')) window.__DV.stop(); }, true);
   $('tsbTap').addEventListener('click', function (e) { if (Date.now() < (window.__TSB_QUIET || 0)) return; tap(e); });
   $('tsbUndo').onclick = function () { var it = curItem(); if (TSB_PAUSE === it.id) { TSB_PAUSE = null; if ($('tsbPause')) $('tsbPause').hidden = true; } if ((T.n[it.id] || 0) > 0) { T.n[it.id]--; T.tot[it.id] = Math.max(0, (T.tot[it.id] || 1) - 1); today().n = Math.max(0, today().n - 1); logAdd(it.id, -1); saveT(); updTsb(); } };
   $('tsbReset').onclick = function () { var it = curItem(); MK.confirmBox('تصفير عدّاد «' + it.t.split('،')[0] + '»؟ (يبقى المجموع محفوظا)', function () { T.n[it.id] = 0; if (TSB_PAUSE === it.id) { TSB_PAUSE = null; if ($('tsbPause')) $('tsbPause').hidden = true; } saveT(); updTsb(); }, 'تصفير'); };

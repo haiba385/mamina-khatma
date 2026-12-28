@@ -92,7 +92,8 @@
   }
   function tick() {
     if (!sess || !cur) return; var E; try { E = sess.evidence(); } catch (e) { return; }
-    if (E.length > ev0) { var nowF = 0; for (; ev0 < E.length; ev0++) { var x = E[ev0]; if (x.posteriors) { nowF = x.posteriors.startFrame + x.posteriors.nFrames; x.posteriors = undefined; } (x.phonemes || []).forEach(function (p) { while (PHN.length && PHN[PHN.length - 1].start >= p.start) PHN.pop(); PHN.push(p); }); } tick.f = nowF || tick.f; if (PHN.length > 90) PHN = PHN.slice(-60); phrases(tick.f || 0); }
+    if (E.length > ev0) { var nowF = 0; for (; ev0 < E.length; ev0++) { var x = E[ev0]; if (x.posteriors) { nowF = x.posteriors.startFrame + x.posteriors.nFrames; x.posteriors = undefined; } (x.phonemes || []).forEach(function (p) { while (PHN.length && PHN[PHN.length - 1].start >= p.start) PHN.pop(); PHN.push(p); }); } tick.f = nowF || tick.f; if (rawF) { if (PHN.length > 900) PHN = PHN.slice(-700); } else { if (PHN.length > 90) PHN = PHN.slice(-60); phrases(tick.f || 0); } }
+    if (rawF) { rawF(PHN); return; }
     if (cur) cur._tick();
   }
 
@@ -109,6 +110,9 @@
       if (this.dead || !this.t.length) return; var q = Date.now() - this.last; if (q < (this.t.length > 40 ? 350 : 1600) && this.t.length < 80) return;
       this._emit(true); if (this.dead) return; this.dead = true; if (cur === this) cur = null; if (this.onend) this.onend(); }
   };
-  window.__QE = { SR: QSR, supported: supported, want: want, ready: function () { return !!T; }, had: function () { return MK.LS.get('mk_qe_ok') === '1'; }, load: load, prepare: prepare, close: close,
-    setNear: function (f) { near = f; }, setMark: function (f) { onMark = f; }, setLog: function (f) { LOGF = f; }, use: function (on) { MK.LS.set('mk_lt_eng', on ? 'q' : 'b'); }, _clips: function (c) { clips = c; }, _t: { phr: function (list, f) { PHN = list; phEnd = -1; phrases(f); return lastPhr.n; }, toG: function (s, a, w) { var g = toG(s, a, w); return g == null ? null : W[s][g]; }, ev: onEv, fake: function (t) { T = t; } } };
+  /* أصوات الحروف مباشرة (لعدّ الأذكار بالصوت) */
+  var rawF = null;
+  function raw(cb, st) { near = null; onMark = null; prepare(); var r = new QSR(); r._add = r._tick = function () { }; r.onstart = function () { PHN = []; rawF = cb; st('on'); }; r.onerror = function (e) { st('err', e.error === 'not-allowed' ? 'لم يُسمح بالميكروفون.' : 'تعذّر فتح الميكروفون.'); }; r.start(); return function () { rawF = null; r.abort(); }; }
+  window.__QE = { SR: QSR, raw: raw, supported: supported, want: want, ready: function () { return !!T; }, had: function () { return MK.LS.get('mk_qe_ok') === '1'; }, load: load, prepare: prepare, close: close,
+    setNear: function (f) { near = f; }, setMark: function (f) { onMark = f; }, setLog: function (f) { LOGF = f; }, use: function (on) { MK.LS.set('mk_lt_eng', on ? 'q' : 'b'); }, _clips: function (c) { clips = c; }, _t: { phr: function (list, f) { PHN = list; phEnd = -1; phrases(f); return lastPhr.n; }, toG: function (s, a, w) { var g = toG(s, a, w); return g == null ? null : W[s][g]; }, ev: onEv, phs: function () { return PHN.map(function (x) { return x.p; }).join(''); }, fake: function (t) { T = t; } } };
 })();

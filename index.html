@@ -204,7 +204,7 @@ window.addEventListener('load', function () {
       <div id="adkPane">
       <div class="adk-head card">
         <div class="adk-prog"><div class="adk-bar" id="adkBar"></div></div>
-        <div class="adk-meta"><span id="adkCount"></span><span class="adk-btns"><button class="pill-btn" id="adkCont"><svg class="ico"><use href="#i-list"/></svg> قراءة متتالية</button><button class="pill-btn" id="adkPlayAll"><svg class="ico"><use href="#i-play"/></svg> استماع للكل</button><button class="link sm" id="adkReset">إعادة البدء</button></span></div>
+        <div class="adk-meta"><span id="adkCount"></span><span class="adk-btns"><button class="pill-btn dv-pill" id="adkVoice"><svg class="ico"><use href="#i-mic"/></svg><span> عدّ بالصوت</span></button><button class="pill-btn" id="adkCont"><svg class="ico"><use href="#i-list"/></svg> قراءة متتالية</button><button class="pill-btn" id="adkPlayAll"><svg class="ico"><use href="#i-play"/></svg> استماع للكل</button><button class="link sm" id="adkReset">إعادة البدء</button></span></div>
         <p class="note" id="adkNote"></p>
       </div>
       <div id="adkList"></div>
@@ -234,6 +234,7 @@ window.addEventListener('load', function () {
           <span class="tsb-num" id="tsbNum">0</span>
           <span class="tsb-of" id="tsbOf"></span>
         </button>
+        <div class="dv-row"><button class="btn dv-btn" id="tsbVoice"><svg class="ico"><use href="#i-mic"/></svg><span> عدّ بالصوت</span></button><button class="btn ghost dv-opt" id="tsbVoiceO" aria-label="خيارات العدّ بالصوت"><svg class="ico"><use href="#i-sliders"/></svg></button></div>
         <div class="tsb-tools">
           <button class="btn ghost sm" id="tsbMove" aria-label="تحريك الزر"><svg class="ico"><use href="#i-move"/></svg></button>
           <button class="btn ghost sm" id="tsbFull" aria-label="اللمس في أي مكان"><svg class="ico"><use href="#i-expand"/></svg></button>
@@ -351,6 +352,7 @@ window.addEventListener('load', function () {
 </script>
 <script defer src="/lock.js?v=2.36.0"></script>
 <script defer src="/app.js?v=2.36.0"></script>
+<script defer src="/dhikrvoice.js?v=2.36.0"></script>
 <script defer src="/adhkar.js?v=2.36.0"></script>
 <script defer src="/pagelayout.js?v=2.36.0"></script>
 <script defer src="/hifz.js?v=2.36.0"></script>

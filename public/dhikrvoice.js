@@ -1,0 +1,95 @@
+/* MAMINA-Khatma — عدّ الأذكار بالصوت (v2.36.0، بطلب Pr Ahmed 28/12/2026) : في المسبحة وفي بطاقات الأذكار.
+   كل مرة يُقال فيها الذكر تُحسب عدّة. يُقارَن هيكل الحروف المسموعة بهيكل الذكر، بتسامح مع الحروف المتقاربة، فلا يلزم أن تُكتب الكلمات صحيحة.
+   مع المحرّك القرآني : الحروف من الأصوات نفسها داخل الهاتف. ومع خدمة الهاتف : من النص الذي تكتبه. */
+(function () {
+  var MK = window.__MK; if (!MK) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var C = null, stopF = null, wake = null, used = -1, buf = [], lastNew = 0, seen = 0, sesId = 0, alt = { k: null, n: 0, t: 0 }, tm = null, total = 0;
+  var SUN = 'تثدذرزسشصضطظلن', NEAR = { 'س': 'صث', 'ص': 'س', 'ث': 'س', 'ت': 'طد', 'ط': 'ت', 'د': 'ضت', 'ض': 'دظ', 'ذ': 'زظد', 'ز': 'ذظ', 'ظ': 'ضذز', 'ه': 'ح', 'ح': 'هع', 'ك': 'ق', 'ق': 'كغ', 'ع': 'حء', 'غ': 'قخ', 'خ': 'غ', 'ن': 'م', 'م': 'ن' };
+  function wt(c) { return c === 'ء' ? 0.35 : c === 'و' || c === 'ي' ? 0.5 : 1; }
+  function sub(a, b) { return a === b ? 0 : (NEAR[a] || '').indexOf(b) >= 0 ? 0.45 : Math.max(0.7, Math.max(wt(a), wt(b))); }
+  function squeeze(s) { return s.replace(/(.)\1+/g, '$1'); }
+  /* هيكل النص : الحروف الساكنة كما تُنطق (دون حروف المدّ، ولا ألف الوصل، ولا لام الشمسية) */
+  function letters(text) {
+    var t = String(text).replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/[\uFD3E\uFD3F{}«»"0-9\u0660-\u0669]/g, ' ').normalize('NFC'), voc = /[\u064B-\u0652]/.test(t), o = '';
+    t.split(/[^\u0621-\u0652\u0670\u0671]+/).forEach(function (w) {
+      if (!w) return; w = w.replace(/\u0640/g, ''); var L = [];
+      for (var i = 0; i < w.length; i++) { var c = w[i]; if (/[\u064B-\u0652\u0670]/.test(c)) { if (L.length) L[L.length - 1].h += c; } else L.push({ c: c, h: '' }); }
+      var st = 0; if (L.length > 2 && /[اٱ]/.test(L[0].c) && L[1].c === 'ل') st = L[2].c !== 'ل' && SUN.indexOf(L[2].c) >= 0 && (/\u0651/.test(L[2].h) || !voc) ? 2 : 1;
+      for (i = st; i < L.length; i++) {
+        c = L[i].c; var h = L[i].h, p = i ? L[i - 1].h : '';
+        if (/[أإؤئء]/.test(c)) { o += 'ء'; continue; } if (c === 'آ') { o += 'ء'; continue; } if (/[اٱى]/.test(c)) continue;
+        if (c === 'و' && !h && (/\u064F/.test(p) || !voc)) { if (!voc && i === 0) o += 'و'; continue; } if (c === 'ي' && !h && (/\u0650/.test(p) || !voc)) { if (!voc && i === 0) o += 'ي'; continue; }
+        o += c === 'ة' ? 'ت' : c; if (/[\u064B-\u064D]/.test(h) && i < L.length - 1) o += 'ن';
+      }
+    });
+    return squeeze(o);
+  }
+  /* أصوات المحرّك القرآني ← حروف */
+  var FOLD = { 'ɫ': 'ل', 'ʀ': 'ر', 'ŋ': 'ن', 'ɱ': 'م', 'Q': 'ق', 'T': 'ط', 'B': 'ب', 'J': 'ج', 'D': 'د' }, VOW = 'aiuāīū§';
+  function phon(list) { var o = []; list.forEach(function (x) { if (VOW.indexOf(x.p) >= 0) return; var f = FOLD[x.p] || x.p; if (o.length && o[o.length - 1].f === f) { o[o.length - 1].e = x.end; return; } o.push({ f: f, e: x.end }); }); return o; }
+  function limit(P) { return Math.max(0.9, P.length * (P.length > 30 ? 0.36 : P.length > 12 ? 0.3 : 0.22)); }
+  /* أول مرة يرد فيها الذكر P داخل S (بداية حرّة) : نهايته، أو -1. open : قد يأتي المزيد، فلا يُحكم على ما ينتهي في آخر المسموع إلا إن طابق جيدا */
+  function first(P, S, open) {
+    var m = P.length, n = S.length, lim = limit(P), p = [], c, i, j; if (!m || !n) return -1; for (j = 0; j <= n; j++) p[j] = 0;
+    for (i = 1; i <= m; i++) { c = [p[0] + wt(P[i - 1])]; for (j = 1; j <= n; j++) c[j] = Math.min(p[j] + wt(P[i - 1]), c[j - 1] + wt(S[j - 1]), p[j - 1] + sub(P[i - 1], S[j - 1])); p = c; }
+    for (j = 1; j <= n; j++) if (p[j] <= lim) { var b = j; for (i = j + 1; i <= Math.min(n, j + Math.max(2, Math.ceil(m * 0.3))); i++) if (p[i] < p[b] - 1e-9) b = i; if (open && b === n && p[b] > lim * 0.34) return -1; return b; }
+    return -1;
+  }
+  function countIn(P, S) { var k = 0, e, s = S; while ((e = first(P, s, false)) > 0) { k++; s = s.slice(e); } return k; }
+
+  function hit(it, other) {
+    if (!other) { alt.n = 0; total++; C.count(1); return; }
+    /* ذكر آخر من القائمة : ينتقل إليه إن قيل مرتين متتاليتين (أو مرة إن كان طويلا) */
+    if (alt.k !== it.key || Date.now() - alt.t > 15000) alt = { k: it.key, n: 0, t: 0 }; alt.n++; alt.t = Date.now();
+    if (alt.n >= (it.p.length >= 12 ? 1 : 2)) { var n = alt.n; alt = { k: null, n: 0, t: 0 }; C.change(it.key); total += n; C.count(n); }
+  }
+  function patterns() { var a = C.items(); return a.map(function (x) { if (!C.pc[x.key] || C.pc[x.key].t !== x.text) C.pc[x.key] = { t: x.text, p: letters(x.text) }; return { key: x.key, p: C.pc[x.key].p }; }).filter(function (x) { return x.p.length > 1; }); }
+  /* بحث في المسموع غير المحسوب : الذكر الجاري أولا، ثم غيره */
+  function scan(S, open, cut) {
+    for (var g = 0; g < 12; g++) {
+      var ps = patterns(); if (!ps.length || !S.length) return S; var e = first(ps[0].p, S, open), it = ps[0], other = false;
+      for (var i = 1; i < ps.length && e < 0; i++) { if (ps[i].p.length < 5) continue; var e2 = first(ps[i].p, S, open); if (e2 > 0) { e = e2; it = ps[i]; other = true; } }
+      if (e < 0) return S; cut(e); S = S.slice(e); hit(it, other); if (!C) return '';
+    }
+    return S;
+  }
+  function onPhon(list) {
+    if (!C) return; var L = list.filter(function (x) { return x.start > used; }), o = phon(L), k = L.length ? L[L.length - 1].end : 0; if (k !== onPhon.k) { onPhon.k = k; lastNew = Date.now(); }
+    if (!o.length) return; var S = o.map(function (x) { return x.f; }).join('');
+    scan(S, Date.now() - lastNew < 320, function (e) { used = o[e - 1].e; o = o.slice(e); });
+    if (C) say();
+  }
+  function onText(text, settled, cur, id) {
+    if (!C) return; if (id !== sesId) { sesId = id; seen = 0; onText.other = {}; }
+    /* الخدمة لا تكتب الهمزات بانتظام : تُحذف من الجانبين */
+    var nh = function (x) { return squeeze(x.replace(/ء/g, '')); }, S = nh(letters(cur)), ps = patterns().map(function (x) { return { key: x.key, p: nh(x.p) }; }); if (!ps.length) return; var k = countIn(ps[0].p, S), base = onText.key === ps[0].key ? seen : 0; if (onText.key !== ps[0].key) { onText.key = ps[0].key; if (onText.sw === id) base = k; }
+    if (k > base) { for (var i = base; i < k; i++) hit(ps[0], false); }
+    else if (!k) for (var j = 1; j < ps.length; j++) { if (ps[j].p.length < 5) continue; var q = countIn(ps[j].p, S), was = (onText.other || {})[ps[j].key] || 0; if (q > was) { onText.other[ps[j].key] = q; for (i = was; i < q; i++) { hit(ps[j], true); if (!C) return; } if (patterns()[0].key === ps[j].key) { onText.key = ps[j].key; k = q; } break; } }
+    seen = Math.max(k, base); say();
+  }
+  function say(t, bad) {
+    var c = $('dvChip'); if (!C) { if (c) c.hidden = true; return; } if (!c) { c = document.createElement('div'); c.id = 'dvChip'; c.className = 'lt-chip dv-chip'; document.body.appendChild(c); }
+    c.hidden = false; c.classList.toggle('bad', !!bad); c.textContent = t || ('🎙 أسمعك: ' + C.label() + (total ? ' — حُسب ' + total : ''));
+  }
+  function stop() { var c = C; C = null; if (stopF) { try { stopF(); } catch (e) { } stopF = null; } clearTimeout(tm); if (wake) { try { wake.release(); } catch (e) { } wake = null; } if ($('dvChip')) $('dvChip').hidden = true; if (c && c.state) c.state(false); }
+  function run(cfg) {
+    var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; used = -1; buf = []; seen = 0; sesId = 0; total = 0; alt = { k: null, n: 0, t: 0 }; onText.other = {}; onText.key = null; onPhon.k = 0;
+    say('يشغّل الميكروفون…'); C.state(true);
+    var st = function (s, msg) { if (!C) return; if (s === 'on') say(); else { MK.toast(msg, 'error'); stop(); } };
+    stopF = L.wantQ() ? window.__QE.raw(onPhon, st) : L.dictate(onText, st);
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (C) wake = w; else w.release(); }, function () { }); } catch (e) { }
+  }
+  /* cfg : items() الجاري أولا ثم المرشّحون [{key,text}]، count(n)، change(key)، label()، state(on) */
+  function options(cfg) {
+    var L = window.__LIVETS;
+    MK.openModal('🎙 العدّ بالصوت', '<p>اذكر الله بصوت مسموع، فتُحسب كل مرة تقول فيها الذكر كاملا، دون لمس. ويبقى اللمس يعمل معه.</p><ul class="ab-list"><li>إن انتقلت إلى ذكر آخر من القائمة وقلته مرتين، انتقل العدّ إليه وحده.</li><li>إن زاد العدد أو نقص فصحّحه بـ«↶ تراجع» أو باللمس.</li></ul>' + L.engHTML() + '<button class="btn primary" id="dvGo" style="width:100%;margin-top:10px">▶ ابدأ</button>');
+    $('dvGo').onclick = function () { MK.LS.set('mk_dv_ok', '1'); L.setConsent(); MK.closeModal(); L.ensure(function () { run(cfg); }); };
+  }
+  function toggle(cfg) {
+    if (C) { stop(); return; } var L = window.__LIVETS; if (!L || !L.supported()) { if (L) L.notAvail('svc'); return; }
+    if (MK.LS.get('mk_dv_ok') !== '1') options(cfg); else L.ensure(function () { run(cfg); });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && C) stop(); });
+  window.__DV = { toggle: toggle, options: options, stop: stop, isOn: function () { return !!C; }, _t: { letters: letters, first: first, countIn: countIn, phon: phon } };
+})();

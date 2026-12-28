@@ -1049,3 +1049,12 @@ html.dark .af-hd{color:#bfccc6}
 .qe-pick{margin:8px 0 10px;width:100%}
 .qe-pick .d-seg{margin-top:6px}
 .qe-pick .note{margin:6px 0 0}
+/* ===== v2.36.0 — العدّ بالصوت ===== */
+.dv-row{display:flex;gap:8px;margin:4px 0 10px}
+.dv-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;background:#e8efe9;color:#0b4d31;border:1px solid #bfd6c8;font-weight:700}
+.dv-btn.on,.dv-pill.on{background:#0b4d31!important;color:#fff1c4!important}
+.dv-opt{width:52px;padding:0!important;display:grid;place-items:center}
+.dv-btn .ico,.dv-opt .ico{width:20px;height:20px}
+.dv-chip{bottom:calc(var(--tabh,70px) + env(safe-area-inset-bottom) + 10px)}
+body.adk-fs .dv-chip{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+html.dark .dv-btn{background:#182820;color:#cfebe3;border-color:#284333}

@@ -8,7 +8,14 @@
   try {
     localStorage.setItem('mk_lock_ask', 'never'); localStorage.setItem('mk_welcomed', '1');
     f.src = '/?qeclip=' + clip; await new Promise(function (r) { f.onload = r; }); await W(1500); var w = f.contentWindow, d = w.document;
-    w.__QE.use(true); await w.__QE.load(); w.__MK.openPage(page); await W(2500);
+    w.__QE.use(true); await w.__QE.load();
+    if (P.get('dhikr')) { /* عدّ الأذكار بتسجيل : ?dhikr=tahlil&src=url,url */
+      w.localStorage.setItem('mk_dv_ok', '1'); w.__QE._clips(P.get('src').split(',').filter(function (u) { return /^https:\/\/(www\.hisnmuslim\.com|everyayah\.com)\//.test(u); }));
+      d.querySelector('#tabbar [data-tab=tasbih]').click(); await W(400); d.querySelector('[data-dh=' + P.get('dhikr').replace(/\W/g, '') + ']').click(); var ph = ''; var t0 = +d.getElementById('tsbNum').textContent;
+      d.getElementById('tsbVoice').click(); for (var z = 0; z < (+P.get('sec') || 25); z++) { await W(1000); ph = w.__QE._t.phs(); o.textContent = 'c ' + d.getElementById('tsbNum').textContent; }
+      o.textContent = 'DONE dhikr ' + d.getElementById('tsbText').textContent + ' counted ' + (d.getElementById('tsbNum').textContent - t0) + '\nphonemes: ' + ph; w.__DV.stop(); w.__QE.close(); return;
+    }
+    w.__MK.openPage(page); await W(2500);
     d.getElementById('rLive').click(); await W(300); d.getElementById('rLtGo').click(); var st, still = 0, last = '';
     for (var i = 0; i < 240 && still < 25; i++) { await W(1000); st = w.__LIVETS._state(); var k = st.q + ''; still = k === last ? still + 1 : 0; last = k; if (!st.on && i > 8) break; o.textContent = 'q ' + st.q + '/' + st.n + ' on ' + st.on; }
     var t = function (c) { return [].map.call(d.querySelectorAll('#rBody .' + c), function (e) { return e.textContent; }).join(' '); }, L = w.__LIVETS, r = L.ref(Math.max(0, L.pos() - 1));
