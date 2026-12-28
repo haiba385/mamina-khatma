@@ -1058,3 +1058,5 @@ html.dark .af-hd{color:#bfccc6}
 .dv-chip{bottom:calc(var(--tabh,70px) + env(safe-area-inset-bottom) + 10px)}
 body.adk-fs .dv-chip{bottom:calc(env(safe-area-inset-bottom) + 12px)}
 html.dark .dv-btn{background:#182820;color:#cfebe3;border-color:#284333}
+.dv-row .dv-btn{flex:1 1 auto!important;width:auto!important;white-space:nowrap;flex-direction:row!important}
+.dv-row .dv-opt{flex:0 0 54px!important;width:54px!important;min-width:0!important}

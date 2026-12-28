@@ -464,6 +464,7 @@ html.dark:not(.dark) .wbar #wBarT{color:#e4d8bc!important}
 html.dark .af-mic{background:#17261f;color:#cae9dc}
 html.dark .af-mic.ok{color:#dde4e1}
 html.dark .af-hd{color:#bfccc6}
+html.dark .dv-btn{background:#17261f;color:#cae9dc;border:1px solid #294032}
 html.dark, html.dark body{background:#262117!important}
 html.dark body{color:#dbe2de}
 html.dark .card{background:#192921!important;border:1px solid #433b2a!important}
