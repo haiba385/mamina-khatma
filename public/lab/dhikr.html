@@ -4,9 +4,9 @@
   try {
     var T = await __TILAWA.createTilawa({ telemetry: false, recordEvidence: true }); o.textContent = 'loaded';
     var run = (x, st) => { var s = new __STRETCH(1 / st), z = new Float32Array(x.length + 4000); z.set(x); return s.push(z); }; /* st>1 : أسرع */
-    for (var id of g('ids', '240')) {
+    for (var id of g('ids', '240')) { var seg = id.split(':')[1]; id = id.split(':')[0];
       var r = await fetch(/^\d{6}$/.test(id) ? 'https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/' + id + '.mp3' : 'https://www.hisnmuslim.com/audio/ar/' + id + '.mp3'), a = (await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await r.arrayBuffer())).getChannelData(0);
-      var pk = 0, i, b = 0, e = a.length - 1; for (i = 0; i < a.length; i++) pk = Math.max(pk, Math.abs(a[i])); while (Math.abs(a[b]) < pk * .04) b++; while (Math.abs(a[e]) < pk * .04) e--; a = a.slice(b, e + 1); if (P.get('cut')) { var ct = P.get('cut').split('-'); a = a.slice(a.length * ct[0], a.length * ct[1]); }
+      var pk = 0, i, b = 0, e = a.length - 1; for (i = 0; i < a.length; i++) pk = Math.max(pk, Math.abs(a[i])); while (Math.abs(a[b]) < pk * .04) b++; while (Math.abs(a[e]) < pk * .04) e--; a = a.slice(b, e + 1); if (seg) { seg = seg.split('-'); a = a.slice(seg[0] * 16, seg[1] ? seg[1] * 16 : a.length); }
       for (var sp of g('sp', '1')) for (var gap of g('gap', '0')) for (var st of g('st', '1')) {
         var u = +sp === 1 ? a : run(a, +sp), n = +(P.get('n') || 8), gs = Math.round(gap * 16), x = new Float32Array((u.length + gs) * n + 16000), nz = +(P.get('nz') || 0) * pk; for (i = 0; i < n; i++) x.set(u, (u.length + gs) * i + 4000); if (nz) for (i = 0; i < x.length; i++) x[i] += (Math.random() * 2 - 1) * nz;
         var s = T.startFreeRecitation(), S = new __STRETCH(+st), ph = [], ev = 0, t0 = performance.now();
