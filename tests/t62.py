@@ -12,7 +12,7 @@ async def main():
                 elif u.endswith('.woff2'): await route.fulfill(path=KF+'font/warsh.10.woff2',headers={'access-control-allow-origin':'*','content-type':'font/woff2'})
                 else: await route.abort()
             await ctx.route('https://cdn.jsdelivr.net/**',cdn)
-            await ctx.add_init_script("localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_view','%s');localStorage.setItem('cycle_start','2026-12-20');"%view)
+            await ctx.add_init_script("localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_view','%s');localStorage.setItem('cycle_start','2026-12-20');"%view)
             pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
             await pg.goto('http://localhost:8766/'); await pg.wait_for_timeout(1000)
             await pg.evaluate("window.__MK.openPage(1)"); await pg.wait_for_timeout(2500)

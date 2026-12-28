@@ -5,7 +5,7 @@ async def main():
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
     for dark in (0,1):
         c=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
-        await c.add_init_script("localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_theme','%s')"%('dark' if dark else 'light'))
+        await c.add_init_script("localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_theme','%s')"%('dark' if dark else 'light'))
         g=await c.new_page(); errs=[]; g.on('pageerror',lambda e:errs.append(str(e))); cdp=await c.new_cdp_session(g)
         await g.goto('http://localhost:8766/'); await g.wait_for_timeout(1500); await g.evaluate("document.querySelector('#tabbar [data-tab=adhkar]').click()"); await g.wait_for_timeout(700)
         k=await g.evaluate("+[].filter.call(document.querySelectorAll('#adkList .dk'),d=>/^100 /.test((d.querySelector('.dk-cnt')||{}).textContent||''))[0].dataset.k")

@@ -14,7 +14,7 @@ async def setup(p, init):
     srcs=[]
     async def hm(r): srcs.append(r.request.url); await r.fulfill(path='/home/claude/tests/s.mp3',headers={'content-type':'audio/mpeg'})
     await ctx.route('https://www.hisnmuslim.com/**',hm)
-    await ctx.add_init_script("if(!sessionStorage.s){localStorage.setItem('mk_lock_ask','never');"+init+";sessionStorage.s=1}")
+    await ctx.add_init_script("if(!sessionStorage.s){localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');"+init+";sessionStorage.s=1}")
     pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     return b,pg,errs,srcs
 async def state(pg):

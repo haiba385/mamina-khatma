@@ -9,7 +9,7 @@ async def main():
         ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2)
         async def tim(route): await route.fulfill(body=json.dumps(TIM),headers={'content-type':'application/json','access-control-allow-origin':'*'})
         await ctx.route('https://cdn.mp3quran.net/**',MP3); await ctx.route('https://www.mp3quran.net/**',tim)
-        await ctx.add_init_script("localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_view','big');localStorage.setItem('cycle_start','2026-12-22');")
+        await ctx.add_init_script("localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_view','big');localStorage.setItem('cycle_start','2026-12-22');")
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8766/'); await pg.wait_for_timeout(2500)
         await pg.reload(); await pg.wait_for_timeout(2000)   # SW controls page

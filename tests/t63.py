@@ -10,7 +10,7 @@ async def mk(b, view, night='0'):
         elif 'tafsir_api' in u: await route.fulfill(body=json.dumps({'text':'نص تجريبي للتفسير. '*120}),headers={'access-control-allow-origin':'*','content-type':'application/json'})
         else: await route.abort()
     await ctx.route('https://cdn.jsdelivr.net/**',cdn)
-    await ctx.add_init_script("localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_view','%s');localStorage.setItem('mk_night','%s');localStorage.setItem('cycle_start','2026-12-21');"%(view,night))
+    await ctx.add_init_script("localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_view','%s');localStorage.setItem('mk_night','%s');localStorage.setItem('cycle_start','2026-12-21');"%(view,night))
     pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     await pg.goto('http://localhost:8766/'); await pg.wait_for_timeout(1000)
     await pg.evaluate("window.__MK.openPage(1)"); await pg.wait_for_timeout(2500)

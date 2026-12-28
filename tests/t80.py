@@ -1,7 +1,7 @@
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 VIEW = sys.argv[1] if len(sys.argv)>1 else 'print'
-INIT = """localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_tip_inst','1');localStorage.setItem('mk_lt_ok','1');localStorage.setItem('cycle_start','2026-12-12');localStorage.setItem('mk_view','%s');
+INIT = """localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_tip_inst','1');localStorage.setItem('mk_lt_ok','1');localStorage.setItem('cycle_start','2026-12-12');localStorage.setItem('mk_view','%s');
 window.SpeechRecognition = function(){ window.__sr=this; this.start=function(){ window.__srStarts=(window.__srStarts||0)+1; }; this.abort=function(){}; };""" % VIEW
 def res(text, fin):
     return "(function(){var a=[{transcript:%s}];a.isFinal=%s;window.__sr.onresult({results:[a],resultIndex:0})})()" % (json.dumps(text), 'true' if fin else 'false')

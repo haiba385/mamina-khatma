@@ -1,6 +1,6 @@
 import asyncio, json
 from playwright.async_api import async_playwright
-INIT = """localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_tip_inst',String(Date.now()+9e9));localStorage.setItem('mk_lt_ok','1');localStorage.setItem('cycle_start','2026-12-25');localStorage.setItem('mk_view','big');
+INIT = """localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_tip_inst',String(Date.now()+9e9));localStorage.setItem('mk_lt_ok','1');localStorage.setItem('cycle_start','2026-12-25');localStorage.setItem('mk_view','big');
 window.SpeechRecognition = function(){ window.__sr=this; this.start=function(){ window.__srStarts=(window.__srStarts||0)+1; }; this.abort=function(){}; };"""
 def res(text, fin):
     return "(function(){var a=[{transcript:%s}];a.isFinal=%s;window.__sr.onresult({results:[a],resultIndex:0})})()" % (json.dumps(text), 'true' if fin else 'false')

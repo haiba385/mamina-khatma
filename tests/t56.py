@@ -9,7 +9,7 @@ async def main():
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         ctx=await b.new_context(viewport={'width':390,'height':700})
         await ctx.route('https://cdn.jsdelivr.net/**',lambda r: r.abort())
-        await ctx.add_init_script("localStorage.setItem('mk_lock_ask','never');if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('archived_khatmas',"+json.dumps(json.dumps(ARCH,ensure_ascii=False))+");}")
+        await ctx.add_init_script("localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('archived_khatmas',"+json.dumps(json.dumps(ARCH,ensure_ascii=False))+");}")
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8766/'); await pg.wait_for_timeout(1000)
         fn=await pg.evaluate("Object.keys(window.__MK||{}).filter(function(k){return /arch/i.test(k)})")

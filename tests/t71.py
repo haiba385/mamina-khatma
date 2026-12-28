@@ -4,7 +4,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         ctx=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
-        await ctx.add_init_script("localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('cycle_start','2026-12-22');localStorage.setItem('mk_tip_inst',String(Date.now()+9e9));")
+        await ctx.add_init_script("localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('cycle_start','2026-12-22');localStorage.setItem('mk_tip_inst',String(Date.now()+9e9));")
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
         await pg.clock.install(time=datetime.datetime(2026,12,23,10,0,0))
         await pg.goto('http://localhost:8766/'); await pg.clock.run_for(1500)

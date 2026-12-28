@@ -1,7 +1,9 @@
+import sys; sys.path.insert(0,__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'regression')); import run as _R
+_RT=_R.fake()
 # المحرّك القرآني : اختبار الوصلة بأحداث محاكاة بصيغة Tilawa (الموضع بترقيم حفص، وأصوات الحروف)
 import asyncio, json
 from playwright.async_api import async_playwright
-INIT="""localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lt_ok','1');localStorage.setItem('mk_lt_eng','q');localStorage.setItem('mk_qe_ok','1');localStorage.setItem('cycle_start','2026-12-28');delete window.SpeechRecognition;delete window.webkitSpeechRecognition;
+INIT="""localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lt_ok','1');localStorage.setItem('mk_lt_eng','q');localStorage.setItem('mk_qe_ok','1');localStorage.setItem('cycle_start','2026-12-28');delete window.SpeechRecognition;delete window.webkitSpeechRecognition;
 window.__fake={ev:[],t:0,f:0,startFreeRecitation:function(){var F=window.__fake;F.subs=[];F.ev=[];return {subscribe:function(f){F.subs.push(f)},evidence:function(){return F.ev},dispose:function(){},now:function(){return F.t}}},listen:function(s,o){window.__opens=(window.__opens||0)+1;return Promise.resolve({stop:function(){window.__closes=(window.__closes||0)+1;return Promise.resolve()}})}};
 window.__TILAWA={createTilawa:function(o){window.__opts=o;return Promise.resolve(window.__fake)},prepareMicrophone:function(){return {release:function(){}}}};
 window.__pos=function(s,a,w,sa,sw,st){var F=window.__fake;F.t+=350;F.subs.forEach(f=>f({type:'position',state:st||'locked',timeMs:F.t,observed:[{word:{surah:s,ayah:a,word:w},span:{start:{surah:s,ayah:sa||a,word:sw||1},end:{surah:s,ayah:a,word:w}},confidence:.9}]}))};
@@ -17,7 +19,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
     async def new(x=''):
-        c=await b.new_context(viewport={'width':390,'height':844}); await c.add_init_script(INIT+x); g=await c.new_page(); g.errs=[]; g.on('pageerror',lambda e:g.errs.append(str(e))); await g.goto('http://localhost:8766/'); await g.wait_for_timeout(1500); return g
+        c=await b.new_context(viewport={'width':390,'height':844}); await c.add_init_script(_RT+INIT+x); g=await c.new_page(); g.errs=[]; g.on('pageerror',lambda e:g.errs.append(str(e))); await g.goto('http://localhost:8766/'); await g.wait_for_timeout(1500); return g
     g=await new(); print('map',await g.evaluate("__QE.load().then(()=>[[2,2,1],[2,6,1],[57,24,11],[9,40,3],[1,1,2],[114,6,3]].map(x=>{var w=__QE._t.toG(...x);return x.join(':')+'='+(w?w.k+' '+w.w:null)}))"), 'telemetry',await g.evaluate("__opts.telemetry"))
     print('phrases',await g.evaluate("(L)=>L.map(function(x){var f=0,l=[...x].map(p=>({p:p,start:f+=3,end:f+1}));return __QE._t.phr(l,f+20)})",[ar(z) for z in (TK,AM,TS,'rabbanāwalakalحamd',SL,DN,'waɫɫāhuعalākullišayءinqadīr','ءilāحīn','ءinnallaذīnakafarū','ءamīn','walaذikruɫɫāhiءakbar')]))
     # تسميع في المصحف

@@ -1,3 +1,5 @@
+import sys; sys.path.insert(0,__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'regression')); import run as _R
+_RT=_R.fake()
 # عدّ الأذكار بالصوت
 import asyncio, random
 src=open('/home/claude/mamina-khatma/tests/t98.py').read(); exec(src.split("S=\"()=>")[0].split("TK='")[0]); 
@@ -9,7 +11,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
     async def new(x='',tab='tasbih'):
-        c=await b.new_context(viewport={'width':390,'height':844}); await c.add_init_script(INIT+"localStorage.setItem('mk_dv_ok','1');"+x); g=await c.new_page(); g.errs=[]; g.on('pageerror',lambda e:g.errs.append(str(e))); await g.goto('http://localhost:8766/'); await g.wait_for_timeout(1700); await g.evaluate("document.querySelector('#tabbar [data-tab=%s]').click()"%tab); await g.wait_for_timeout(700); return g
+        c=await b.new_context(viewport={'width':390,'height':844}); await c.add_init_script(_RT+INIT+"localStorage.setItem('mk_dv_ok','1');"+x); g=await c.new_page(); g.errs=[]; g.on('pageerror',lambda e:g.errs.append(str(e))); await g.goto('http://localhost:8766/'); await g.wait_for_timeout(1700); await g.evaluate("document.querySelector('#tabbar [data-tab=%s]').click()"%tab); await g.wait_for_timeout(700); return g
     N="()=>document.getElementById('tsbText').textContent+' = '+document.getElementById('tsbNum').textContent+' | '+((document.getElementById('dvChip')||{}).textContent||'')"
     g=await new()
     print(await g.evaluate("(D)=>Object.keys(D).map(k=>{var it=JSON.parse(localStorage.mk_tasbih||'null');var t={subhan:'سُبْحَانَ اللَّهِ',hamd:'الْحَمْدُ لِلَّهِ',akbar:'اللَّهُ أَكْبَرُ',tahlil:'لَا إِلَهَ إِلَّا اللَّهُ',istighfar:'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',subhanbihamdih:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ',hawqala:'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',salat:'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ'}[k];var P=__DV._t.letters(t),S=__DV._t.phon([...D[k]].map((p,i)=>({p:p,start:i,end:i}))).map(x=>x.f).join('');var row={};return k+': '+P+' / '+S+' x7='+__DV._t.countIn(P,S.repeat(7))})",D))

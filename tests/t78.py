@@ -1,6 +1,6 @@
 import asyncio, json
 from playwright.async_api import async_playwright
-INIT = """localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('cycle_start','2026-12-22');localStorage.setItem('mk_lt_ok','1');
+INIT = """localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('cycle_start','2026-12-22');localStorage.setItem('mk_lt_ok','1');
 window.SpeechRecognition = function(){ var self=this; window.__sr=this; this.start=function(){ window.__srStarts=(window.__srStarts||0)+1; }; this.abort=function(){ window.__srAborted=1; }; };"""
 async def main():
     async with async_playwright() as p:

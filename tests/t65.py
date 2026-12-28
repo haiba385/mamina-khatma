@@ -20,7 +20,7 @@ async def main():
         print('errors', errs); await ctx.close()
         # existing user
         ctx=await b.new_context(viewport={'width':390,'height':844}); await ctx.route('https://cdn.jsdelivr.net/**',lambda r: r.abort())
-        await ctx.add_init_script("localStorage.setItem('cycle_start','2026-12-10');localStorage.setItem('mk_lock_ask','never');")
+        await ctx.add_init_script("localStorage.setItem('cycle_start','2026-12-10');localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');")
         pg=await ctx.new_page(); await pg.goto('http://localhost:8766/'); await pg.wait_for_timeout(1500)
         print('existing user:', await pg.evaluate(T)); await b.close()
 asyncio.run(main())

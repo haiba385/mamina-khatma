@@ -1,6 +1,6 @@
 import asyncio, json
 from playwright.async_api import async_playwright
-def init(how,fat,extra=''): return """localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_lt_ok','1');localStorage.setItem('cycle_start','2026-12-25');localStorage.setItem('mk_view','big');localStorage.setItem('mk_pr_how','%s');localStorage.setItem('mk_pr_fat','%d');%s
+def init(how,fat,extra=''): return """localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_lt_ok','1');localStorage.setItem('cycle_start','2026-12-25');localStorage.setItem('mk_view','big');localStorage.setItem('mk_pr_how','%s');localStorage.setItem('mk_pr_fat','%d');%s
 window.SpeechRecognition = function(){ window.__sr=this; this.start=function(){}; this.abort=function(){}; };"""%(how,fat,extra)
 ST="(function(){var s=window.__PRAY.state(),r=localStorage.getItem('mk_rec');return [s.st,s.phase,'rk'+s.rk,'c'+s.c,'pn'+s.pn,'rak'+s.rak,s.mode,'q'+window.__LIVETS.pos(),'top'+Math.round(document.getElementById('rBody').scrollTop),r?JSON.parse(r).k:null].join(' ')})()"
 class H:

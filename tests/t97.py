@@ -1,7 +1,7 @@
 import asyncio, random
 from playwright.async_api import async_playwright
 exec(open('/home/claude/mamina-khatma/tests/t94.py').read().split("A=[")[0].split("PORT=")[0]); PORT='8766'
-INIT="""localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lt_ok','1');localStorage.setItem('cycle_start','2026-12-28');
+INIT="""localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lt_ok','1');localStorage.setItem('cycle_start','2026-12-28');
 window.SpeechRecognition=window.webkitSpeechRecognition=function(){var me=this;this.start=function(){window.__sr=me;setTimeout(function(){me.onstart&&me.onstart({type:'start'})},20)};this.abort=function(){}};
 window.__say=function(t,f){var a=[{transcript:t,confidence:f?.9:.5}];a.isFinal=!!f;window.__sr.onresult({results:[a],resultIndex:0})};window.__end=function(){var s=window.__sr;s.onend&&s.onend()};"""
 S="()=>{var s=__LIVETS._state(),i=__LIVETS.pos(),r=__LIVETS.ref(Math.max(0,i-1));return 'on '+s.on+' at '+(r?r.k+' '+r.w:'-')+' red '+s.red+' orange '+s.hint+' | '+((document.getElementById('ltChip')||{}).textContent||'')}"

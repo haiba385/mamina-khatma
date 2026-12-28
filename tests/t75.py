@@ -6,7 +6,7 @@ async def main():
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         ctx=await b.new_context(viewport={'width':390,'height':844})
         comp=json.dumps({"day_1":P,"day_2":P})
-        await ctx.add_init_script("""localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_tip_inst',String(Date.now()+9e9));
+        await ctx.add_init_script("""localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_tip_inst',String(Date.now()+9e9));
           Object.defineProperty(navigator,'standalone',{get:function(){return true}}); window.vai=true;""")
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8766/'); await pg.wait_for_timeout(5500)

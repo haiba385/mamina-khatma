@@ -10,7 +10,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8791),H); threading.Thread(target=srv.serve_forever,daemon=True).start()
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); c=await b.new_context(viewport={'width':390,'height':844}); await c.add_init_script("localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lock_ask','never')")
+    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); c=await b.new_context(viewport={'width':390,'height':844}); await c.add_init_script("localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_lt_eng',localStorage.getItem('mk_lt_eng')||'b');localStorage.setItem('mk_lock_ask','never')")
     g=await c.new_page(); errs=[]; g.on('pageerror',lambda e:errs.append(str(e)))
     await g.goto('http://localhost:8791/'); await g.wait_for_timeout(5000)
     await g.evaluate("localStorage.setItem('completed_pages',JSON.stringify({day_1:['prayer_0','prayer_1','prayer_2','prayer_3','prayer_4']}));localStorage.setItem('mk_rec',JSON.stringify({page:21,k:'2:134',t:Date.now()}))")
