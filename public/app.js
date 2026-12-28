@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.33.0
+/* MAMINA-Khatma v2.34.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.33.0';
+  var VERSION = '2.34.0';
   var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -2053,5 +2053,5 @@
     var body = 'اكتب هنا ما لاحظته:\n\n\n\n— معلومات تساعد على إصلاحه —\nالموضع: ' + (where || '—') + '\nالإصدار: ' + VERSION + '\nالجهاز: ' + (navigator.userAgent || '') + '\nالتاريخ: ' + new Date().toISOString().slice(0, 16).replace('T', ' ');
     location.href = 'mailto:' + REPORT_EMAIL + '?subject=' + encodeURIComponent('ختمة مامين — ملاحظة أو خطأ') + '&body=' + encodeURIComponent(body);
   }
-  window.__MK = { setTheme: setTheme, isScrolling: function () { return !!scrollTimer; }, autoHide: autoHide, report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate, dayRange: dayRange, stopScroll: function () { stopScroll(); }, wirdEnd: function () { return curDay ? dayRange(curDay).end : null; } };
+  window.__MK = { VERSION: VERSION, setTheme: setTheme, isScrolling: function () { return !!scrollTimer; }, autoHide: autoHide, report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate, dayRange: dayRange, stopScroll: function () { stopScroll(); }, wirdEnd: function () { return curDay ? dayRange(curDay).end : null; } };
 })();

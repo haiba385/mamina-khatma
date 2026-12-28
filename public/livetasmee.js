@@ -10,7 +10,10 @@
   var $ = function (id) { return document.getElementById(id); };
   var toast = MK.toast, esc = MK.esc;
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var LANG = 'ar-SA', STABLE = 900;
+  var LANGS = ['ar-SA', 'ar-EG', 'ar'], langI = 0, STABLE = 900;
+  /* v2.34.0 — أندرويد : خدمة Chrome فيه تختلف عن Safari والحاسوب (انظر fold) */
+  var ANDROID = /Android/i.test(navigator.userAgent || '');
+  var LOG = [], logT = 0, gotAny = false, empty = 0, netTry = 0, sawInt = false, lastRes = 0, chimeAt = 0, chipT = 0;
   var on = false, rec = null, ref = [], n = 0, q = 0, qS = 0, hypOff = 0, T = '', ALTS = [], lastChg = 0, tick = null, t0 = 0, restarts = 0;
   var stt = [], beeped = {}, heard = [], lastHeard = '', AD = null, live = false, CAP = null;
   /* stt[i] : 0 لم تُسمع، 1 سُمعت، 2 رمادي (كلمة واحدة لم تُسمع)، 3 أحمر (متروك)، 4 برتقالي (أُظهرت بعد قراءة لا تطابق) */
@@ -87,7 +90,7 @@
     /* فتح الصوت داخل لمسة المستخدم (شرط Safari) */
     Object.keys(SND).forEach(function (k) { var a = SND[k]; try { a.muted = true; var p = a.play(); if (p && p.then) p.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); else { a.pause(); a.muted = false; } } catch (e) { } });
   }
-  function play(k) { if (AD && AD.silent) return; var a = SND[k]; if (!a) return; try { a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+  function play(k) { if (AD && AD.silent) return; if (!ANDROID && on) chimeAt = Date.now(); var a = SND[k]; if (!a) return; try { a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
   function screenFlash() { var f = $('ltFlash'); if (!f) { f = document.createElement('div'); f.id = 'ltFlash'; f.className = 'lt-flash'; document.body.appendChild(f); } f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   function haptic() {
     try { if (navigator.vibrate && navigator.vibrate([80, 60, 80])) return; } catch (e) { }
@@ -146,7 +149,8 @@
         if (red && !beeped[r.b]) { beeped[r.b] = 1; alarm = true; }
       });
       /* قراءة لا تطابق : 3 كلمات مسموعة بعد آخر كلمة مطابقة لا تطابق شيئا ← تظهر الكلمة المطلوبة بالبرتقالي */
-      if (A.trailX >= 3 && q < n) { paint(q, 4); alarm = true; q++; qS = q; hypOff += H.length; }
+      if (A.trailX >= 3 && q < n && repeated(H.slice(-A.trailX))) { qS = q; hypOff += H.length; } /* v2.34.0 — أعاد كلمات قرأها قبل قليل : ليس خطأ */
+      else if (A.trailX >= 3 && q < n) { paint(q, 4); alarm = true; q++; qS = q; hypOff += H.length; }
       if (alarm) alertErr();
       else for (i = q0; i < q - 1; i++) if (ref[i + 1] && ref[i + 1].k !== ref[i].k) { play('aya'); break; }
     }
@@ -154,6 +158,10 @@
     if (q >= n) finish(true);
   }
 
+  function repeated(H) {
+    var R = [], i; for (i = Math.max(0, q - H.length - 12); i < q; i++) R.push(ref[i].s); if (R.length < 3) return false;
+    var A = align(R, H), m = Object.keys(A.match).length; return m >= 3 && m >= H.length * 0.6;
+  }
   function status() { HZ.status(AD === HZ && on); if (AD && AD !== HZ && AD.status) AD.status(on, Math.min(q, n), n); }
   /* خيار الدقّة : تُرسم في أي مكان (أدوات الحفظ، ونافذة البدء في المصحف) */
   function optsHTML() {
@@ -166,26 +174,104 @@
   }
   function btn() { status(); }
 
+  /* ===== v2.34.0 — سجل تقني قصير (في الذاكرة فقط، لا يُرسل ولا يُحفظ) : ينسخه المستخدم بنفسه إن لم يعمل التسميع ===== */
+  function log(t, d) { LOG.push(((Date.now() - logT) / 1000).toFixed(1) + ' ' + t + (d ? ' ' + d : '')); if (LOG.length > 220) LOG.splice(20, 1); }
+  function report() { return 'MAMINA-Khatma ' + (MK.VERSION || '') + '\n' + navigator.userAgent + '\n' + (standalone() ? 'installed' : 'browser') + ' | lang ' + LANGS[langI] + ' | online ' + navigator.onLine + ' | ' + (AD ? AD.id || '?' : '-') + ' q' + q + '/' + n + '\n' + LOG.join('\n'); }
+  function copyReport() {
+    var t = report(), ok1 = function () { toast('نُسخ التقرير: ألصقه في رسالة'); };
+    var alt = function () { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok1(); } catch (e) { toast('تعذّر النسخ', 'error'); } a.remove(); };
+    try { navigator.clipboard.writeText(t).then(ok1, alt); } catch (e) { alt(); }
+  }
+  function reportBtn() { return '<button class="btn ghost" data-ltrep="1" style="width:100%;margin-top:8px">نسخ تقرير تقني للمطوّر</button><p class="note">فيه ما سمعته الخدمة ونوع الهاتف والمتصفح. لا يُرسل وحده.</p>'; }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-ltrep]')) copyReport(); });
+
+  /* ===== سطر الحالة أثناء التسميع : يستمع، سمعتُ، أو سبب التعذّر ===== */
+  function chip(t, bad) {
+    var c = $('ltChip'); if (!on || (AD && AD.silent)) { if (c) c.hidden = true; return; }
+    if (!c) { c = document.createElement('div'); c.id = 'ltChip'; c.className = 'lt-chip'; c.setAttribute('aria-live', 'off'); document.body.appendChild(c); }
+    c.hidden = false; c.classList.toggle('bad', !!bad); c.textContent = t;
+  }
+
+  /* ===== v2.34.0 — جمع نتائج الخدمة في نص واحد.
+     Safari والحاسوب : كل نتيجة جزء مستقل يُضاف إلى ما قبله.
+     Chrome على أندرويد : يرسل كل مسودّة نتيجةً «نهائية» جديدة بثقة صفر، تعيد الكلام من أوله
+     («إن»، «إن الذين»، «إن الذين كفروا»)؛ فجمعها كلها كان يكرّر الكلمات ويفسد المطابقة. هنا تحلّ المسودّة محل سابقتها ===== */
+  function begins(a, b) { /* هل يبدأ b بكلمات a (بتسامح) ؟ : نسبة ما طابق من a */
+    var m = 0, L = Math.min(a.length, b.length); if (!L) return 0;
+    for (var i = 0; i < L; i++) { var x = a[i], y = b[i]; if (x === y || (Math.max(x.length, y.length) > 2 && 1 - lev(x, y) / Math.max(x.length, y.length) >= 0.6) || (i === a.length - 1 && y.indexOf(x) === 0)) m++; }
+    return m / a.length;
+  }
+  function fold(res) {
+    var segs = [], i;
+    for (i = 0; i < res.length; i++) if (!res[i].isFinal) sawInt = true;
+    for (i = 0; i < res.length; i++) {
+      var r = res[i], t = r[0] ? r[0].transcript : '', G = [], c = r[0] && r[0].confidence; if (!String(t).trim()) continue;
+      for (var g = 0; g < (r.length || 1); g++) if (r[g] && r[g].transcript) G.push(r[g].transcript);
+      var x = { t: t, G: G, tk: ANDROID ? tokens(t) : null, settled: !!r.isFinal && (!ANDROID || sawInt || c > 0), fin: !!r.isFinal }, p = segs[segs.length - 1];
+      if (ANDROID && p && p.fin && x.fin && x.tk.length) {
+        var b = begins(p.tk, x.tk), longer = x.tk.length >= p.tk.length, drop;
+        if (!p.settled) drop = x.settled ? b >= 0.34 || x.tk.length === p.tk.length : b >= 0.5 || (longer && b >= 0.34); /* مسودّة ← مسودّة أحدث أو النص المؤكَّد */
+        else drop = (x.tk.length > p.tk.length && p.tk.length > 1 && b >= 0.99) || (x.tk.length === p.tk.length && p.tk.length > 2 && b >= 0.99);
+        if (drop) { segs[segs.length - 1] = x; continue; }
+      }
+      segs.push(x);
+    }
+    return segs;
+  }
+
+  function fatal(title, msg) {
+    if (AD && AD.onError && AD.onError(title, restarts) === true) return;
+    stop(true); MK.openModal('🎙 توقّف التسميع', '<p>' + msg + '</p>' + reportBtn());
+  }
+  function renew(wait) { /* جلسة استماع جديدة من حيث وقف القارئ */
+    if (!on) return; update(true); if (!on) return; heardPush(); T = ''; ALTS = []; qS = q; hypOff = 0; lastHeard = ''; live = false; sawInt = false; chimeAt = 0;
+    if (AD && AD.onReset) AD.onReset();
+    if (++restarts > 400 && !(AD && AD.keepAlive)) { stop(); return; }
+    launch(wait, 0);
+  }
+  function launch(wait, tries) {
+    setTimeout(function () {
+      if (!on) return;
+      try { rec = newRec(); rec.start(); log('start', LANGS[langI]); }
+      catch (e) { log('start-throw', String(e && e.name || e)); if (AD && AD.onNeedTap) { AD.onNeedTap(); return; } if (tries < 4) launch(500 * (tries + 1), tries + 1); else fatal('start-failed', 'تعذّر تشغيل الاستماع. أوقف أي تطبيق آخر يستعمل الميكروفون، ثم أعد المحاولة.'); }
+    }, wait == null ? 120 : wait);
+  }
   function newRec() {
-    var r = new SR(); r.lang = LANG; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5;
-    r.onstart = r.onaudiostart = function () { if (AD && AD.onListen) AD.onListen(); }; /* v2.31.1 — حالة الاستماع الحقيقية */
+    var r = new SR(), had = false, err = ''; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5; sawInt = false;
+    r.onstart = r.onaudiostart = function (e) { if (r !== rec) return; log(e && e.type || 'listening'); if (!gotAny && empty < 3) chip('● يستمع… اقرأ'); if (AD && AD.onListen) AD.onListen(); }; /* v2.31.1 — حالة الاستماع الحقيقية */
+    r.onspeechstart = function () { log('speech'); };
     r.onresult = function (ev) {
-      var s = '', alts = [], fin = false, groups = [];
-      for (var i = 0; i < ev.results.length; i++) { var R0 = ev.results[i], G = []; s += ' ' + R0[0].transcript; for (var g = 0; g < (R0.length || 1); g++) if (R0[g] && R0[g].transcript) G.push(R0[g].transcript); groups.push(G); for (var a = 1; a < (R0.length || 1); a++) if (R0[a] && R0[a].transcript) alts.push(R0[a].transcript); if (i === ev.results.length - 1) fin = !!R0.isFinal; }
-      T = s; ALTS = alts; lastChg = Date.now(); live = true;
-      if (AD && AD.onRaw) { AD.onRaw(tokens(T), fin, T, groups); if (!on) return; } /* v2.31.0 — الأوامر الصوتية (وضع الصلاة) */
+      if (r !== rec) return;
+      var segs = fold(ev.results), L = ev.results[ev.results.length - 1]; if (!segs.length) return;
+      var last = segs[segs.length - 1], alts = [], fin = last.settled;
+      log('res', '#' + (ev.results.length - 1) + (L.isFinal ? 'F' : 'i') + (L[0] && L[0].confidence != null ? Math.round(L[0].confidence * 100) : '') + ' ' + String(L[0] && L[0].transcript || '').slice(-70));
+      segs.forEach(function (x) { alts = alts.concat(x.G.slice(1)); });
+      had = gotAny = true; empty = 0; netTry = 0; lastRes = Date.now(); chimeAt = 0;
+      T = segs.map(function (x) { return x.t; }).join(' '); ALTS = alts; lastChg = Date.now(); live = true;
+      chip('سمعتُ: ' + T.trim().split(/\s+/).slice(-5).join(' '));
+      if (AD && AD.onRaw) { AD.onRaw(tokens(T), fin, T, segs.map(function (x) { return x.G; })); if (!on) return; } /* v2.31.0 — الأوامر الصوتية (وضع الصلاة) */
       update(fin); if (fin) heardPush();
     };
     r.onerror = function (ev) {
-      var c = ev && ev.error;
+      if (r !== rec) return;
+      var c = err = ev && ev.error; log('error', c);
       if (c === 'no-speech' || c === 'aborted') return;
+      /* v2.34.0 — لغة غير متاحة في هذا الهاتف : تُجرَّب العربية بصيغة أخرى قبل الاعتذار */
+      if ((c === 'language-not-supported') && langI < LANGS.length - 1) { langI++; return; }
+      /* انقطاع عابر للشبكة : يُعاد الاتصال ثلاث مرات قبل الإيقاف */
+      if (c === 'network' && navigator.onLine !== false && netTry < 3) { netTry++; chip('انقطع الاتصال بخدمة الصوت… يعيد المحاولة', true); return; }
       if (AD && AD.onError && AD.onError(c, restarts) === true) return; /* v2.31.1 — وضع الصلاة يعرض الخطأ على شاشته */
       if ((c === 'not-allowed' || c === 'service-not-allowed') && AD && AD.keepAlive && restarts > 0) { live = false; if (AD.onNeedTap) AD.onNeedTap(); return; }
-      if (c === 'not-allowed' || c === 'service-not-allowed') { stop(true); notAvail(c === 'service-not-allowed' || standalone() ? 'svc' : 'perm'); return; }
-      if (c === 'network') { stop(true); toast('التسميع المباشر يحتاج إلى الإنترنت', 'error'); return; }
-      if (c === 'language-not-supported') { stop(true); toast('التعرّف على العربية غير متاح على هذا الجهاز', 'error'); return; }
+      if (c === 'not-allowed' || c === 'service-not-allowed') { stop(true); notAvail(c === 'service-not-allowed' || (standalone() && !ANDROID) ? 'svc' : 'perm'); return; }
+      if (c === 'network') { fatal(c, 'التسميع المباشر يحتاج إلى الإنترنت، ولم نصل إلى خدمة الصوت. تحقّق من الاتصال ثم أعد المحاولة.'); return; }
+      if (c === 'audio-capture') { fatal(c, 'لم يصل صوت من الميكروفون. قد يستعمله تطبيق آخر (مكالمة أو تسجيل). أغلقه ثم أعد المحاولة.'); return; }
+      if (c === 'language-not-supported') { fatal(c, 'التعرّف على العربية غير متاح في هذا الهاتف.' + (ANDROID ? ' حدّث تطبيق Google و«خدمات الكلام من Google» من متجر Play، وأضف العربية إلى لغات الإدخال الصوتي، ثم أعد المحاولة.' : '')); return; }
     };
-    r.onend = function () { if (!on) return; update(true); heardPush(); T = ''; ALTS = []; qS = q; hypOff = 0; lastHeard = ''; live = false; if (AD && AD.onReset) AD.onReset(); if (++restarts > 400 && !(AD && AD.keepAlive)) { stop(); return; } setTimeout(function () { if (on) try { rec = newRec(); rec.start(); } catch (e) { if (AD && AD.onNeedTap) AD.onNeedTap(); } }, 120); };
+    r.onend = function () {
+      if (!on || r !== rec) return; log('end');
+      if (!had) { empty++; if (empty >= 3) chip(gotAny ? 'لا أسمع القراءة… ارفع صوتك قليلا أو قرّب الهاتف' : 'لم يصل كلام بعد… ارفع صوتك أو قرّب الهاتف', true); }
+      renew(err === 'network' ? 1200 * netTry : empty > 6 ? 900 : 120);
+    };
     return r;
   }
   function heardPush() { var t = T.trim(); if (!t || t === lastHeard) return; if (lastHeard && heard.length) heard[heard.length - 1] = t; else heard.push(t); lastHeard = t; }
@@ -194,10 +280,11 @@
     MK.openModal('🎙 التسميع المباشر',
       '<p>' + (why === 'perm' ? 'لم يُسمح باستخدام الميكروفون أو بالتعرّف على الكلام. اسمح بهما من إعدادات الهاتف ثم أعد المحاولة.' :
         'خدمة التعرّف على الكلام غير متاحة هنا' + (standalone() ? ' داخل التطبيق المثبّت على الشاشة الرئيسية' : ' في هذا المتصفح') + '.') + '</p>' +
-      '<p class="note">على الآيفون: افتح التطبيق في Safari نفسه (لا من الأيقونة)، وتأكّد أن «الإملاء» مفعّل في: الإعدادات ← عام ← لوحة المفاتيح. وعلى أندرويد: Chrome.</p>' +
-      '<button class="btn primary" id="ltCopy" style="width:100%">📋 انسخ رابط التطبيق لفتحه في Safari</button>' +
+      (ANDROID ? '<p class="note">على أندرويد: استعمل متصفح Chrome محدّثا. اسمح بالميكروفون للموقع (المس الرمز الذي يسبق العنوان ← الأذونات)، ولتطبيق Chrome في إعدادات الهاتف. وتأكّد أن تطبيق Google و«خدمات الكلام من Google» مفعّلان ومحدّثان.</p>' :
+        '<p class="note">على الآيفون: افتح التطبيق في Safari نفسه (لا من الأيقونة)، وتأكّد أن «الإملاء» مفعّل في: الإعدادات ← عام ← لوحة المفاتيح.</p>') +
+      '<button class="btn primary" id="ltCopy" style="width:100%">📋 انسخ رابط التطبيق لفتحه في ' + (ANDROID ? 'Chrome' : 'Safari') + '</button>' + reportBtn() +
       '<p class="note">ويبقى «التسميع» العادي (داخل الهاتف، بعد انتهاء القراءة) متاحا في كل الأحوال.</p>');
-    $('ltCopy').onclick = function () { try { navigator.clipboard.writeText(url).then(function () { toast('نُسخ الرابط: افتح Safari والصقه'); }); } catch (e) { toast(url); } };
+    $('ltCopy').onclick = function () { try { navigator.clipboard.writeText(url).then(function () { toast('نُسخ الرابط: افتح ' + (ANDROID ? 'Chrome' : 'Safari') + ' والصقه'); }); } catch (e) { toast(url); } };
   }
   function consent(go) {
     if (MK.LS.get('mk_lt_ok') === '1') { go(); return; }
@@ -235,8 +322,8 @@
   };
   function start(A) {
     AD = A || HZ;
-    if (!TS()) return;
-    if (!supported()) { notAvail('svc'); return; }
+    if (!TS()) return; LOG = []; logT = Date.now(); gotAny = false; empty = 0; netTry = 0; chimeAt = 0;
+    if (!supported()) { log('no-api'); notAvail('svc'); return; }
     prepAlerts(); /* داخل اللمسة */
     if (TS().cancel) try { TS().cancel(); } catch (e) { }
     var r0; try { r0 = newRec(); } catch (e) { notAvail('svc'); return; }
@@ -250,8 +337,11 @@
       q = from; qS = from; hypOff = 0; T = ''; ALTS = []; restarts = 0; beeped = {}; heard = []; lastHeard = ''; t0 = Date.now();
       stt = ref.map(function (x, i) { return i < from ? 1 : 0; });
       on = true; status(); follow(from);
-      try { rec = r0; rec.start(); } catch (e) { if (AD && AD.onError && AD.onError('start-failed', 0) === true) return; on = false; status(); notAvail('svc'); return; }
-      clearInterval(tick); tick = setInterval(function () { if (on && T && Date.now() - lastChg > STABLE) { lastChg = Infinity; update(true); } }, 300);
+      try { rec = r0; chip('يشغّل الميكروفون…'); rec.start(); log('start', LANGS[langI]); } catch (e) { log('start-throw', String(e && e.name || e)); if (AD && AD.onError && AD.onError('start-failed', 0) === true) return; on = false; status(); notAvail('svc'); return; }
+      clearInterval(tick); tick = setInterval(function () { if (on && T && Date.now() - lastChg > STABLE) { lastChg = Infinity; update(true); }
+        /* v2.34.0 — في Safari قد تصمت الخدمة دون إشعار بعد أن يعزف التطبيق نغمة : إن مضت 7 ثوانٍ بعدها دون كلام جُدّد الاستماع */
+        if (on && chimeAt && Date.now() - chimeAt > 7000) { chimeAt = 0; log('watchdog'); var o = rec; rec = null; try { o.onend = null; o.abort(); } catch (e) { } renew(); }
+      }, 300);
       if (AD.startToast !== null) toast(AD.startToast || 'اقرأ من حفظك… تظهر الكلمات مع قراءتك');
     });
   }
@@ -260,6 +350,7 @@
     if (rec) { try { rec.onend = null; rec.abort(); } catch (e) { } rec = null; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) { }
     if (AD && AD.teardown) AD.teardown();
+    if ($('ltChip')) $('ltChip').hidden = true;
     status();
     if (was && !silent) summary(false);
   }
@@ -271,17 +362,18 @@
       ' — ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '</p>' +
       (c.red ? '<p class="note">بالأحمر: كلمات بدت متروكة (' + c.red + ').</p>' : '') + (c.hint ? '<p class="note">بالبرتقالي: مواضع لم تطابق فيها القراءة، فأُظهرت الكلمة المطلوبة (' + c.hint + ').</p>' : '') +
       (c.grey ? '<p class="note">بالرمادي: كلمات مفردة لم تسمعها الخدمة، دون تنبيه (' + c.grey + ').</p>' : '') +
-      '<details><summary class="note">ما سمعه التطبيق</summary><p class="ts-heard">' + esc(heard.join(' … ') || '—') + '</p></details>' +
+      '<details><summary class="note">ما سمعه التطبيق</summary><p class="ts-heard">' + esc(heard.join(' … ') || '—') + '</p>' + reportBtn() + '</details>' +
+      (gotAny ? '' : '<p class="note"><b>لم تصل أي كلمة من خدمة الصوت.</b> تحقّق من إذن الميكروفون والإنترنت.' + (ANDROID ? ' وعلى أندرويد استعمل Chrome.' : '') + '</p>' + reportBtn()) +
       '<p class="note">تنبيه آلي تجريبي، لا يحكم على التجويد.</p></div>';
   }
   function summary(done) { if (AD && AD.summary) AD.summary(summaryHTML(done), done); }
   /* toggle() لشاشة الحفظ؛ toggle(محوّل) للمصحف. البدء يكون داخل لمسة المستخدم (شرط الصوت والتعرّف في Safari) */
   function toggle(A) { if (on) { stop(); return; } var X = A || HZ; consent(function () { start(X); }); }
-  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align }, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
+  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align, fold: fold }, report: report, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
     /* v2.31.0 — لوضع الصلاة : إسقاط ما سُمع قبل الآن من المحاذاة، والموضع، وإعادة الاستماع بلمسة */
     resync: function () { hypOff = tokens(T).length; qS = q; }, pos: function () { return q; }, ref: function (i) { return ref[i]; }, count: function () { return n; },
     setPos: function (i) { q = qS = Math.max(0, Math.min(n, i)); hypOff = tokens(T).length; }, listening: function () { return on && live; },
-    restartRec: function () { if (!on) return; try { if (rec) { rec.onend = null; rec.abort(); } } catch (e) { } T = ''; ALTS = []; hypOff = 0; qS = q; if (AD && AD.onReset) AD.onReset(); try { rec = newRec(); rec.start(); } catch (e) { } },
+    restartRec: function () { if (!on) return; try { if (rec) { rec.onend = null; rec.abort(); } } catch (e) { } T = ''; ALTS = []; hypOff = 0; qS = q; if (AD && AD.onReset) AD.onReset(); sawInt = false; try { rec = newRec(); rec.start(); log('restart'); } catch (e) { } },
     follow: function (i) { follow(i); }, prep: prepAlerts,
     alignTo: function (cap) { var h = AD && AD.hold; if (AD) AD.hold = null; CAP = cap; try { update(true); } finally { CAP = null; if (AD) AD.hold = h; } },
     optsHTML: optsHTML, bindOpts: bindOpts, consented: function () { return MK.LS.get('mk_lt_ok') === '1'; }, setConsent: function () { MK.LS.set('mk_lt_ok', '1'); }, notAvail: notAvail, _state: function () { var c = counts(); return { on: on, q: q, n: n, red: c.red, grey: c.grey, hint: c.hint, T: T }; } };
