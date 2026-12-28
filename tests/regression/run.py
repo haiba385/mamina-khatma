@@ -99,6 +99,21 @@ def moving_back_over_done_wird_asks(b):
 def completed_wirds_survive_reload(b):
     a = App(b, '2026-12-01T10:00:00', {'cycle_start': '2026-12-01'}); a.done(); a.open(); eq(a.tot(), (20, 1))
 
+@test
+def undo_keeps_wird_marked_done_later(b):
+    a = App(b, '2026-12-10T10:00:00', {'cycle_start': '2026-12-01'}); a.mark('2:270', 50); a.has('#gpYes') and a.click('#gpYes'); a.tick(200); a.done(10); n = a.tot(); eq(n, (69, 3))
+    a.js("document.getElementById('btnResume').click()"); a.tick(200); a.click('#rcUndo'); a.tick(2500); a.click('#unYes'); a.tick(300); eq(a.tot(), (20, 1))
+@test
+def no_undo_across_duration_change(b):
+    a = App(b, '2026-12-10T10:00:00', {'cycle_start': '2026-12-01', 'completed_pages': many(7)[1], 'mk_read': list(range(1, 150)), 'mk_rec': {'page': 150, 'k': None, 't': 1}}); a.mark('17:1', 160); eq(a.tot()[0], 159)
+    a.js("document.getElementById('btnSettings').click()"); a.js("(document.getElementById('khEdit')||[...document.querySelectorAll('button')].find(x=>/تعديل/.test(x.textContent)&&/ختمة|المدة|تعديل/.test(x.textContent))).click()"); a.tick(200); a.js("()=>{kfD.value='10'}"); a.click('#kfOk'); a.tick(400)
+    eq(a.tot()[0], 159, 'بعد تغيير المدة'); assert not any('prev' in x for x in a.ls('mk_rec_log'))
+@test
+def prayer_after_finished_khatma_erases_nothing(b):
+    a = App(b, '2026-12-30T10:00:00', {'cycle_start': '2026-12-01', 'completed_pages': many(30)[1], 'mk_read': list(range(1, 605)), 'mk_rec': {'page': 605, 'k': None, 't': 1}}, SR); a.reader('16:1', 267)
+    a.js('__PRAY.sheet()'); a.tick(200); a.click('#prGo'); a.tick(600); a.js("__say('آمين')"); a.tick(400); a.js("__say('آمين '+[0,1,2,3,4,5].map(i=>__LIVETS.ref(__LIVETS.pos()+i).w).join(' '))"); a.tick(800); a.click('#prKbr'); a.tick(600)
+    eq(a.js('__PRAY.state().rak'), 1); assert a.ls('mk_rec')['page'] < 605, 'لم يُحفظ الموضع'; eq(a.tot(), (604, 30))
+
 # ---------- النسخ والاستعادة
 BASEK = {'cycle_start': '2026-12-17', 'completed_pages': many(10)[1], 'mk_read': list(range(1, 201)), 'mk_rec': {'page': 201, 'k': None, 't': 1}, 'mk_notes': {'2:5': {'t': 'قال “العلماء” كذا'}}}
 @test

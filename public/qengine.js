@@ -63,7 +63,7 @@
   /* ===== الجلسة : ميكروفون واحد مفتوح ما دام التسميع قائما، ولو جُدّدت «خدمة التعرّف» فوقه ===== */
   function prepare() { if (mic && sick()) close(); if (!T || mic || opening || clips) return; try { if (prep) prep.release(); prep = window.__TILAWA.prepareMicrophone(); } catch (e) { prep = null; dead = 'audio-capture'; } }
   function open() {
-    clearTimeout(idle); idle = null; if (mic || opening) return; opening = true; dead = ''; ev0 = 0; PHN = []; phEnd = 0; runG = runP = null; lastPhr = { t: -9, n: '' };
+    clearTimeout(idle); idle = null; if (mic || opening) return; opening = true; dead = ''; ev0 = 0; PHN = []; phEnd = 0; runG = runP = runX = null; lastPhr = { t: -9, n: '' };
     sess = T.startFreeRecitation(); sess.subscribe(onEv);
     var s = sess, p = prep; prep = null; if (!p && !clips) { try { p = window.__TILAWA.prepareMicrophone(); } catch (e) { p = null; } }
     SRC = p ? { ctx: p.context, tr: null, bad: 0 } : null; if (p && p.stream) (function (S) { p.stream.then(function (x) { S.tr = x.getAudioTracks()[0] || null; }, function () { }); })(SRC);
@@ -74,7 +74,7 @@
   function close() { clearTimeout(retry); clearInterval(poll); poll = null; clearTimeout(idle); idle = null; var m = mic, s = sess; mic = null; sess = null; if (prep) { try { prep.release(); } catch (e) { } prep = null; } if (m) m.stop().catch(function () { }).then(function () { try { s && s.dispose(); } catch (e) { } }); }
   /* v2.36.1 — انقطاع الميكروفون (مكالمة، أو نزع سماعة، أو إيقاف الهاتف للصوت) : كان التطبيق يبقى يقول «يسمعك» وهو لا يسمع.
      يُخبَر المستخدم، ويُعاد فتح الميكروفون، فإن تعذّر ست مرات أُعلن العطل */
-  var SRC = null, runP = null, tries = 0, retry = null, onLost = null;
+  var SRC = null, runP = null, runX = null, tries = 0, retry = null, onLost = null;
   function sick() { if (!SRC) return false; if (SRC.tr && SRC.tr.readyState === 'ended') return 'ended'; if (SRC.ctx && SRC.ctx.state !== 'running') return 'ctx'; if (SRC.tr && SRC.tr.muted) return 'muted'; return false; }
   function health() {
     var w = sick(), now = Date.now(); if (!w) { if (SRC && SRC.told) { SRC.told = false; if (cur) cur._on(); } if (SRC) SRC.bad = 0; return; }
@@ -109,8 +109,9 @@
       runG.t = e.timeMs; return; }
     /* موضع جديد : لا يُعتمد حتى يبلغ ثلاث كلمات، ولا أثناء لفظ من ألفاظ الصلاة */
     var a = toG(c.span.start.surah, c.span.start.ayah, c.span.start.word); if (a == null) a = g;
-    /* v2.36.1 — وصل سورة بالتي بعدها دون بسملة (ومنه الأنفال والتوبة) : القراءة المتصلة بدأت في السورة السابقة، فقد قُرئت هذه من أولها. كان كل موضع بعدها يُهمل */
-    if (c.span.start.surah !== s) a = c.span.start.surah < s ? 0 : g;
+    /* v2.36.1 — سورة غير التي بدأ منها المقطع : وصل بين سورتين دون بسملة (ومنه الأنفال والتوبة)، أو قفزة إلى سورة أخرى. كان كل موضع فيها يُهمل.
+       تُعتمد من أول موضع سُمع فيها : من أولها إن بدأ به، وإلا فمن الكلمة المسموعة نفسها، فلا يظهر ما لم يُقرأ */
+    if (c.span.start.surah !== s) { if (!runX || runX.s !== s || g < runX.g - 3 || g > runX.g + 6) runX = { s: s, a: g <= 2 ? 0 : g, g: g }; runX.g = g; a = runX.a; } else runX = null;
     if (Date.now() - lastPhr.at < 900) return;
     /* v2.36.1 — بعد «الله أكبر» قد يعيد المحرّك إعلان آخر كلمة قرئت : ليست متابعة للقراءة، فلا تُلغي الركوع. لا تُعدّ متابعةً إلا كلمات بعدها */
     if (runP && runP.s === s && Date.now() - lastPhr.at < 6000 && g > runP.g - 15 && g < runP.g + 15) { if (g < runP.g + 2) return; runG = { s: s, g: g, t: e.timeMs }; emitG(s, runP.g + 1, g); return; }

@@ -342,6 +342,7 @@
     n = clampDays(n); if (n === DAYS) return;
     for (var d = 1; d <= DAYS; d++) { var r = dayRange(d), k = isDone(d) ? dayPages(d) : Math.min(parts(d) ? pagesRead(d) : 0, dayPages(d)); for (var q = 0; q < k; q++) READ[r.start + q] = 1; }
     saveRead(); DAYS = n; KH.days = n; S.completed = {};
+    RECLOG.forEach(function (x) { delete x.prev; }); LS.set('mk_rec_log', JSON.stringify(RECLOG)); /* v2.36.1 — لقطات التراجع بتقسيم الأيام القديم : لا تصلح بعده */
     for (var e = 1; e <= DAYS; e++) if (readCount(e) >= dayPages(e)) S.completed['day_' + e] = PRAYERS.slice();
     saveCompleted(); saveKH();
   }
@@ -415,7 +416,7 @@
   }
   function toggleDay(d, after) {
     if (isDone(d)) {
-      guard(function () { confirmBox('إلغاء تسجيل ورد اليوم ' + d + '؟', function () { S.completed['day_' + d] = []; saveCompleted(); var r = dayRange(d); for (var q = r.start; q <= r.end; q++) delete READ[q]; saveRead(); render(); }); });
+      guard(function () { confirmBox('إلغاء تسجيل ورد اليوم ' + d + '؟', function () { S.completed['day_' + d] = []; saveCompleted(); var r = dayRange(d); var n0 = 0; for (var q = r.start; q <= r.end; q++) { if (READ[q]) n0++; delete READ[q]; } saveRead(); var td = ACT[localISO()]; if (td && td.p) actAdd('p', -Math.min(td.p, n0)); patchPrev(d, false); render(); }); });
       return;
     }
     /* v2.31.0 — «تمّ ورد اليوم» محمي (طلب 25/12/2026) : لمسة خاطئة لا تُتمّ الورد؛ نافذة تأكيد، وزرّ التأكيد لا يعمل إلا بعد ثانية ونصف */
@@ -436,12 +437,19 @@
     if (p > TOTAL_PAGES) { for (var q = 1; q <= TOTAL_PAGES; q++) if ((q < r.start || q > r.end) && !pageDone(q)) return q; }
     return p;
   }
+  /* إتمام ورد أو إلغاؤه دون نقل الموضع : يُكتب في لقطات التراجع أيضا، فلا يضيع بالتراجع عن علامة أقدم منه */
+  function patchPrev(d, on) {
+    var r = dayRange(d); RECLOG.forEach(function (x) {
+      if (!x.prev) return; var m = {}; (x.prev.read || []).forEach(function (q) { m[q] = 1; }); for (var q = r.start; q <= r.end; q++) { if (on) m[q] = 1; else delete m[q]; }
+      x.prev.read = Object.keys(m).map(Number); x.prev.completed = x.prev.completed || {}; x.prev.completed['day_' + d] = on ? PRAYERS.slice() : [];
+    }); LS.set('mk_rec_log', JSON.stringify(RECLOG));
+  }
   function markDayDone(d) {
     var np = doneTarget(d), prev = snapRead(), r = dayRange(d);
     for (var q = r.start; q <= r.end; q++) READ[q] = 1;
     S.completed['day_' + d] = PRAYERS.slice(); saveCompleted(); saveRead();
     S.log[localISO()] = d; LS.set('mk_log', JSON.stringify(S.log));
-    if (np != null) setRec({ page: np, k: null }, 'done', prev);
+    if (np != null) setRec({ page: np, k: null }, 'done', prev); else patchPrev(d, true);
     render();
     if (totals().days === DAYS) {
       confirmBox('اكتملت الختمة بحمد الله. هل تريد حفظها في السجل وبدء ختمة جديدة؟', function () { archiveNow(); whenClear(function () { shareInvite('k'); }); }, 'حفظ الختمة');
@@ -691,7 +699,7 @@
   function applyRec(R, why, skip) {
     var prev = snapRead(), from = recNone() ? 1 : REC.page, q, d, r;
     if (R.page >= from) { for (q = skip ? Math.max(from, dayRange(dayOfPage(R.page)).start) : from; q < R.page; q++) READ[q] = 1; }
-    else for (d = 1; d <= DAYS; d++) {
+    else if (why !== 'pray') for (d = 1; d <= DAYS; d++) { /* الصلاة لا تمحو مقروءا أبدا : من صلّى بعد تمام الختمة يبدأ من موضع أقدم */
       r = dayRange(d); if (r.end < R.page || r.start >= from) continue;
       if (isDone(d)) for (q = r.start; q <= r.end; q++) READ[q] = 1; /* ورد أُتمّ بالزرّ : تبقى صفحاته التي خارج المدى */
       for (q = Math.max(r.start, R.page); q <= Math.min(r.end, from - 1); q++) delete READ[q];
@@ -761,7 +769,7 @@
       '<button class="btn primary" id="gpYes" style="width:100%">نعم، قرأتها كلها</button>' +
       '<button class="btn ghost" id="gpNo" style="width:100%;margin-top:8px">لا، سجّل موضعي هنا فقط</button>' +
       '<button class="btn ghost" id="gpX" style="width:100%;margin-top:8px">إلغاء</button>' +
-      '<p class="note">إن أجبت بـ«لا» بقيت تلك الصفحات في التأخر لتستدركها.</p>');
+      '<p class="note">إن أجبت بـ«لا» بقيت تلك الصفحات لتستدركها، ولا يُعدّ مقروءا إلا ما قبل موضعك من ورده.</p>');
     $('gpYes').onclick = function () { closeModal(); applyRec(R, why); };
     $('gpNo').onclick = function () { closeModal(); applyRec(R, why, true); };
     $('gpX').onclick = closeModal;
