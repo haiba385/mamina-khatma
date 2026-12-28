@@ -58,7 +58,8 @@
   }
   function check() {
     if (!F.on || !PT()) return;
-    var now = new Date();
+    var now = new Date(), P = window.__PRAY, L = window.__LIVETS;
+    if (!ringing && ((P && P.on && P.on()) || (L && L.isOn()))) return; /* v2.36.1 — من كان يصلي أو يسمّع فهو مستيقظ */
     if (snoozeAt && now >= snoozeAt) { snoozeAt = null; ring('غفوة'); return; }
     var d = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dk = MK.localISO(now);
     if (fired === dk + ':done') return;

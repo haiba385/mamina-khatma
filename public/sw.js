@@ -1,14 +1,15 @@
-/* MAMINA-Khatma service worker v2.36.0 */
-const CACHE = 'mk-v2.36.0';
+/* MAMINA-Khatma service worker v2.36.1 */
+const CACHE = 'mk-v2.36.1';
 const CDN = 'https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/';
-const SHELL = ['/', '/style.css?v=2.36.0', '/style2.css?v=2.1.0', '/theme.css?v=2.36.0', '/theme-c.css?v=2.36.0', '/design.css?v=2.36.0', '/theme-dark.css?v=2.36.0', '/design-dark.css?v=2.36.0', '/design.js?v=2.36.0', '/lock.js?v=2.36.0', '/app.js?v=2.36.0', '/adhkar.js?v=2.36.0', '/dhikrvoice.js?v=2.36.0', '/pagelayout.js?v=2.36.0', '/hifz.js?v=2.36.0', '/about.js?v=2.36.0', '/prayer.js?v=2.36.0', '/fajr.js?v=2.36.0', '/recite.js?v=2.36.0', '/offline.js?v=2.36.0', '/install.js?v=2.36.0', '/vendor/adhan-4.4.6.min.js', '/tajweed.js?v=2.36.0', '/ayah.js?v=2.36.0', '/tasmee.js?v=2.36.0', '/qengine.js?v=2.36.0', '/data/wordmap.json', '/livetasmee.js?v=2.36.0', '/ayahfind.js?v=2.36.0', '/data/warsh2hafs.json', '/fonts/scheherazade-new-ar-700.woff2', '/fonts/scheherazade-new-ar-400.woff2', '/fonts/amiri-quran-ar-400.woff2', '/img/chinguetti-deco-v3.webp?v=2.36.0', '/manifest.json?v=2.36.0', '/data/meta.json', '/data/nav.json', '/data/pagemeta.json', '/data/warsh-lines.json', '/data/adhkar.json', '/icons/icon2-192.png?v=2.36.0', '/icons/icon2-512.png?v=2.36.0', '/icons/icon2-maskable-512.png?v=2.36.0', '/apple-touch-icon.png', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
+const SHELL = ['/', '/style.css?v=2.36.1', '/style2.css?v=2.1.0', '/theme.css?v=2.36.1', '/theme-c.css?v=2.36.1', '/design.css?v=2.36.1', '/theme-dark.css?v=2.36.1', '/design-dark.css?v=2.36.1', '/design.js?v=2.36.1', '/lock.js?v=2.36.1', '/app.js?v=2.36.1', '/adhkar.js?v=2.36.1', '/dhikrvoice.js?v=2.36.1', '/pagelayout.js?v=2.36.1', '/hifz.js?v=2.36.1', '/about.js?v=2.36.1', '/prayer.js?v=2.36.1', '/fajr.js?v=2.36.1', '/recite.js?v=2.36.1', '/offline.js?v=2.36.1', '/install.js?v=2.36.1', '/vendor/adhan-4.4.6.min.js', '/tajweed.js?v=2.36.1', '/ayah.js?v=2.36.1', '/tasmee.js?v=2.36.1', '/qengine.js?v=2.36.1', '/data/wordmap.json', '/livetasmee.js?v=2.36.1', '/ayahfind.js?v=2.36.1', '/data/warsh2hafs.json', '/fonts/scheherazade-new-ar-700.woff2', '/fonts/scheherazade-new-ar-400.woff2', '/fonts/amiri-quran-ar-400.woff2', '/img/chinguetti-deco-v3.webp?v=2.36.1', '/manifest.json?v=2.36.1', '/data/meta.json', '/data/nav.json', '/data/pagemeta.json', '/data/warsh-lines.json', '/data/adhkar.json', '/icons/icon2-192.png?v=2.36.1', '/icons/icon2-512.png?v=2.36.1', '/icons/icon2-maskable-512.png?v=2.36.1', '/apple-touch-icon.png', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
 const REMOTE = ['/qd/warsh/font/warsh.10.woff2', '/qd/warsh/data/warshData_v10.json'];
 /* v2.33.0 — الخط ونص المصحف (نحو 3 م.ب) لا يتغيران بين الإصدارات : يُنقلان من المخزن السابق بدل تنزيلهما من جديد،
    فلا يضيع المصحف دون اتصال بعد التحديث. وما نقص يُنزَّل بعد استقرار الصفحة (رسالة «warm»)، لا أثناء التفعيل الذي يوقف طلباتها. */
+/* v2.36.1 — no-cache : يُسأل الخادم «هل تغيّر؟» بدل تنزيل كل ملف مرة ثانية بعد أن نزّلته الصفحة */
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
+    await c.addAll(SHELL.map(u => new Request(u, { cache: 'no-cache' })));
     for (const u of REMOTE) { try { const m = await caches.match(u); if (m) await c.put(u, m); } catch (err) {} }
     await self.skipWaiting();
   })());
@@ -61,8 +62,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (AUDIO_HOSTS.indexOf(u.hostname) >= 0) { e.respondWith(fromAudioCache(e.request).catch(() => fetch(e.request))); return; }
-  /* v2.36.0 — ملفات تشغيل المحرّك القرآني (لا تتغير لإصدارها) : تُحفظ ليعمل دون اتصال. أما النموذج فيحفظه المحرّك نفسه */
-  if ((u.hostname === 'tilawa.dev' && u.pathname.indexOf('/v6/runtime/') === 0) || (u.origin === location.origin && u.pathname === '/lab/engine.js')) {
+  /* v2.36.0 — حزمة المحرّك القرآني : تُحفظ ليعمل دون اتصال. وملفات تشغيله يحفظها qengine.js بعد فحص بصمتها (v2.36.1)، والنموذج يحفظه المحرّك نفسه */
+  if (u.origin === location.origin && u.pathname === '/lab/engine.js') {
     e.respondWith(caches.open('khatma-qe-v1').then(async c => { const m = await c.match(e.request.url); if (m) return m; const r = await fetch(e.request); if (r.ok) c.put(e.request.url, r.clone()); return r; })); return;
   }
   const sameOrigin = u.origin === location.origin;

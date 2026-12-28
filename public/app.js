@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.36.0
+/* MAMINA-Khatma v2.36.1
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.36.0';
+  var VERSION = '2.36.1';
   var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -419,19 +419,29 @@
       return;
     }
     /* v2.31.0 — «تمّ ورد اليوم» محمي (طلب 25/12/2026) : لمسة خاطئة لا تُتمّ الورد؛ نافذة تأكيد، وزرّ التأكيد لا يعمل إلا بعد ثانية ونصف */
-    var rg = dayRange(d);
+    var rg = dayRange(d), nx = doneTarget(d);
     openModal('تأكيد إتمام الورد',
       '<p>هل قرأت <b>الورد ' + arNum(d) + '</b> كاملا (ص ' + arNum(rg.start) + '–' + arNum(rg.end) + ')؟</p>' +
-      '<p class="note">يُعدّ الورد مقروءا، وينتقل موضعك 🔖 إلى بداية الورد التالي' + (rg.end < TOTAL_PAGES ? ' (ص ' + arNum(rg.end + 1) + ')' : '') + '. هذا الزرّ لمن قرأ في مصحف ورقي؛ وإن قرأت في التطبيق فيكفي أن تسجّل موضعك بـ🔖.</p>' +
+      '<p class="note">يُعدّ هذا الورد وحده مقروءا' + (nx == null ? '، ويبقى موضعك 🔖 كما هو' : nx <= TOTAL_PAGES ? '، وينتقل موضعك 🔖 إلى أول صفحة لم تقرأها (ص ' + arNum(nx) + ')' : '') + '. هذا الزرّ لمن قرأ في مصحف ورقي؛ وإن قرأت في التطبيق فيكفي أن تسجّل موضعك بـ🔖.</p>' +
       '<div class="reader-nav"><button class="btn ghost" id="dnNo">إلغاء</button><button class="btn primary" id="dnYes" disabled>نعم، قرأته كاملا</button></div>');
     setTimeout(function () { var y = $('dnYes'); if (y) y.disabled = false; }, 1500);
     $('dnNo').onclick = closeModal;
     $('dnYes').onclick = function () { closeModal(); markDayDone(d); if (after) after(); };
   }
+  /* v2.36.1 — «تمّ» يضيف صفحات ورده وحدها : لا يمحو وردا أُتمّ بعده، ولا يعدّ ما فات قبله مقروءا (تدقيق 28/12/2026).
+     والموضع، إن كان داخل هذا الورد أو لم يُسجَّل بعد، ينتقل إلى أول صفحة غير مقروءة بعده */
+  function doneTarget(d) {
+    var r = dayRange(d); if (!recNone() && !(REC.page >= r.start && REC.page <= r.end)) return null;
+    var p = r.end + 1; while (p <= TOTAL_PAGES && pageDone(p)) p++;
+    if (p > TOTAL_PAGES) { for (var q = 1; q <= TOTAL_PAGES; q++) if ((q < r.start || q > r.end) && !pageDone(q)) return q; }
+    return p;
+  }
   function markDayDone(d) {
-    S.completed['day_' + d] = PRAYERS.slice(); saveCompleted();
+    var np = doneTarget(d), prev = snapRead(), r = dayRange(d);
+    for (var q = r.start; q <= r.end; q++) READ[q] = 1;
+    S.completed['day_' + d] = PRAYERS.slice(); saveCompleted(); saveRead();
     S.log[localISO()] = d; LS.set('mk_log', JSON.stringify(S.log));
-    (function () { var r = dayRange(d); if (!REC || (REC.page >= r.start && REC.page <= r.end)) { var np = Math.min(r.end + 1, TOTAL_PAGES + 1); var R = { page: np, k: null }; if (np <= TOTAL_PAGES) applyRec(R, 'done'); else { REC = { page: np, k: null, t: Date.now() }; LS.set('mk_rec', JSON.stringify(REC)); } } })();
+    if (np != null) setRec({ page: np, k: null }, 'done', prev);
     render();
     if (totals().days === DAYS) {
       confirmBox('اكتملت الختمة بحمد الله. هل تريد حفظها في السجل وبدء ختمة جديدة؟', function () { archiveNow(); whenClear(function () { shareInvite('k'); }); }, 'حفظ الختمة');
@@ -562,7 +572,7 @@
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(put, 30); }); } catch (e) { }
     setTimeout(function () { stop = true; bb.removeEventListener('scroll', user); }, 3200);
   }
-  function closeReader() { var pos0 = null; try { pos0 = curPos(); } catch (e) { } if (readerApi.closeHook) try { readerApi.closeHook(); } catch (e) { } saveLast(); stopScroll(); setRHide(false); closeLoupe(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render();  /* v2.21.0 — بطلب أحمد (22:36) : لا سؤال عند الإغلاق ؛ التسجيل بزر 🔖 أو من نافذة الآية فقط */ }
+  function closeReader() { /* v2.36.1 — الميكروفون يُغلق مع المصحف */ (function () { var L = window.__LIVETS; if (L && L.isOn() && L.adapter() === LIVE_MUSHAF) L.stop(true); })(); var pos0 = null; try { pos0 = curPos(); } catch (e) { } if (readerApi.closeHook) try { readerApi.closeHook(); } catch (e) { } saveLast(); stopScroll(); setRHide(false); closeLoupe(); releaseWake(); $('reader').hidden = true; document.body.style.overflow = ''; render();  /* v2.21.0 — بطلب أحمد (22:36) : لا سؤال عند الإغلاق ؛ التسجيل بزر 🔖 أو من نافذة الآية فقط */ }
   var QFONTS = { k: 'خط مجمع الملك فهد (ورش)', s: 'شهرزاد — واضح على الآيفون', a: 'أميري قرآن' };
   /* Safari (iPhone/iPad/Mac) ne place pas les signes du خط مجمع الملك فهد pour ورش : شهرزاد par défaut sur Apple */
   var IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !/Chrome|CriOS|Android/.test(navigator.userAgent) || (/iPhone|iPad|iPod/.test(navigator.userAgent));
@@ -643,7 +653,7 @@
     return { day: f.day, page: f.page, k: null };
   }
   /* v2.21.0 — «سجّل قراءتي إلى هنا» : موضع الورد الثابت (mk_rec).
-     لا يتغير إلا بتسجيلك : كل ما قبله مقروء وكل ما بعده غير مقروء. «اقرأ الورد» يفتح عنده دائما.
+     لا يتغير إلا بتسجيلك، وتسجيله يعدّ ما بينه وبين الموضع السابق مقروءا (انظر applyRec). «اقرأ الورد» يفتح عنده دائما.
      ألغي الحساب التلقائي بالتخمين (مدة بقاء الصفحة). سجل التسجيلات mk_rec_log مع إمكان التراجع عن الأخير. */
   var REC = LS.json('mk_rec', null), RECLOG = LS.json('mk_rec_log', []);
   if (!Array.isArray(RECLOG)) RECLOG = [];
@@ -670,11 +680,28 @@
       if (REC && REC.k) B.querySelectorAll('.aya[data-k="' + REC.k + '"]').forEach(function (x) { x.classList.add('rec-aya'); });
     } catch (e) { }
   }
-  function applyRec(R, why) {
-    var prev = { rec: REC, read: S.readPages ? S.readPages.slice() : Object.keys(READ).map(Number), completed: JSON.parse(JSON.stringify(S.completed || {})) };
-    READ = {}; for (var q = 1; q < R.page; q++) READ[q] = 1;
-    for (var d = 1; d <= DAYS; d++) { var r = dayRange(d); if (r.end < R.page) { if (!isDone(d)) S.completed['day_' + d] = PRAYERS.slice(); } else S.completed['day_' + d] = []; }
+  /* v2.36.1 — التسجيل يغيّر ما بين الموضعين فقط (كان يعيد بناء الختمة كلها من موضع واحد، فيمحو أورادا أُتمّت بعده) :
+     إلى الأمام : ما بين الموضعين مقروء، أو ما قبل الموضع من ورده وحده إن قال المستخدم إنه لم يقرأ ما بينهما (skip)؛
+     إلى الخلف : ما بين الموضعين غير مقروء. وما وراء ذلك لا يُمسّ */
+  function snapRead() { return { rec: REC, read: S.readPages ? S.readPages.slice() : Object.keys(READ).map(Number), completed: JSON.parse(JSON.stringify(S.completed || {})) }; }
+  function pageDone(p) { return !!READ[p] || isDone(dayOfPage(p)); }
+  function recNone() { return !REC || (!!REC.mig && REC.page === 1 && !REC.k); }
+  function unreadIn(a, b) { var n = 0; for (var p = Math.max(1, a); p <= Math.min(b, TOTAL_PAGES); p++) if (!pageDone(p)) n++; return n; }
+  function doneIn(a, b) { var o = []; for (var d = 1; d <= DAYS; d++) { var r = dayRange(d); if (isDone(d) && r.end >= a && r.start <= b) o.push(d); } return o; }
+  function applyRec(R, why, skip) {
+    var prev = snapRead(), from = recNone() ? 1 : REC.page, q, d, r;
+    if (R.page >= from) { for (q = skip ? Math.max(from, dayRange(dayOfPage(R.page)).start) : from; q < R.page; q++) READ[q] = 1; }
+    else for (d = 1; d <= DAYS; d++) {
+      r = dayRange(d); if (r.end < R.page || r.start >= from) continue;
+      if (isDone(d)) for (q = r.start; q <= r.end; q++) READ[q] = 1; /* ورد أُتمّ بالزرّ : تبقى صفحاته التي خارج المدى */
+      for (q = Math.max(r.start, R.page); q <= Math.min(r.end, from - 1); q++) delete READ[q];
+      S.completed['day_' + d] = [];
+    }
+    for (d = 1; d <= DAYS; d++) if (!isDone(d) && readCount(d) >= dayPages(d)) S.completed['day_' + d] = PRAYERS.slice();
     saveCompleted(); saveRead(); lastReadN = null;
+    setRec(R, why, prev);
+  }
+  function setRec(R, why, prev) {
     REC = { page: R.page, k: R.k || null, t: Date.now() }; LS.set('mk_rec', JSON.stringify(REC));
     S.last = { day: dayOfPage(R.page), page: R.page, k: R.k || null, t: REC.t }; LS.set('mk_last', JSON.stringify(S.last));
     RECLOG.unshift({ page: REC.page, k: REC.k, t: REC.t, why: why || '', prev: prev });
@@ -713,12 +740,31 @@
   function recordAt(R, why) {
     if (!R || !R.page || !R.k) { toast('تعذّر تحديد الآية تحت سطر القراءة؛ حرّك الصفحة قليلا ثم أعد الضغط', 'error'); return; }
     if (REC && recCmp(R, REC) === 0) { recBanner('🔖 موضعك مسجّل هنا أصلا: <b>' + esc(recLabelFull(REC)) + '</b>', false); return; }
-    var far = REC && REC.page <= TOTAL_PAGES && Math.abs(R.page - REC.page) > wirdPages();
-    if (far) {
-      confirmBox('انتبه: هذا الموضع بعيد عن موضعك المسجّل بأكثر من ورد.<br>المسجّل الآن: <b>' + esc(recLabelFull(REC)) + '</b><br>الجديد: <b>' + esc(recLabelFull(R)) + '</b><br>هل تريد تسجيل الجديد؟' + (R.page < REC.page ? ' ستُعدّ الصفحات بعده غير مقروءة.' : ''), function () { applyRec(R, why); }, 'نعم، سجّل', true);
-      return;
+    var from = recNone() ? 1 : REC.page, none = recNone();
+    if (R.page < from) {
+      var ds = doneIn(R.page, from - 1);
+      if (ds.length || from - R.page > wirdPages()) {
+        confirmBox('انتبه: هذا الموضع قبل موضعك المسجّل.<br>المسجّل الآن: <b>' + esc(recLabelFull(REC)) + '</b><br>الجديد: <b>' + esc(recLabelFull(R)) + '</b><br>ستُعدّ الصفحات بينهما غير مقروءة' + (ds.length ? '، وفيها ' + (ds.length === 1 ? 'الورد ' + arNum(ds[0]) + ' المكتمل' : 'أوراد مكتملة (' + (ds.length > 6 ? arNum(ds[0]) + '–' + arNum(ds[ds.length - 1]) : ds.map(arNum).join('، ')) + ')') : '') + '. هل تريد تسجيل الجديد؟', function () { applyRec(R, why); }, 'نعم، سجّل', true);
+        return;
+      }
+    } else {
+      /* أول تسجيل، أو قفزة أبعد من ورد، وقبلها صفحات لم تُقرأ : لا تُعدّ مقروءة إلا بجواب المستخدم */
+      var ws = dayRange(dayOfPage(R.page)).start, gap = unreadIn(from, ws - 1);
+      if (gap && (none || R.page - from > wirdPages())) { askGap(R, why, from, ws - 1, gap); return; }
     }
     applyRec(R, why);
+  }
+  function askGap(R, why, a, b, gap) {
+    openModal('🔖 هل قرأت ما قبله؟',
+      '<p>الموضع الجديد: <b>' + esc(recLabelFull(R)) + '</b></p>' +
+      '<p>قبله ' + pagesAr(gap) + ' لم تُسجَّل قراءتها (ص ' + arNum(a) + '–' + arNum(b) + '). هل قرأتها؟</p>' +
+      '<button class="btn primary" id="gpYes" style="width:100%">نعم، قرأتها كلها</button>' +
+      '<button class="btn ghost" id="gpNo" style="width:100%;margin-top:8px">لا، سجّل موضعي هنا فقط</button>' +
+      '<button class="btn ghost" id="gpX" style="width:100%;margin-top:8px">إلغاء</button>' +
+      '<p class="note">إن أجبت بـ«لا» بقيت تلك الصفحات في التأخر لتستدركها.</p>');
+    $('gpYes').onclick = function () { closeModal(); applyRec(R, why); };
+    $('gpNo').onclick = function () { closeModal(); applyRec(R, why, true); };
+    $('gpX').onclick = closeModal;
   }
   /* الضغطة المطوّلة على 🔖 : العلامات الدائمة */
   function openMarkMenu() {
@@ -1159,16 +1205,21 @@
     /* v2.33.0 — إعدادات كانت لا تُنقل مع النسخة */ 'mk_pr_how', 'mk_pr_font', 'mk_pr_speed', 'mk_pr_rk', 'mk_pr_fat', 'mk_recite', 'mk_rc_gap', 'mk_rc_range', 'mk_rc_rate', 'mk_rc_rep', 'mk_rc_smooth', 'mk_rc_stop', 'mk_rc_unit', 'mk_tafsir', 'mk_tf_fs', 'mk_tf_speed', 'mk_lt_mode', 'mk_crspd'];
   /* المفاتيح التي قيمتها JSON : تُفحص قبل الاستعادة */
   var KJSON = { completed_pages: 'o', archived_khatmas: 'a', mk_log: 'o', mk_bookmarks: 'a', mk_adhkar: 'o', mk_tasbih: 'o', mk_hifz: 'o', mk_read: 'a', mk_adk_custom: 'a', mk_kh_active: 'o', mk_khatmas: 'a', mk_tslog: 'a', mk_rec: 'o', mk_rec_log: 'a', mk_notes: 'o', mk_act: 'o', mk_last: 'o' };
-  function exportData() {
-    var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
-    return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
+  /* v2.36.1 — مفاتيح الختمة تُستعاد معا : ما ينقص منها في الملف يُحذف من الهاتف، وإلا اختلطت ختمتان (الختمة الأصلية لا تكتب mk_kh_active) */
+  var KHKEYS = ['completed_pages', 'cycle_start', 'mk_read', 'mk_rec', 'mk_rec_log', 'mk_last', 'mk_kh_active', 'mk_khatmas'];
+  /* exact : لقطة ما قبل الاستعادة، تذكر المفاتيح الغائبة أيضا (null) ليعيد الرجوعُ الحالةَ كما كانت */
+  function exportData(exact) {
+    var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null || exact === true) data[k] = v; });
+    var o = { app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data }; if (exact === true) o.exact = 1;
+    return JSON.stringify(o);
   }
   function importData(txt) {
     var raw = String(txt || ''), o = null;
     /* tolérance : BOM, espaces, texte autour (message WhatsApp, note), guillemets typographiques */
-    var t = raw.replace(/^\uFEFF/, '').replace(/[\u201C\u201D]/g, '"').trim();
+    var t = raw.replace(/^\uFEFF/, '').trim();
     var i = t.indexOf('{'), j = t.lastIndexOf('}');
-    if (i >= 0 && j > i) { try { o = JSON.parse(t.slice(i, j + 1)); } catch (e) { o = null; } }
+    /* v2.36.1 — يُقرأ النص كما هو أولا؛ ولا تُبدَّل “ ” إلا إن تعذّر ذلك (كانت ملاحظة فيها “ ” تجعل نسخة سليمة غير مقروءة) */
+    if (i >= 0 && j > i) { t = t.slice(i, j + 1); try { o = JSON.parse(t); } catch (e) { try { o = JSON.parse(t.replace(/[\u201C\u201D]/g, '"')); } catch (e2) { o = null; } } }
     if (!o) { toast('تعذّرت قراءة النسخة (' + raw.length + ' حرفا، تبدأ بـ «' + esc(raw.slice(0, 12)) + '»). استعمل «نسخ النسخة الاحتياطية كنص» ثم الصق هنا.', 'error'); return; }
     if (o && !o.data && (o.completed_pages != null || o.cycle_start != null || o.archived_khatmas != null)) o = { app: 'MAMINA-Khatma', data: o, exportedAt: '' };
     if (!o || o.app !== 'MAMINA-Khatma' || !o.data || typeof o.data !== 'object') { toast('هذه ليست نسخة احتياطية من MAMINA-Khatma', 'error'); return; }
@@ -1178,8 +1229,12 @@
       Object.keys(KJSON).forEach(function (k) { if (d[k] == null) return; var v = JSON.parse(d[k]); if (v == null) return; if (typeof v !== 'object' || Array.isArray(v) !== (KJSON[k] === 'a')) throw 0; });
     } catch (e) { toast('بيانات النسخة تالفة', 'error'); return; }
     confirmBox('استبدال البيانات الحالية بالنسخة المؤرخة ' + String(o.exportedAt || '').slice(0, 10) + '؟ (تُحفظ نسخة من البيانات الحالية قبل الاستبدال)', function () {
-      LS.set('mk_before_import', exportData());
-      KEYS.forEach(function (k) { if (d[k] != null) LS.set(k, String(d[k])); });
+      LS.set('mk_before_import', exportData(true));
+      var kh = d.completed_pages != null || d.cycle_start != null;
+      KEYS.forEach(function (k) {
+        if (d[k] != null) LS.set(k, String(d[k]));
+        else if (o.exact === 1 || (kh && KHKEYS.indexOf(k) >= 0)) { try { localStorage.removeItem(k); } catch (e) { } }
+      });
       toast('تمت الاستعادة'); setTimeout(function () { location.reload(); }, 600);
     }, 'استعادة');
   }
@@ -1443,11 +1498,10 @@
       '<p>تُستر الآيات، ثم اقرأ من حفظك دون لمس الهاتف: تظهر كل كلمة حين تقرؤها، ويتحرك النص معك. وإن بدأت من آية في موضع آخر عرفها وانتقل إليها. يبدأ من أول كلمة مستورة ظاهرة على الشاشة، ويستمر حتى نهاية ما هو معروض.</p>' +
       '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر للشاشة، واهتزاز حيث يسمح الهاتف. والكلمة المطلوبة تظهر بالأحمر (متروكة) أو بالبرتقالي (لا تطابق)، والرمادي لكلمة واحدة لم تُسمع.</li><li>لمس كلمة بإصبعك يُظهرها وما قبلها، ويُكمل التسميع من بعدها.</li><li>للإيقاف: المس اللسان الصغير، ثم 🎙.</li></ul>' +
       '<div class="lt-opts" id="rLtO0">' + L.optsHTML() + '</div>' +
-      (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى خدمة التعرّف على الكلام (Apple أو Google) لتحويله إلى نص. لا يحفظ التطبيق الصوت. تجريبي: التعرّف مبنيّ على العربية العامة لا على رواية ورش.</p>') +
+      (L.consented() ? '' : '<p class="note"><b>الخصوصية (مع خدمة الهاتف وحدها):</b> تحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى Apple أو Google لتحويله إلى نص. لا يحفظ التطبيق الصوت. أما المحرّك القرآني فلا يُرسل شيئا.</p>') +
       '<button class="btn primary" id="rLtGo" style="width:100%;margin-top:10px">▶ ابدأ' + (L.consented() ? '' : ' (موافق)') + '</button>');
-    $('mBody').insertAdjacentHTML('beforeend', '<a class="btn ghost" href="/lab/" style="display:block;text-align:center;margin-top:8px;text-decoration:none">🧪 تجربة المحرّك القرآني الجديد</a><p class="note">مدرَّب على التلاوة ويعمل داخل الهاتف. صفحة منفصلة، تنزّل نحو 55 ميغابايت.</p>');
     L.bindOpts($('rLtO0'));
-    $('rLtGo').onclick = function () { L.setConsent(); closeModal(); L.start(LIVE_MUSHAF); };
+    $('rLtGo').onclick = function () { if (!L.wantQ()) L.setConsent(); closeModal(); L.start(LIVE_MUSHAF); };
   }
   $('rLive').onclick = liveSheet;
   /* ===== «وضع الصلاة» — v2.31.0 (طلب Pr Ahmed، 25/12/2026)، وأعيدت كتابته في v2.32.0 (N24 وN25، 26/12/2026) =====
@@ -1562,7 +1616,7 @@
     }
     $('prRak').textContent = t; $('prMsg').innerHTML = m;
     $('prWhere').textContent = REC && REC.k ? 'موضعك: ' + prLbl(REC) : '';
-    $('prEar').innerHTML = PR.lis === 'err' ? '<span class="pr-tap">' + esc(PR.err) + '</span>' : PR.need ? '<span class="pr-tap">انقطع الاستماع — المس أي مكان من الشاشة ليعود</span>' : PR.lis === 'on' ? '<span class="pr-dot"></span> يسمعك الآن' : '<span class="pr-dot wait"></span> جارٍ تشغيل الميكروفون…';
+    $('prEar').innerHTML = PR.lis === 'err' ? '<span class="pr-tap">' + esc(PR.err) + '</span>' : PR.need ? '<span class="pr-tap">انقطع الاستماع — المس أي مكان من الشاشة ليعود</span>' : PR.lis === 'on' ? '<span class="pr-dot"></span> يسمعك الآن' : PR.lis === 'lost' ? '<span class="pr-dot wait"></span> انقطع الميكروفون… يعيد الاستماع' : '<span class="pr-dot wait"></span> جارٍ تشغيل الميكروفون…';
     $('prHeard').textContent = PR.heard && PR.lis !== 'err' ? 'سمعتُ: «' + PR.heard + '»' : '';
     $('prAlt').hidden = PR.lis === 'err';
     var kb = $('prKbr'); if (kb) kb.hidden = PR.st !== 'read';
@@ -1585,7 +1639,7 @@
   }
   function prModePaint() {
     var m = $('prMode'); if (!m) return; m.hidden = PR.st !== 'read'; if (m.hidden) return;
-    var x = PR.need ? 'انقطع الاستماع' : PRM.mode === 'fat' ? 'الفاتحة — يتحرك النص بعد ' + arNum(Math.max(0, Math.ceil((PRM.fatEnd - Date.now()) / 1000))) + ' ث' : PRM.mode === 'still' ? 'النص ثابت حتى تقوم أو تقرأ' : PRM.mode === 'auto' ? 'حركة تلقائية (' + arNum(S.speed) + ')' : 'يتبع صوتك';
+    var x = PR.need ? 'انقطع الاستماع — المس الشاشة' : PR.lis === 'lost' ? 'انقطع الميكروفون… يعيد الاستماع' : PRM.mode === 'fat' ? 'الفاتحة — يتحرك النص بعد ' + arNum(Math.max(0, Math.ceil((PRM.fatEnd - Date.now()) / 1000))) + ' ث' : PRM.mode === 'still' ? 'النص ثابت حتى تقوم أو تقرأ' : PRM.mode === 'auto' ? 'حركة تلقائية (' + arNum(S.speed) + ')' : 'يتبع صوتك';
     m.innerHTML = '<b>' + x + '</b>' + (PR.heard ? '<small>سمعتُ: «' + esc(PR.heard) + '»</small>' : ''); m.classList.toggle('auto', PRM.mode !== 'voice');
   }
   function prSlide() { return $('reader').classList.contains('slidev'); }
@@ -1651,7 +1705,7 @@
     }
     return q;
   }
-  function prSave(q) { var L = window.__LIVETS, R = prAyaOf(q >= L.count() ? L.count() - 1 : q); PR.rak++; if (R && R.page && (!REC || recCmp(R, REC) !== 0)) applyRec(R, 'pray'); }
+  function prSave(q) { var L = window.__LIVETS, R = prAyaOf(q >= L.count() ? L.count() - 1 : q); PR.rak++; if (R && R.page && (!REC || recCmp(R, REC) !== 0)) applyRec(R, 'pray', recNone()); }
   function prDown() { PR.stopT = Date.now(); PR.phase = PR.how === 'takbir' && PR.rk >= prRk() ? 'post' : 'down'; PR.c = 0; PR.lastK = Date.now(); }
   function prStop(cap, doubt) {
     var L = window.__LIVETS; if (PRM.mode === 'voice') L.alignTo(cap == null || cap === Infinity ? (PR.len || 0) : cap);
@@ -1743,11 +1797,15 @@
       if (c === 'network') PR.err = 'لا اتصال بالإنترنت: وضع الصلاة يحتاج إلى الإنترنت. أنهِ الوضع وأعد المحاولة بعد الاتصال.';
       else if (c === 'language-not-supported') PR.err = 'التعرّف على العربية غير متاح على هذا الجهاز.';
       else if (restarts > 0 && (c === 'not-allowed' || c === 'service-not-allowed')) { PR.need = true; prPaint(); return true; }
+      else if (c === 'audio-capture' && PR.heard) { PR.need = true; prPaint(); return true; } /* كان يسمع ثم انقطع : لمسة تعيده */
+      else if (c === 'audio-capture') PR.err = 'الميكروفون مشغول بتطبيق آخر (مكالمة أو تسجيل). أغلقه، ثم أنهِ الوضع وأعد المحاولة.';
+      else if (/Android/i.test(navigator.userAgent) || (window.__LIVETS && window.__LIVETS.wantQ())) PR.err = 'لم يُسمح بالميكروفون. اسمح به لهذا الموقع (في Chrome: الرمز الذي يسبق العنوان ← الأذونات) وفي إعدادات الهاتف، ثم أنهِ الوضع وأعد المحاولة.';
       else PR.err = (function () { var sa = false; try { sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { } return sa ? 'خدمة التعرّف على الكلام لا تعمل داخل التطبيق المثبّت على هذا الهاتف. أنهِ الوضع، وافتح التطبيق في Safari نفسه (لا من الأيقونة)، ثم أعد المحاولة.' : 'لم يُسمح بالميكروفون أو بالتعرّف على الكلام. اسمح بهما في إعدادات Safari (الميكروفون، والإملاء في لوحة المفاتيح)، ثم أعد المحاولة.'; })();
       PR.lis = 'err'; prPaint(); return true;
     },
     onReset: function () { PR.seen = {}; PR.low = {}; PR.mOff = 0; PR.len = 0; },
     onNeedTap: function () { PR.need = true; prPaint(); },
+    onLost: function () { PR.lis = 'lost'; prPaint(); },
     onRaw: function (toks, fin, raw, groups) {
       if (PR.st === 'off') return;
       PR.lis = 'on'; PR.need = false; PR.len = toks.length;
@@ -1807,7 +1865,7 @@
     step('prF', 'mk_pr_font', prFont, 2, 18, 44); step('prV', 'mk_pr_speed', prSpeed, 1, 1, 15); step('prR', 'mk_pr_rk', prRk, 1, 1, 4); step('prW', 'mk_pr_fat', prFat, 5, 0, 120);
     var how = function () { var h = prHow(); $('prHow').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-h') === h); }); $('prStA').hidden = h !== 'amen'; $('prStT').hidden = h !== 'takbir'; };
     $('prHow').onclick = function (e) { var x = e.target.closest('[data-h]'); if (x) { LS.set('mk_pr_how', x.getAttribute('data-h')); how(); } }; how();
-    $('prGo').onclick = function () { L.setConsent(); closeModal(); L.ensure(prGo); };
+    $('prGo').onclick = function () { if (!L.wantQ()) L.setConsent(); closeModal(); L.ensure(prGo); };
     var prGo = function () {
       closeModal();
       if (L.isOn()) L.stop(true);
@@ -1816,7 +1874,7 @@
       prApplySettings(); prWake(); prPaint(); L.start(PRAY);
     };
   }
-  window.__PRAY = { sheet: prSheet, state: function () { return { st: PR.st, phase: PR.phase, how: PR.how, rk: PR.rk, c: PR.c, pn: PR.pn, rak: PR.rak, need: PR.need, mode: PRM.mode, vp: PRM.vp }; }, end: prEnd, _cfg: PRC };
+  window.__PRAY = { sheet: prSheet, on: function () { return PR.st !== 'off'; }, state: function () { return { st: PR.st, phase: PR.phase, how: PR.how, rk: PR.rk, c: PR.c, pn: PR.pn, rak: PR.rak, need: PR.need, mode: PRM.mode, vp: PRM.vp }; }, end: prEnd, _cfg: PRC };
   $('rHide').onclick = function () { if (window.__LIVETS && window.__LIVETS.isOn() && window.__LIVETS.adapter() === LIVE_MUSHAF) window.__LIVETS.stop(true); var on = !$('rBody').classList.contains('masked'); setRHide(on); toast(on ? 'اقرأ من حفظك، ثم المس الكلمة التي وصلت إليها فيظهر كل ما قبلها' : 'النص ظاهر'); };
   $('rReHide').onclick = function () { setRHide(true); };
   /* v2.20.0 — الكشف كلمةً كلمة : في صفحات المطبوع كل كلمة عنصر مستقل ؛ وفي الخط الكبير والمتصل تُقسَّم الآيات إلى كلمات عند بدء الاختبار */
@@ -1961,7 +2019,7 @@
         '<button class="btn primary" id="wlGeo" style="width:100%;margin-bottom:8px">📍 حدّد موقعي تلقائيا (مستحسن)</button>' +
         '<button class="btn ghost" id="wlNkc" style="width:100%;margin-bottom:8px">أنا في نواكشوط</button>' +
         '<button class="link" id="wlSkip" style="width:100%">لاحقا</button>' +
-        '<p class="note">يُستعمل الموقع لحساب المواقيت على جهازك فقط، ولا يُرسل إلى أحد.</p></div>');
+        '<p class="note">يُستعمل الموقع لحساب المواقيت على جهازك، ولا يُرسل إلا إن فتحت «المساجد القريبة» (مقرّبا إلى نحو 100 م).</p></div>');
       $('wlGeo').onclick = function () { if (window.__PT && window.__PT.geo) window.__PT.geo(function () { showWelcome(3); }); else showWelcome(3); };
       $('wlNkc').onclick = function () { if (window.__PT && window.__PT.setPlace) window.__PT.setPlace(18.0880, -15.9861, 'نواكشوط'); showWelcome(3); };
       $('wlSkip').onclick = function () { showWelcome(3); };

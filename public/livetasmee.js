@@ -14,30 +14,29 @@
   /* v2.34.0 — أندرويد : خدمة Chrome فيه تختلف عن Safari والحاسوب (انظر fold) */
   var ANDROID = /Android/i.test(navigator.userAgent || '');
   var LOG = [], logT = 0, gotAny = false, settledAt = false, trailN = 0, gotM = false, empty = 0, netTry = 0, sawInt = false, lastRes = 0, chimeAt = 0, chipT = 0;
-  var on = false, rec = null, ref = [], n = 0, q = 0, qS = 0, hypOff = 0, T = '', ALTS = [], lastChg = 0, tick = null, t0 = 0, restarts = 0;
+  var on = false, lostF = false, rec = null, ref = [], n = 0, q = 0, qS = 0, hypOff = 0, T = '', ALTS = [], lastChg = 0, tick = null, t0 = 0, restarts = 0;
   var stt = [], beeped = {}, heard = [], lastHeard = '', AD = null, live = false, CAP = null;
   /* stt[i] : 0 لم تُسمع، 1 سُمعت، 2 رمادي (كلمة واحدة لم تُسمع)، 3 أحمر (متروك)، 4 برتقالي (أُظهرت بعد قراءة لا تطابق) */
   function TS() { return window.__TASMEE; }
   function mode() { var m = MK.LS.get('mk_lt_mode'); return m === 'mid' || m === 'strict' ? m : 'easy'; }
   /* v2.36.0 — محرّكان : خدمة المتصفح (Apple/Google)، أو المحرّك القرآني داخل الهاتف (qengine.js) إن اختاره المستخدم */
   function QE() { return window.__QE; }
-  function wantQ() { return !!(QE() && QE().supported() && QE().want()); }
+  function wantQ() { return !!(QE() && QE().supported() && (QE().want() || !SR)); } /* حيث لا خدمة تعرّف في المتصفح فالمحرّك وحده */
   function useQ() { return wantQ() && QE().ready(); }
   function engine() { return useQ() ? QE().SR : SR; }
   function supported() { return !!SR || !!(QE() && QE().supported()); }
   /* يجهّز المحرّك القرآني قبل البدء (تنزيل أول مرة، أو فتح من الهاتف)، ثم ينتظر لمسة : شرط الميكروفون في Safari */
   function ensure(go) {
-    if (!SR && QE() && QE().supported() && !QE().want()) QE().use(true);
     if (!wantQ() || QE().ready()) { go(); return; }
     var first = !QE().had();
-    MK.openModal('🎙 المحرّك القرآني', '<p>' + (first ? 'يُنزَّل المحرّك مرة واحدة (نحو 55 ميغابايت، ويُفضَّل Wi‑Fi)، ثم يبقى في هاتفك. صوتك لا يخرج من الهاتف.' : 'يُجهَّز المحرّك من ذاكرة الهاتف…') + '</p><div class="ts-bar"><i id="qeB" style="width:0"></i></div><p class="note" id="qeS"></p><button class="btn primary" id="qeGo" style="width:100%">' + (first ? 'نزّل المحرّك' : 'لحظات…') + '</button>' + (SR ? '<button class="btn ghost" id="qeNo" style="width:100%;margin-top:8px">تابع هذه المرة بخدمة الهاتف</button>' : ''));
+    MK.openModal('🎙 المحرّك القرآني', '<p>' + (first ? 'يُنزَّل المحرّك مرة واحدة (نحو 55 ميغابايت، ويُفضَّل Wi‑Fi)، ثم يبقى في هاتفك. صوتك لا يخرج من الهاتف.' : 'يُجهَّز المحرّك من ذاكرة الهاتف…') + '</p><div class="ts-bar"><i id="qeB" style="width:0"></i></div><p class="note" id="qeS"></p><button class="btn primary" id="qeGo" style="width:100%">' + (first ? 'نزّل المحرّك' : 'لحظات…') + '</button>' + (SR ? '<button class="btn ghost" id="qeNo" style="width:100%;margin-top:8px">تابع هذه المرة بخدمة الهاتف</button><p class="note">خدمة الهاتف تُرسل صوتك إلى Apple أو Google لتحويله إلى نص. ويبقى اختيارك «المحرّك القرآني» للمرات القادمة.</p>' : ''));
     var b = $('qeGo'), run = function () {
       b.disabled = true; b.textContent = 'لحظات…';
-      QE().load(function (p) { if (!$('qeB')) return; var f = Math.round((p.fraction || 0) * 100); if (p.stage === 'model' || p.stage === 'reference') $('qeB').style.width = f + '%'; $('qeS').textContent = p.stage === 'warmup' ? 'يجهّز المحرّك…' : (p.fromCache ? 'يفتح من ذاكرة الهاتف… ' : 'ينزّل… ') + f + '%'; })
+      QE().load(function (p) { if (!$('qeB')) return; var f = Math.round((p.fraction || 0) * 100); if (p.stage === 'reference') return; if (p.stage === 'warmup') { $('qeS').textContent = 'يجهّز المحرّك…'; return; } $('qeB').style.width = f + '%'; $('qeS').textContent = p.stage === 'runtime' ? 'ينزّل ملفات التشغيل… ' + f + '%' : (p.fromCache ? 'يفتح من ذاكرة الهاتف… ' : 'ينزّل… ') + f + '%'; })
         .then(function () { if (!$('qeGo') || $('modal').hidden) return; $('qeB').style.width = '100%'; $('qeS').textContent = '✓ المحرّك جاهز'; b.disabled = false; b.textContent = '▶ ابدأ'; b.onclick = function () { MK.closeModal(); go(); }; },
-          function (e) { log('qe-load', String(e && e.message || e).slice(0, 120)); if (!$('qeGo')) return; $('qeS').textContent = 'تعذّر تجهيز المحرّك. تحقّق من الاتصال ومن مساحة الهاتف.'; b.disabled = false; b.textContent = 'أعد المحاولة'; b.onclick = run; });
+          function (e) { log('qe-load', String(e && e.message || e).slice(0, 120)); if (!$('qeGo')) return; $('qeS').textContent = 'تعذّر تجهيز المحرّك. تحقّق من الاتصال ومن مساحة الهاتف، ثم أعد المحاولة؛ ما نُزّل من الملفات محفوظ.'; b.disabled = false; b.textContent = 'أعد المحاولة'; b.onclick = run; });
     };
-    b.onclick = run; if ($('qeNo')) $('qeNo').onclick = function () { MK.closeModal(); QE().use(false); go(); }; if (!first) run();
+    b.onclick = run; if ($('qeNo')) $('qeNo').onclick = function () { MK.closeModal(); QE().once(); MK.LS.set('mk_lt_ok', '1'); go(); }; if (!first) run();
   }
   function standalone() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
 
@@ -232,7 +231,7 @@
   }
   function engHTML() {
     if (!QE() || !QE().supported()) return ''; var w = wantQ() || !SR;
-    return '<div class="qe-pick"><b>محرّك التعرّف</b><div class="d-seg"><button type="button" data-eng="q"' + (w ? ' class="on"' : '') + '>قرآني، داخل الهاتف</button><button type="button" data-eng="b"' + (w ? '' : ' class="on"') + (SR ? '' : ' disabled') + '>خدمة الهاتف</button></div><p class="note">القرآني: مدرَّب على التلاوة، ولا يُرسل صوتك (تجريبي، نحو 55 ميغابايت مرة واحدة). وخدمة الهاتف: عربية عامة، وتُرسل الصوت إلى Apple أو Google.</p></div>';
+    return '<div class="qe-pick"><b>محرّك التعرّف</b><div class="d-seg"><button type="button" data-eng="q"' + (w ? ' class="on"' : '') + '>قرآني، داخل الهاتف</button><button type="button" data-eng="b"' + (w ? '' : ' class="on"') + (SR ? '' : ' disabled') + '>خدمة الهاتف</button></div><p class="note">القرآني: مدرَّب على التلاوة، ولا يُرسل صوتك (نحو 55 ميغابايت مرة واحدة). وخدمة الهاتف: عربية عامة، وتُرسل الصوت إلى Apple أو Google.</p></div>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-eng]'); if (!b) return; QE().use(b.getAttribute('data-eng') === 'q'); b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); if ($('afSt') && !$('modal').hidden) window.__FIND.sheet(); /* «اتلُ آية» : يعيد الاستماع بالمحرّك المختار */ });
   function bindOpts(box) {
@@ -292,7 +291,7 @@
   }
   /* v2.35.0 — إملاء عام (لميزة «اتلُ آية») : cb(النص المتراكم، مؤكَّد)، st(الحالة، رسالة). يعيد دالة الإيقاف */
   function dictate(cb, st) {
-    if (on) stop(true); if (useQ()) { QE().setNear(null); QE().setMark(null); QE().setLog(log); QE().prepare(); } var live2 = true, sid = 0, r = null, acc = '', cur = '', fails = 0; LOG = []; logT = Date.now(); langI = 0;
+    if (on) stop(true); if (useQ()) { QE().setNear(null); QE().setMark(null); QE().setLog(log); QE().setLost(function (end) { if (live2 && !end) st('lost'); }); QE().prepare(); } var live2 = true, sid = 0, r = null, acc = '', cur = '', fails = 0; LOG = []; logT = Date.now(); langI = 0;
     function go() {
       if (!live2) return; sid++; r = new (engine())(); var me = r; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; sawInt = false;
       r.onstart = r.onaudiostart = function () { if (live2 && me === r) st('on'); };
@@ -323,7 +322,7 @@
   }
   function newRec() {
     var r = new (engine())(), had = false, err = ''; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5; sawInt = false;
-    r.onstart = r.onaudiostart = function (e) { if (r !== rec) return; log(e && e.type || 'listening'); if (!gotAny && empty < 3) chip('● يستمع… اقرأ'); if (AD && AD.onListen) AD.onListen(); }; /* v2.31.1 — حالة الاستماع الحقيقية */
+    r.onstart = r.onaudiostart = function (e) { if (r !== rec) return; log(e && e.type || 'listening'); if (lostF) { lostF = false; chip('● عاد الاستماع… أكمل القراءة'); } else if (!gotAny && empty < 3) chip('● يستمع… اقرأ'); if (AD && AD.onListen) AD.onListen(); }; /* v2.31.1 — حالة الاستماع الحقيقية */
     r.onspeechstart = function () { log('speech'); };
     r.onresult = function (ev) {
       if (r !== rec) return;
@@ -413,16 +412,19 @@
     if (!TS()) return; LOG = []; logT = Date.now(); gotAny = false; settledAt = false; gotM = false; trailN = 0; if (AD.jump && window.__FIND) window.__FIND.ready().catch(function () { }); empty = 0; netTry = 0; chimeAt = 0;
     if (!supported()) { log('no-api'); notAvail('svc'); return; }
     if (wantQ() && !QE().ready()) { ensure(function () { start(A); }); return; }
-    if (useQ()) { log('engine', 'quran'); QE().setLog(log); QE().setNear(nearQ); QE().setMark(markQ); QE().prepare(); }
+    if (useQ()) { log('engine', 'quran'); QE().setLog(log); QE().setNear(nearQ); QE().setMark(markQ); QE().setLost(function (end) { if (!on) return; if (!end) { lostF = true; chip('انقطع الميكروفون… يعيد الاستماع', true); if (AD && AD.onLost) AD.onLost(); } }); QE().prepare(); }
     prepAlerts(); /* داخل اللمسة */
     if (TS().cancel) try { TS().cancel(); } catch (e) { }
     var r0; try { r0 = newRec(); } catch (e) { notAvail('svc'); return; }
     Promise.resolve(AD.setup()).then(function (S) {
       if (!S) return;
-      ref = S.list.filter(function (x) { return x.el; }).map(function (x, i) { x.s = nz(x.w); x.el._li = i; return x; }).filter(function (x) { return x.s; });
+      /* v2.36.1 — «۞» وما لا حروف فيه يُحذف من الكلمات : البداية هي أول كلمة باقية عند الموضع أو بعده (كان رقم العلامة القديم يؤخر البداية حتى 16 كلمة) */
+      var all = S.list.filter(function (x) { return x.el; }), fi = -1;
+      if (S.fromEl) all.some(function (x, i) { if (x.el === S.fromEl) { fi = i; return true; } return false; });
+      ref = all.map(function (x, i) { x.s = nz(x.w); x.o = i; x.el._li = null; return x; }).filter(function (x) { return x.s; });
       ref.forEach(function (x, i) { x.el._li = i; }); n = ref.length;
       var from = Math.max(0, Math.min(n, S.from || 0));
-      if (S.fromEl && S.fromEl._li != null) from = S.fromEl._li;
+      if (fi >= 0) { from = n; for (var w0 = 0; w0 < n; w0++) if (ref[w0].o >= fi) { from = w0; break; } }
       if (!n || from >= n) { toast('لا توجد كلمات مستورة بعد هذا الموضع', 'error'); if (AD.teardown) AD.teardown(); return; }
       q = from; qS = from; hypOff = 0; T = ''; ALTS = []; restarts = 0; beeped = {}; heard = []; lastHeard = ''; t0 = Date.now();
       stt = ref.map(function (x, i) { return i < from ? 1 : 0; });
@@ -459,6 +461,8 @@
   function summary(done) { if (AD && AD.summary) AD.summary(summaryHTML(done), done); }
   /* toggle() لشاشة الحفظ؛ toggle(محوّل) للمصحف. البدء يكون داخل لمسة المستخدم (شرط الصوت والتعرّف في Safari) */
   function toggle(A) { if (on) { stop(); return; } var X = A || HZ; consent(function () { ensure(function () { start(X); }); }); }
+  /* v2.36.1 — لا يبقى الميكروفون مفتوحا بعد مغادرة الشاشة : التسميع يتوقف إذا خرج المستخدم من التطبيق (وضع الصلاة يستأنف وحده عند العودة) */
+  document.addEventListener('visibilitychange', function () { if (document.hidden && on && !(AD && AD.keepAlive)) stop(); });
   window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align, fold: fold }, report: report, dictate: dictate, ensure: ensure, engHTML: engHTML, wantQ: wantQ, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
     /* v2.31.0 — لوضع الصلاة : إسقاط ما سُمع قبل الآن من المحاذاة، والموضع، وإعادة الاستماع بلمسة */
     resync: function () { hypOff = tokens(T).length; qS = q; }, pos: function () { return q; }, ref: function (i) { return ref[i]; }, count: function () { return n; },

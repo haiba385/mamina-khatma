@@ -195,10 +195,10 @@
       '<p>يُستر النص، ثم اقرأ من حفظك دون لمس الهاتف: تظهر كل كلمة حين تقرؤها، ويتحرك النص معك. كل ذكر مرة واحدة، والعدد المكتوب بجانبه لا يُقرأ.</p>' +
       '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر، واهتزاز حيث يسمح الهاتف؛ والكلمة المطلوبة بالأحمر أو بالبرتقالي.</li><li>إن نسيت: المس الكلمة التي وصلت إليها، فيظهر ما قبلها ويُكمل التسميع من بعدها.</li><li>للإيقاف: زرّ «إيقاف» في الشريط السفلي.</li></ul>' +
       '<div class="lt-opts" id="crLtO">' + L.optsHTML() + '</div>' +
-      (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى خدمة التعرّف على الكلام (Apple أو Google) لتحويله إلى نص. لا يحفظ التطبيق الصوت.</p>') +
+      (L.consented() ? '' : '<p class="note"><b>الخصوصية (مع خدمة الهاتف وحدها):</b> تحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى Apple أو Google لتحويله إلى نص. لا يحفظ التطبيق الصوت. أما المحرّك القرآني فلا يُرسل شيئا.</p>') +
       '<button class="btn primary" id="crLtGo" style="width:100%;margin-top:10px">▶ ابدأ' + (L.consented() ? '' : ' (موافق)') + '</button>');
     L.bindOpts($('crLtO'));
-    $('crLtGo').onclick = function () { L.setConsent(); MK.closeModal(); L.start(CONT_LT); };
+    $('crLtGo').onclick = function () { if (!L.wantQ()) L.setConsent(); MK.closeModal(); L.start(CONT_LT); };
   }
   function crAaSheet() {
     MK.openModal('Aa — القراءة',

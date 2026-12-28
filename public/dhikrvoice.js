@@ -36,6 +36,14 @@
     for (j = 1; j <= n; j++) if (p[j] <= lim) { var b = j; for (i = j + 1; i <= Math.min(n, j + Math.max(2, Math.ceil(m * 0.3))); i++) if (p[i] < p[b] - 1e-9) b = i; if (open && b === n && p[b] > lim * 0.34) return -1; return b; }
     return -1;
   }
+  /* v2.36.1 — هل المسموع من موضع k إلى آخره بداية صحيحة للذكر الجاري P؟ فإن كان كذلك فـ«سبحان الله» جزء من «سبحان الله وبحمده…» لا ذكر آخر.
+     يعيد طول ما بلغه القارئ من P، أو 0 */
+  function reach(P, S) {
+    var n = S.length, m = Math.min(P.length, Math.ceil(n * 1.4) + 1), p = [], c, i, j, b = 1e9, at = 0; for (j = 0; j <= n; j++) p[j] = j ? p[j - 1] + wt(S[j - 1]) : 0;
+    for (i = 1; i <= m; i++) { c = [p[0] + wt(P[i - 1])]; for (j = 1; j <= n; j++) c[j] = Math.min(p[j] + wt(P[i - 1]), c[j - 1] + wt(S[j - 1]), p[j - 1] + sub(P[i - 1], S[j - 1])); p = c; if (p[n] < b) { b = p[n]; at = i; } }
+    return b <= Math.max(0.9, n * 0.24) ? at : 0;
+  }
+  function within(P, S, len, e) { for (var k = 0; k <= Math.max(0, e - Math.ceil(len * 0.6)); k++) { var a = reach(P, S.slice(k)); if (a) return a; } return 0; }
   function countIn(P, S) { var k = 0, e, s = S; while ((e = first(P, s, false)) > 0) { k++; s = s.slice(e); } return k; }
 
   function hit(it, other) {
@@ -49,7 +57,7 @@
   function scan(S, open, cut) {
     for (var g = 0; g < 12; g++) {
       var ps = patterns(); if (!ps.length || !S.length) return S; var e = first(ps[0].p, S, open), it = ps[0], other = false;
-      for (var i = 1; i < ps.length && e < 0; i++) { if (ps[i].p.length < 5) continue; var e2 = first(ps[i].p, S, open); if (e2 > 0) { e = e2; it = ps[i]; other = true; } }
+      for (var i = 1; i < ps.length && e < 0; i++) { if (ps[i].p.length < 5) continue; var e2 = first(ps[i].p, S, open), w = e2 > 0 ? within(ps[0].p, S, ps[i].p.length, e2) : 0; if (w && (w > ps[i].p.length + 2 || Date.now() - lastNew < 4000)) return S; if (e2 > 0) { e = e2; it = ps[i]; other = true; } }
       if (e < 0) return S; cut(e); S = S.slice(e); hit(it, other); if (!C) return '';
     }
     return S;
@@ -65,7 +73,7 @@
     /* الخدمة لا تكتب الهمزات بانتظام : تُحذف من الجانبين */
     var nh = function (x) { return squeeze(x.replace(/ء/g, '')); }, S = nh(letters(cur)), ps = patterns().map(function (x) { return { key: x.key, p: nh(x.p) }; }); if (!ps.length) return; var k = countIn(ps[0].p, S), base = onText.key === ps[0].key ? seen : 0; if (onText.key !== ps[0].key) { onText.key = ps[0].key; if (onText.sw === id) base = k; }
     if (k > base) { for (var i = base; i < k; i++) hit(ps[0], false); }
-    else if (!k) for (var j = 1; j < ps.length; j++) { if (ps[j].p.length < 5) continue; var q = countIn(ps[j].p, S), was = (onText.other || {})[ps[j].key] || 0; if (q > was) { onText.other[ps[j].key] = q; for (i = was; i < q; i++) { hit(ps[j], true); if (!C) return; } if (patterns()[0].key === ps[j].key) { onText.key = ps[j].key; k = q; } break; } }
+    else if (!k) for (var j = 1; j < ps.length; j++) { if (ps[j].p.length < 5) continue; if (reach(ps[0].p, S.slice(-ps[0].p.length))) break; var q = countIn(ps[j].p, S), was = (onText.other || {})[ps[j].key] || 0; if (q > was) { onText.other[ps[j].key] = q; for (i = was; i < q; i++) { hit(ps[j], true); if (!C) return; } if (patterns()[0].key === ps[j].key) { onText.key = ps[j].key; k = q; } break; } }
     seen = Math.max(k, base); say();
   }
   function say(t, bad) {
@@ -76,7 +84,7 @@
   function run(cfg) {
     var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; used = -1; buf = []; seen = 0; sesId = 0; total = 0; alt = { k: null, n: 0, t: 0 }; onText.other = {}; onText.key = null; onPhon.k = 0;
     say('يشغّل الميكروفون…'); C.state(true);
-    var st = function (s, msg) { if (!C) return; if (s === 'on') say(); else { MK.toast(msg, 'error'); stop(); } };
+    var st = function (s, msg) { if (!C) return; if (s === 'on') { used = -1; say(); } else if (s === 'lost') say('انقطع الميكروفون… يعيد الاستماع', true); else { MK.toast(msg, 'error'); stop(); } };
     stopF = L.wantQ() ? window.__QE.raw(onPhon, st) : L.dictate(onText, st);
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (C) wake = w; else w.release(); }, function () { }); } catch (e) { }
   }
@@ -84,7 +92,7 @@
   function options(cfg) {
     var L = window.__LIVETS;
     MK.openModal('🎙 العدّ بالصوت', '<p>اذكر الله بصوت مسموع، فتُحسب كل مرة تقول فيها الذكر كاملا، دون لمس. ويبقى اللمس يعمل معه.</p><ul class="ab-list"><li>إن انتقلت إلى ذكر آخر من القائمة وقلته مرتين، انتقل العدّ إليه وحده.</li><li>إن زاد العدد أو نقص فصحّحه بـ«↶ تراجع» أو باللمس.</li></ul>' + L.engHTML() + '<button class="btn primary" id="dvGo" style="width:100%;margin-top:10px">▶ ابدأ</button>');
-    $('dvGo').onclick = function () { MK.LS.set('mk_dv_ok', '1'); L.setConsent(); MK.closeModal(); L.ensure(function () { run(cfg); }); };
+    $('dvGo').onclick = function () { MK.LS.set('mk_dv_ok', '1'); if (!L.wantQ()) L.setConsent(); MK.closeModal(); L.ensure(function () { run(cfg); }); };
   }
   function toggle(cfg) {
     if (C) { stop(); return; } var L = window.__LIVETS; if (!L || !L.supported()) { if (L) L.notAvail('svc'); return; }

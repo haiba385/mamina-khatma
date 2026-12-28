@@ -60,6 +60,11 @@
     var L = window.__LIVETS; if (!L || !L.supported()) { if (L) L.notAvail('svc'); return; }
     if (L.isOn()) L.stop(true);
     if (L.wantQ() && !window.__QE.ready()) { L.ensure(sheet); return; }
+    /* v2.36.1 — لا تبدأ خدمة الهاتف قبل الموافقة */
+    if (!L.wantQ() && !L.consented()) {
+      MK.openModal('🎙 اتلُ آية ليُنتقل إليها', '<p>اتلُ آية من أي موضع، فينتقل إليها المصحف.</p><p class="note"><b>الخصوصية (خدمة الهاتف):</b> تحتاج إلى الإنترنت، ويُرسَل صوتك إلى Apple أو Google لتحويله إلى نص. لا يحفظ التطبيق الصوت.</p>' + L.engHTML() + '<button class="btn primary" id="afGo" style="width:100%">▶ ابدأ (موافق)</button>');
+      $('afGo').onclick = function () { if (!L.wantQ()) L.setConsent(); sheet(); }; return;
+    }
     MK.openModal('🎙 اتلُ آية ليُنتقل إليها',
       '<div class="af"><div class="af-mic" id="afMic"><svg class="ico"><use href="#i-mic"/></svg></div><p class="af-st" id="afSt">يشغّل الميكروفون…</p><p class="af-hd" id="afHd"></p><div id="afRes"></div></div>' +
       '<p class="note">اتلُ آية من أي موضع بصوت واضح؛ تكفي أربع كلمات أو خمس في الغالب. وإن تكرّرت الآية في المصحف ظهرت مواضعها لتختار.</p>' + L.engHTML());
@@ -75,9 +80,10 @@
       if (J.state === 'one') { $('afSt').textContent = '✓ ' + label(J.best); $('afMic').classList.add('ok'); done = true; setTimeout(function () { if (!$('modal').hidden) go(J.best); else end(); }, 450); }
       else if (J.state === 'many') { $('afSt').textContent = 'وردت في أكثر من موضع؛ أكمل التلاوة أو اختر:'; list(J.list, ''); }
       else { $('afSt').textContent = 'أكمل التلاوة…'; if (settled && R.length && R[0].sim >= 0.5) list(R.slice(0, 3), 'لعلها:'); }
-    }, function (st, msg) { if ($('modal').hidden || !$('afSt')) { end(); return; } if (done) return; if (st === 'on') { $('afSt').textContent = 'أستمع… اتلُ الآية'; $('afMic').classList.add('on'); } else if (st === 'err') { $('afSt').textContent = msg; $('afMic').classList.remove('on'); } });
+    }, function (st, msg) { if ($('modal').hidden || !$('afSt')) { end(); return; } if (done) return; if (st === 'on') { $('afSt').textContent = 'أستمع… اتلُ الآية'; $('afMic').classList.add('on'); } else if (st === 'lost') { $('afSt').textContent = 'انقطع الميكروفون… يعيد الاستماع'; $('afMic').classList.remove('on'); } else if (st === 'err') { $('afSt').textContent = msg; $('afMic').classList.remove('on'); } });
     var ob = new MutationObserver(function () { if ($('modal').hidden || !$('afSt')) { ob.disconnect(); if (!done) end(); } }); ob.observe($('modal'), { attributes: true, attributeFilter: ['hidden'] });
   }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && stopD) { stopD(); stopD = null; if ($('afSt') && !$('modal').hidden) MK.closeModal(); } });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-recfind]')) sheet(); });
   window.__FIND = { ready: ready, find: find, judge: judge, label: label, sheet: sheet };
 })();

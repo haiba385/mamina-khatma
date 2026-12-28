@@ -72,14 +72,17 @@
     if (adhanUrl) startAdhan(false).catch(chime); else chime();
     try { if (window.__HAP) window.__HAP([40, 60, 40]); } catch (e) { }
   }
-  var fired = LS.get('mk_pt_fired') || '';
+  var fired = LS.get('mk_pt_fired') || '', owed = null;
+  function praying() { var L = window.__LIVETS; return !!((window.__PRAY && window.__PRAY.on && window.__PRAY.on()) || (L && L.isOn())); }
   function checkAlarm() {
     if (!C.al.on || document.hidden) return;
+    var busy = praying(); /* v2.36.1 — لا نافذة ولا صوت أثناء وضع الصلاة أو التسميع المباشر : إشعار هادئ بعده */
+    if (!busy && owed) { MK.toast('🕌 دخل وقت ' + (owed === 'fajr' ? 'صلاة الفجر' : 'صلاة ' + NAMES[owed]) + ' أثناء قراءتك'); owed = null; }
     var now = new Date(), t = times(now);
     ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
       if (!C.al.p[k]) return;
       var key = MK.localISO(now) + ':' + k, dt = now - t[k];
-      if (dt >= 0 && dt < 120000 && fired.indexOf(key) < 0) { fired = key; LS.set('mk_pt_fired', key); ring(k); }
+      if (dt >= 0 && dt < 120000 && fired.indexOf(key) < 0) { fired = key; LS.set('mk_pt_fired', key); if (busy) owed = k; else ring(k); }
     });
   }
   setInterval(checkAlarm, 10000);
