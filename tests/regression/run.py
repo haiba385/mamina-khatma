@@ -236,6 +236,24 @@ def long_dhikr_is_not_the_short_one(b):
             a.tick(700); a.js('l=>__cb(l)', ph[-60:])
     say(D[0], 5); eq(a.js('__cn'), {D[0]: 5}); a.js("()=>{window.__cn={}}"); say(D[1], 4); a.tick(5000); a.js('()=>__cb([])'); c = a.js('__cn'); assert c.get(D[0], 0) == 0 and c.get(D[1], 0) >= 3, c
 
+@test
+def fast_real_dhikr_is_counted(b):
+    # أصوات كما سمعها المحرّك من تسجيلات بشرية سريعة بعد الإبطاء (28/12/2026). كانت 2.36.2 تعدّ منها 0
+    a = App(b, eng='q'); T = [('سُبْحَانَ اللَّهِ', 'سuBحāنuمā سuBحāنuم سuBحāنuم سuBحāنaمā سuBحāنuم سuBحāنa سuBحāنu سuBحāنuنa', 8), ('اللَّهُ أَكْبَرُ', 'ɫāهuءaك ءaɫāهuءaء aɫāهuءaكفa ءaɫāهuءaء aɫāهuءaكa ءaɫāهuءك ءaɫāهuءaك ءaɫāهuءaa', 8), ('لَا إِلَهَ إِلَّا اللَّهُ', 'لāءiلāهaءiلāهi لāءiلāهaءiلaɫāهu لāءiلāهaءiلɫāهu لāءiلāهaءiلɫāهi', 4)]
+    for txt, ph, n in T:
+        a.js("""t=>{__DV.stop();__QE.ready=()=>true;__QE.raw=(cb,st)=>{window.__cb=cb;st('on');return()=>{}};localStorage.setItem('mk_dv_ok','1');window.__c=0;__DV.toggle({items:()=>[t,'الْحَمْدُ لِلَّهِ','أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ'].map(x=>({key:x,text:x})),count:n=>{__c+=n},change:()=>{__c=-99},label:()=>t,state:()=>0})}""", txt)
+        l = []; f = 0
+        for i, ch in enumerate(ph.replace(' ', '')):
+            f += 3; l.append({'p': ch, 'start': f, 'end': f + 2})
+            if i % 3 == 2: a.js('l=>__cb(l)', l[-80:]); a.tick(90)
+        for _ in range(12): a.tick(160); a.js('l=>__cb(l)', l[-80:])
+        eq(a.js('__c'), n, txt)
+@test
+def real_takbir_and_amin_are_heard(b):
+    a = App(b, eng='q'); H = """([s,rd])=>{var f=0,l=s.split(' ').map(x=>{f+=+x.slice(1)||3;return {p:x[0],start:f,end:f+1}});__QE.setSlow(1.5);__QE.setReading(()=>rd);return __QE._t.phr2(l,f+31)}"""
+    for s, dark, rd in (('ء a ɫ ā ه u5 ء a a5 ʀ', 'takbir', 'takbir'), ('ء a ɫ ā ه u5 ء a', 'takbir', 'takbir'), ('ء a ɫ ā ه u', 'takbir', ''), ('س u B ح ā ن a ɫ ā ه', '', ''), ('ل ā ء i ل ā ه a ء i ل a ɫ ā ه u', '', ''), ('ض ā ل9 ī20 ن24 ā40 م20 ī6 ن14', 'amin', 'amin'), ('ل ع ā ل a م ī9 ن24', '', '')):
+        eq(a.js(H, [s, False]), dark, s + ' (مظلمة)'); eq(a.js(H, [s, True]), rd, s + ' (قراءة)')
+
 def one(name):
     f = next(x for x in T if x.__name__ == name)
     with sync_playwright() as pw:

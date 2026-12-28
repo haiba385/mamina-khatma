@@ -11,12 +11,12 @@
     f.src = '/?qeclip=' + clip + (P.get('src') ? '&qert=1' : ''); await new Promise(function (r) { f.onload = r; }); await W(1500); var w = f.contentWindow, d = w.document;
     w.__QE.use(true); await w.__QE.load();
     /* src=91#0-2350*8,sil:500,q001001 : رقم = تسجيل حصن المسلم، q = آية بتلاوة ورش، ومعه #بداية-نهاية بالميلي ثانية و*التكرار */
-    var clips = function () { var r = []; P.get('src').split(',').forEach(function (u) { var m = /^(?:sil:(\d+)|(q?)([\w\/]+)(#[\d-]+)?)(?:\*(\d+))?$/.exec(u); if (!m) return; for (var i = 0; i < (+m[5] || 1); i++) r.push(m[1] ? 'sil:' + m[1] : (m[2] ? 'https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/' : 'https://www.hisnmuslim.com/audio/ar/') + m[3] + '.mp3' + (m[4] || '')); }); return r; };
+    var clips = function () { var r = []; P.get('src').split(',').forEach(function (u) { var m = /^(?:sil:(\d+)|([qh]?)([\d]+)(#[\d-]+)?)(?:\*(\d+))?$/.exec(u); if (!m) return; for (var i = 0; i < (+m[5] || 1); i++) r.push(m[1] ? 'sil:' + m[1] : (m[2] ? 'https://everyayah.com/data/' + (m[2] === 'h' ? 'Husary_128kbps/' : 'warsh/warsh_ibrahim_aldosary_128kbps/') : 'https://www.hisnmuslim.com/audio/ar/') + m[3] + '.mp3' + (m[4] || '')); }); return r; };
     if (P.get('pray')) { /* صلاة كاملة بأصوات مسجّلة : ?pray=takbir&src=… */
       w.localStorage.setItem('mk_pr_how', P.get('pray')); w.localStorage.setItem('mk_rec', JSON.stringify({ page: 3, k: '2:6', t: 1 })); f.contentWindow.location.reload(); await new Promise(function (r) { f.onload = r; }); await W(1500); w = f.contentWindow; d = w.document; await w.__QE.load(); w.__QE._clips(clips());
       w.__PRAY.sheet(); for (var y = 0; y < 60 && !d.getElementById('prGo'); y++) await W(200); var t1 = Date.now(), tl = [], lz = ''; d.getElementById('prGo').click();
       for (y = 0; y < (+P.get('sec') || 60) * 5; y++) { await W(200); var z1 = w.__PRAY.state(), r1 = JSON.parse(w.localStorage.mk_rec).k, l1 = [z1.st, z1.phase, 'rak' + z1.rak, 'c' + z1.c, z1.mode, 'rec ' + r1].join(' '); if (l1 !== lz) { lz = l1; tl.push(((Date.now() - t1) / 1000).toFixed(1) + ' ' + l1); o.textContent = tl.join('\n'); } }
-      o.textContent = 'DONE\n' + tl.join('\n') + '\n' + w.__LIVETS.report().split('\n').filter(function (x) { return / qe|phrase/.test(x); }).join('\n'); w.__PRAY.end(false); w.__QE.close(); return;
+      o.textContent = 'DONE\n' + tl.join('\n') + '\n' + w.__LIVETS.report().split('\n').filter(function (x) { return / qe| ph /.test(x); }).join('\n'); w.__PRAY.end(false); w.__QE.close(); return;
     }
     if (P.get('dhikr')) { /* عدّ الأذكار بتسجيل : ?dhikr=tahlil&src=url,url */
       w.localStorage.setItem('mk_dv_ok', '1'); w.__QE._clips(clips());

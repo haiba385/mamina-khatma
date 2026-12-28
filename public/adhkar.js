@@ -454,6 +454,8 @@
     if (!e.target.closest('.dk-more') && e.target.closest('button, a, input, select, textarea, summary, details, label, #tabbar, header, .adk-cur, .modal, #adkSeg, [data-adk]')) return;
     if (Date.now() < quietUntil) return;
     var it = chapterOf(seg).i[ACTIVE]; if (!it) { setActive(null); return; }
+    /* v2.36.3 — أثناء العدّ بالصوت : لمس بطاقة أخرى يختارها ولا يُحسب على الجاري */
+    var c = e.target.closest('.dk'); if (window.__DV && window.__DV.isOn() && c && !c.classList.contains('done') && +c.getAttribute('data-k') !== ACTIVE) { setActive(+c.getAttribute('data-k')); return; }
     tapDhikr(ACTIVE, 1);
   }, true);
   /* v2.26.0 — دوران الهاتف : يُهمل اللمس قليلا أثناءه، ويبقى الذكر الجاري أمامك */
@@ -688,7 +690,8 @@
   function dvNexts() { var k0 = ACTIVE, out = [], ch = chapterOf(seg), st = adkState()[seg]; ch.i.forEach(function (it, k) { if (out.length < 2 && (k0 == null || k > k0) && (st[it.key] || 0) < it.c && !isDeferred(st, it)) out.push(k); }); return out; }
   var DVA = {
     items: function () { if (seg === 'd' || !data) return []; if (ACTIVE == null) { var nx = PAUSE && PAUSE.next != null ? PAUSE.next : (nextOpen(null) ? +nextOpen(null).getAttribute('data-k') : null); if (nx == null) { setTimeout(function () { window.__DV.stop(); }, 0); return []; } setActive(nx); DVA.show(); }
-      var ch = chapterOf(seg); return [ACTIVE].concat(dvNexts()).map(function (k) { return { key: seg + k, text: ch.i[k].x, k: k }; }); },
+      var ch = chapterOf(seg); var nx2 = dvNexts(), st2 = adkState()[seg], far = []; ch.i.forEach(function (it, k) { if (k !== ACTIVE && nx2.indexOf(k) < 0 && (st2[it.key] || 0) < it.c) far.push(k); }); /* v2.36.3 — ومن قال ذكرا أبعد عُرف كذلك */
+      return [ACTIVE].concat(nx2, far).map(function (k, i) { return { key: seg + k, text: ch.i[k].x, k: k, far: i > nx2.length }; }); },
     show: function () { var el = $('adkList').querySelector('.dk[data-k="' + ACTIVE + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
     count: function (n) { while (n-- > 0 && ACTIVE != null) tapDhikr(ACTIVE, 1); }, change: function (key) { setActive(+key.slice(1)); DVA.show(); },
     label: function () { return ACTIVE == null ? '' : 'الذكر ' + (ACTIVE + 1); },

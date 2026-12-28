@@ -1740,7 +1740,7 @@
       (REC && REC.k ? '<p><b>موضعك المحفوظ الآن: ' + esc(prLbl(REC)) + '</b></p>' : '') +
       (reachedEnd ? '<p class="note">بلغت آخر ما هو معروض من الورد.</p>' : '') +
       '<p class="note">إن لم يكن الموضع دقيقا: حرّك المصحف إلى موضعك الصحيح والمس 🔖 في الشريط العلوي.</p>' +
-      '<div class="hd-row" style="margin-top:10px"><button class="btn primary sm" id="prOk">حسنا</button><button class="btn sm" id="prAgain">وضع الصلاة مرة أخرى</button></div>');
+      '<div class="hd-row" style="margin-top:10px"><button class="btn primary sm" id="prOk">حسنا</button><button class="btn sm" id="prAgain">وضع الصلاة مرة أخرى</button></div><p class="note" style="margin-top:12px">إن لم يستجب للتكبير أو لـ«آمين» فانسخ التقرير الآن.</p>' + window.__LIVETS.reportBtn());
     $('prOk').onclick = closeModal; $('prAgain').onclick = function () { closeModal(); setTimeout(prSheet, 60); };
   }
   /* أمر سُمع */
@@ -1789,7 +1789,7 @@
   }
   var PRAY = {
     id: 'pray', slow: 1.5, /* v2.36.3 — تكبيرة سريعة لا يلتقطها المحرّك إلا بإبطاء الصوت */ unit: 'الورد', silent: true, noJudge: true, keepAlive: true, startToast: null,
-    body: function () { return $('rBody'); },
+    body: function () { return $('rBody'); }, reading: function () { return PR.st === 'read'; },
     hold: function () { return PR.st !== 'read' || !!PR.tent || PRM.mode !== 'voice'; },
     follow: function () { return !prSlide(); }, /* الحلقة هي التي تحرّك النص */
     setup: function () {

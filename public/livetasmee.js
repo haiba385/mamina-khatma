@@ -412,7 +412,7 @@
     if (!TS()) return; LOG = []; logT = Date.now(); gotAny = false; settledAt = false; gotM = false; trailN = 0; if (AD.jump && window.__FIND) window.__FIND.ready().catch(function () { }); empty = 0; netTry = 0; chimeAt = 0;
     if (!supported()) { log('no-api'); notAvail('svc'); return; }
     if (wantQ() && !QE().ready()) { ensure(function () { start(A); }); return; }
-    if (useQ()) { log('engine', 'quran'); QE().setSlow(AD.slow || 1); QE().setLog(log); QE().setNear(nearQ); QE().setMark(markQ); QE().setLost(function (end) { if (!on) return; if (!end) { lostF = true; chip('انقطع الميكروفون… يعيد الاستماع', true); if (AD && AD.onLost) AD.onLost(); } }); QE().prepare(); }
+    if (useQ()) { log('engine', 'quran'); QE().setSlow(AD.slow || 1); QE().setReading(AD.reading || null); QE().setLog(log); QE().setNear(nearQ); QE().setMark(markQ); QE().setLost(function (end) { if (!on) return; if (!end) { lostF = true; chip('انقطع الميكروفون… يعيد الاستماع', true); if (AD && AD.onLost) AD.onLost(); } }); QE().prepare(); }
     prepAlerts(); /* داخل اللمسة */
     if (TS().cancel) try { TS().cancel(); } catch (e) { }
     var r0; try { r0 = newRec(); } catch (e) { notAvail('svc'); return; }
@@ -463,7 +463,7 @@
   function toggle(A) { if (on) { stop(); return; } var X = A || HZ; consent(function () { ensure(function () { start(X); }); }); }
   /* v2.36.1 — لا يبقى الميكروفون مفتوحا بعد مغادرة الشاشة : التسميع يتوقف إذا خرج المستخدم من التطبيق (وضع الصلاة يستأنف وحده عند العودة) */
   document.addEventListener('visibilitychange', function () { if (document.hidden && on && !(AD && AD.keepAlive)) stop(); });
-  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align, fold: fold }, report: report, dictate: dictate, ensure: ensure, engHTML: engHTML, wantQ: wantQ, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
+  window.__LIVETS = { reportBtn: reportBtn, log: log, logStart: function (t) { LOG = []; logT = Date.now(); log(t); if (QE()) QE().setLog(log); },  _dbg: { nz: nz, ok: ok, align: align, fold: fold }, report: report, dictate: dictate, ensure: ensure, engHTML: engHTML, wantQ: wantQ, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
     /* v2.31.0 — لوضع الصلاة : إسقاط ما سُمع قبل الآن من المحاذاة، والموضع، وإعادة الاستماع بلمسة */
     resync: function () { hypOff = tokens(T).length; qS = q; }, pos: function () { return q; }, ref: function (i) { return ref[i]; }, count: function () { return n; },
     setPos: function (i) { q = qS = Math.max(0, Math.min(n, i)); hypOff = tokens(T).length; }, listening: function () { return on && live; },

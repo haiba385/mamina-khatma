@@ -54,12 +54,13 @@
   function countIn(P, S) { var k = 0, e, s = S; while ((e = first(P, s, false)) > 0) { k++; s = s.slice(e); } return k; }
 
   function hit(it, other) {
+    if (window.__LIVETS.log) window.__LIVETS.log('dv', (other ? '~' : '+') + it.p.slice(0, 14));
     if (!other) { alt.n = 0; total++; C.count(1); return; }
     /* ذكر آخر من القائمة : ينتقل إليه إن قيل مرتين متتاليتين (أو مرة إن كان طويلا) */
     if (alt.k !== it.key || Date.now() - alt.t > 15000) alt = { k: it.key, n: 0, t: 0 }; alt.n++; alt.t = Date.now();
-    if (alt.n >= (it.p.length >= 12 ? 1 : 2)) { var n = alt.n; alt = { k: null, n: 0, t: 0 }; C.change(it.key); total += n; C.count(n); }
+    if (alt.n >= (it.p.length >= (it.far ? 20 : 12) ? 1 : 2)) { var n = alt.n; alt = { k: null, n: 0, t: 0 }; C.change(it.key); total += n; C.count(n); }
   }
-  function patterns() { var a = C.items(); return a.map(function (x) { if (!C.pc[x.key] || C.pc[x.key].t !== x.text) C.pc[x.key] = { t: x.text, p: letters(x.text) }; return { key: x.key, p: C.pc[x.key].p }; }).filter(function (x) { return x.p.length > 1; }); }
+  function patterns() { var a = C.items(); return a.map(function (x) { if (!C.pc[x.key] || C.pc[x.key].t !== x.text) C.pc[x.key] = { t: x.text, p: letters(x.text) }; return { key: x.key, p: C.pc[x.key].p, far: !!x.far }; }).filter(function (x) { return x.p.length > 1; }); }
   /* بحث في المسموع غير المحسوب : الذكر الجاري أولا، ثم غيره.
      v2.36.3 — الجاري أوسع تسامحا، وأوسع منه إن كان تكرارا متصلا بعد عدّة محسوبة؛ وإن طابق ذكر آخر مطابقة أحسن بكثير فهو له */
   function scan(S, open, cut) {
@@ -67,7 +68,7 @@
       var ps = patterns(); if (!ps.length || !S.length) return S; var P0 = ps[0].p, e = first(P0, S, open, P0.length <= 12 && P0.replace(/[لهءوي]/g, '').length > 3 ? 1.35 : 1.1), r0 = first.r, it = ps[0], other = false;
       if (e < 0 && chain.k === it.key && Date.now() - chain.t < 5000) { e = first(P0, S, open, P0.length <= 12 ? 1.8 : 1.4, true); r0 = first.r; }
       for (var i = 1; i < ps.length && (e < 0 || r0 > 0.6); i++) {
-        if (ps[i].p.length < 5) continue; var e2 = first(ps[i].p, S, open), r2 = first.r; if (e2 < 0 || (e < 0 && r2 > (open ? 0.3 : 0.6)) || (e > 0 && !(r2 < 0.3 && r2 < r0 - 0.4 && e2 <= e + 3))) continue;
+        if (ps[i].p.length < 5 || (ps[i].far && (open || e > 0))) continue; var e2 = first(ps[i].p, S, open), r2 = first.r; if (ps[i].far && r2 > 0.5) continue; if (e2 < 0 || (e < 0 && r2 > (open ? 0.3 : 0.6)) || (e > 0 && !(r2 < 0.3 && r2 < r0 - 0.4 && e2 <= e + 3))) continue;
         /* ذكر قصير هو جزء من الجاري («سبحان الله» من «سبحان الله وبحمده») : لا ينتقل إليه إلا إن تكرّر وحده متصلا */
         if (first(ps[i].p, P0, 0) > 0 && !(first(ps[i].p, S.slice(e2), 0, 1, true) > 0)) { if (e > 0) continue; return S; }
         var w = within(P0, S, ps[i].p.length, e2); if (w && e > 0) continue; if (w && (w > ps[i].p.length + 2 || Date.now() - lastNew < 4000)) return S;
@@ -86,7 +87,7 @@
   function onText(text, settled, cur, id) {
     if (!C) return; if (id !== sesId) { sesId = id; seen = 0; onText.other = {}; }
     /* الخدمة لا تكتب الهمزات بانتظام : تُحذف من الجانبين */
-    var nh = function (x) { return squeeze(x.replace(/ء/g, '')); }, S = nh(letters(cur)), ps = patterns().map(function (x) { return { key: x.key, p: nh(x.p) }; }); if (!ps.length) return; var k = countIn(ps[0].p, S), base = onText.key === ps[0].key ? seen : 0; if (onText.key !== ps[0].key) { onText.key = ps[0].key; if (onText.sw === id) base = k; }
+    var nh = function (x) { return squeeze(x.replace(/ء/g, '')); }, S = nh(letters(cur)), ps = patterns().filter(function (x) { return !x.far; }).map(function (x) { return { key: x.key, p: nh(x.p) }; }); if (!ps.length) return; var k = countIn(ps[0].p, S), base = onText.key === ps[0].key ? seen : 0; if (onText.key !== ps[0].key) { onText.key = ps[0].key; if (onText.sw === id) base = k; }
     if (k > base) { for (var i = base; i < k; i++) hit(ps[0], false); }
     else if (!k) for (var j = 1; j < ps.length; j++) { if (ps[j].p.length < 5) continue; if (reach(ps[0].p, S.slice(-ps[0].p.length))) break; var q = countIn(ps[j].p, S), was = (onText.other || {})[ps[j].key] || 0; if (q > was) { onText.other[ps[j].key] = q; for (i = was; i < q; i++) { hit(ps[j], true); if (!C) return; } if (patterns()[0].key === ps[j].key) { onText.key = ps[j].key; k = q; } break; } }
     seen = Math.max(k, base); say();
@@ -98,7 +99,7 @@
   function stop() { var c = C; C = null; if (stopF) { try { stopF(); } catch (e) { } stopF = null; } clearTimeout(tm); if (wake) { try { wake.release(); } catch (e) { } wake = null; } if ($('dvChip')) $('dvChip').hidden = true; if (c && c.state) c.state(false); }
   function run(cfg) {
     var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; used = -1; buf = []; seen = 0; sesId = 0; total = 0; alt = { k: null, n: 0, t: 0 }; onText.other = {}; onText.key = null; onPhon.k = 0; chain = { k: null, t: 0 };
-    say('يشغّل الميكروفون…'); C.state(true);
+    say('يشغّل الميكروفون…'); C.state(true); L.logStart('dhikr ' + letters(C.items()[0] ? C.items()[0].text : ''));
     var st = function (s, msg) { if (!C) return; if (s === 'on') { used = -1; say(); } else if (s === 'lost') say('انقطع الميكروفون… يعيد الاستماع', true); else { MK.toast(msg, 'error'); stop(); } };
     stopF = L.wantQ() ? window.__QE.raw(onPhon, st) : L.dictate(onText, st);
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (C) wake = w; else w.release(); }, function () { }); } catch (e) { }
@@ -106,7 +107,7 @@
   /* cfg : items() الجاري أولا ثم المرشّحون [{key,text}]، count(n)، change(key)، label()، state(on) */
   function options(cfg) {
     var L = window.__LIVETS;
-    MK.openModal('🎙 العدّ بالصوت', '<p>اذكر الله بصوت مسموع، فتُحسب كل مرة تقول فيها الذكر كاملا، دون لمس. ويبقى اللمس يعمل معه.</p><ul class="ab-list"><li>إن انتقلت إلى ذكر آخر من القائمة وقلته مرتين، انتقل العدّ إليه وحده.</li><li>إن زاد العدد أو نقص فصحّحه بـ«↶ تراجع» أو باللمس.</li></ul>' + L.engHTML() + '<button class="btn primary" id="dvGo" style="width:100%;margin-top:10px">▶ ابدأ</button>');
+    MK.openModal('🎙 العدّ بالصوت', '<p>اذكر الله بصوت مسموع، فتُحسب كل مرة تقول فيها الذكر كاملا، دون لمس. ويبقى اللمس يعمل معه.</p><ul class="ab-list"><li>إن انتقلت إلى ذكر آخر من القائمة وقلته مرتين، انتقل العدّ إليه وحده.</li><li>إن زاد العدد أو نقص فصحّحه بـ«↶ تراجع» أو باللمس.</li></ul>' + L.engHTML() + '<button class="btn primary" id="dvGo" style="width:100%;margin-top:10px">▶ ابدأ</button>' + (MK.LS.get('mk_dv_ok') === '1' ? '<p class="note" style="margin-top:12px">إن أخطأ العدّ فانسخ التقرير بعد التجربة مباشرة.</p>' + L.reportBtn() : ''));
     $('dvGo').onclick = function () { MK.LS.set('mk_dv_ok', '1'); if (!L.wantQ()) L.setConsent(); MK.closeModal(); L.ensure(function () { run(cfg); }); };
   }
   function toggle(cfg) {
