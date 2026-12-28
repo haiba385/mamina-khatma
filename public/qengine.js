@@ -77,9 +77,16 @@
   /* الصوت الخافت، والهاتف الموضوع بعيدا : يُرفع إلى مستوى ثابت (المحرّك لا يرفعه بنفسه) */
   var LV = 0, GN = 1;
   function loud(a) { var m = 0, i, g0 = GN; for (i = 0; i < a.length; i += 2) m = Math.max(m, Math.abs(a[i])); LV = Math.max(m, LV * 0.994, 0.004); GN = Math.max(1, Math.min(40, 0.3 / LV)); for (i = 0; i < a.length; i++) { var v = a[i] * (g0 + (GN - g0) * i / a.length); a[i] = v > 0.98 ? 0.98 : v < -0.98 ? -0.98 : v; } }
+  /* v2.36.3 — مستمع جديد فوق الميكروفون نفسه : بعد «آمين» أو التكبير أو آخر الفاتحة يبقى المحرّك متعلقا بما قبلها نحو نصف دقيقة، فلا يلحق بالورد.
+     يُستبدل فيعرف الموضع من أول كلمات. ويُحرَّر معه ما تراكم في الذاكرة */
+  var IN = null, fatE = false, spoke = 0;
+  function renew() {
+    if (!sess || !sess.pushAudio) return; var n; try { n = T.startFreeRecitation(); } catch (e) { return; } n.subscribe(onEv); var old = IN; IN = n; if (old) setTimeout(function () { try { old.dispose(); } catch (e) { } }, 2000);
+    ev0 = 0; PHN = []; phEnd = -1; lgE = -1; tick.f = 0; runG = runX = null; fatE = false; if (lastPhr.n !== 'salam') lastPhr.t = -9; log('qe-renew');
+  }
   function slow(s) {
     if (!s.pushAudio) return;
-    var push = s.pushAudio.bind(s), st = null, hold = [], hn = 0, wait = 0, NO = Promise.resolve([]);
+    var push0 = s.pushAudio.bind(s), push = function (x, r) { return IN ? IN.pushAudio(x, r) : push0(x, r); }, st = null, hold = [], hn = 0, wait = 0, NO = Promise.resolve([]);
     s.pushAudio = function (x, rate) {
       if (rate !== 16000 || (SF === 1 && !st)) return push(x, rate);
       hold.push(x); hn += x.length; if (hn < 1280) return NO; var a = new Float32Array(hn), i = 0; hold.forEach(function (h) { a.set(h, i); i += h.length; }); hold = []; hn = 0; loud(a);
@@ -93,14 +100,14 @@
   function prepare() { if (mic && sick()) close(); if (!T || mic || opening || clips) return; try { if (prep) prep.release(); prep = window.__TILAWA.prepareMicrophone(); } catch (e) { prep = null; dead = 'audio-capture'; } }
   function open() {
     clearTimeout(idle); idle = null; if (mic || opening) return; opening = true; dead = ''; ev0 = 0; PHN = []; phEnd = 0; runG = runP = runX = null; lastPhr = { t: -9, n: '' };
-    sess = T.startFreeRecitation(); sess.subscribe(onEv); SF = SFw; lgE = -1; LV = 0; GN = 1; slow(sess);
+    sess = T.startFreeRecitation(); sess.subscribe(onEv); SF = SFw; if (IN) { try { IN.dispose(); } catch (e) { } IN = null; } fatE = false; lgE = -1; LV = 0; GN = 1; slow(sess);
     var s = sess, p = prep; prep = null; if (!p && !clips) { try { p = window.__TILAWA.prepareMicrophone(); } catch (e) { p = null; } }
     SRC = p ? { ctx: p.context, tr: null, bad: 0 } : null; if (p && p.stream) (function (S) { p.stream.then(function (x) { S.tr = x.getAudioTracks()[0] || null; }, function () { }); })(SRC);
     var go = clips ? playClips(s) : T.listen(s, { prepared: p || undefined, onError: function (e) { log('qe-audio-err', String(e && e.message || e).slice(0, 80)); } });
     go.then(function (m) { opening = false; if (sess !== s) { m.stop(); if (cur && !sess) open(); return; } mic = m; log('qe-mic'); if (cur) cur._on(); poll = setInterval(tick, 160); },
       function (e) { opening = false; if (sess !== s) { if (cur && !sess) open(); return; } sess = null; var r = e && e.reason; log('qe-mic-err', r || String(e)); if (tries && r !== 'denied') { again(); return; } dead = r === 'denied' ? 'not-allowed' : 'audio-capture'; if (cur) cur._fail(dead); });
   }
-  function close() { clearTimeout(retry); clearInterval(poll); poll = null; clearTimeout(idle); idle = null; var m = mic, s = sess; mic = null; sess = null; if (prep) { try { prep.release(); } catch (e) { } prep = null; } if (m) m.stop().catch(function () { }).then(function () { try { s && s.dispose(); } catch (e) { } }); }
+  function close() { clearTimeout(retry); clearInterval(poll); poll = null; clearTimeout(idle); idle = null; var m = mic, s = sess, n0 = IN; mic = null; sess = null; IN = null; if (n0) setTimeout(function () { try { n0.dispose(); } catch (e) { } }, 500); if (prep) { try { prep.release(); } catch (e) { } prep = null; } if (m) m.stop().catch(function () { }).then(function () { try { s && s.dispose(); } catch (e) { } }); }
   /* v2.36.1 — انقطاع الميكروفون (مكالمة، أو نزع سماعة، أو إيقاف الهاتف للصوت) : كان التطبيق يبقى يقول «يسمعك» وهو لا يسمع.
      يُخبَر المستخدم، ويُعاد فتح الميكروفون، فإن تعذّر ست مرات أُعلن العطل */
   var SRC = null, runP = null, runX = null, tries = 0, retry = null, onLost = null;
@@ -127,6 +134,7 @@
   function onEv(e) {
     if (e.type === 'checker') { if (e.state === 'confirmed' && onMark) { var gm = toG(e.location.surah, e.location.ayah, e.location.word); if (gm == null) return; var wm = W[e.location.surah][gm]; log('qe-check', e.errorClass + ' ' + wm.k + '/' + wm.i + ' ' + wm.w); if (!diff[e.location.surah + ':' + gm]) onMark(wm.k, wm.i, wm.w, e.errorClass); } return; }
     if (e.type !== 'position' || !cur) return;
+    if (e.observed && e.observed[0] && e.state === 'locked' && e.observed[0].word.surah === 1) { var gf = toG(1, e.observed[0].word.ayah, e.observed[0].word.word); fatE = gf != null && gf >= W[1].length - 1; }
     if (e.state !== onEv.st) { onEv.st = e.state; log('qe', e.state + ' ' + Math.round(e.timeMs / 100) / 10); }
     var O = e.observed || [], c = null, i, r;
     if (e.state === 'locked') c = O[0];
@@ -173,14 +181,16 @@
     if (!best && reading && !reading() && /^[ءو]?ل?له[وي]?$/.test(str.slice(-5)) && nowF - C[C.length - 1].e >= 10 * SF) { var u0 = C[C.length - Math.min(C.length, 4)], uk = C.length - (/[ءو]/.test(str.slice(-3, -2)) ? 3 : 2); if (uk >= 0) { u0 = C[uk]; var pu = PHN.filter(function (y) { return y.end < u0.s; }).pop(); if ((!pu || u0.s - pu.end >= 12 * SF) && C[C.length - 1].e - u0.s <= 130 * SF) best = { P: PHR[0], s: u0.s, e: PHN[PHN.length - 1].end }; } }
     /* آمين : مدّ ثم ميم ثم مدّ بالياء ثم نون، في آخر المسموع. النون قد تخفت، فتُقبل دونها بعد سكتة أطول */
     if (!best) { var qs = PHN.filter(function (y) { return y.start > phEnd; }).slice(-9), sq = ''; qs.forEach(function (y, n) { sq += (n && y.start - qs[n - 1].end >= 5 * SF ? '|' : '') + y.p; }); var am = /(ء|^|\|)\|?[aā]{1,4}\|?م{1,2}\|?[iī]{1,4}\|?([نŋمɱ]{0,2})[aiuāīū]?$/.exec(sq), le = qs.length ? nowF - qs[qs.length - 1].end : 0; if (am && le >= (am[2] ? 7 : 16) * SF) best = { P: { n: 'amin', t: 'آمين' }, s: qs[0].start, e: qs[qs.length - 1].end }; }
-    if (!best) return; phEnd = best.e; lastPhr = { t: best.e, n: best.P.n, at: Date.now() }; log('qe-phrase', best.P.n); if (best.P.n !== 'done') { if (runG) runP = runG; runG = null; } if (cur) cur._add(best.P.t.split(' '), true); if (depth < 4) phrases(nowF, depth + 1);
+    if (!best) return; phEnd = best.e; lastPhr = { t: best.e, n: best.P.n, at: Date.now() }; log('qe-phrase', best.P.n); if (SFw > 1 && (best.P.n === 'amin' || best.P.n === 'takbir')) renewQ = true; if (best.P.n !== 'done') { if (runG) runP = runG; runG = null; } if (cur) cur._add(best.P.t.split(' '), true); if (depth < 4) phrases(nowF, depth + 1);
   }
   /* للتقرير التقني : ما سمعه المحرّك حرفا حرفا بعد كل سكتة (لا يخرج من الهاتف إلا إن نسخه المستخدم) */
   var lgE = -1, lgT = 0;
   function phLog() { if (SFw === 1 || !PHN.length) return; var z = PHN[PHN.length - 1]; if (z.end !== phLog.e) { phLog.e = z.end; lgT = Date.now(); return; } if (z.end === lgE || Date.now() - lgT < 700) return; var w = PHN.filter(function (y) { return y.start > lgE; }); lgE = z.end; if (w.length) log('ph', w.map(function (y) { return y.p; }).join('').slice(-70) + ' g' + Math.round(GN) + ' x' + SF); }
+  var renewQ = false;
   function tick() {
-    if (!sess || !cur) return; if (mic) { health(); if (!sess) return; } var E; try { E = sess.evidence(); } catch (e) { return; }
-    if (E.length > ev0) { var nowF = 0; for (; ev0 < E.length; ev0++) { var x = E[ev0]; if (x.posteriors) { nowF = x.posteriors.startFrame + x.posteriors.nFrames; x.posteriors = undefined; } (x.phonemes || []).forEach(function (p) { while (PHN.length && PHN[PHN.length - 1].start >= p.start) PHN.pop(); PHN.push(p); }); } tick.f = nowF || tick.f; if (rawF) { if (PHN.length > 900) PHN = PHN.slice(-700); } else { if (PHN.length > 90) PHN = PHN.slice(-60); phrases(tick.f || 0); } }
+    if (!sess || !cur) return; if (mic) { health(); if (!sess) return; } var E; try { E = (IN || sess).evidence(); } catch (e) { return; }
+    if (E.length > ev0) { var nowF = 0; for (; ev0 < E.length; ev0++) { var x = E[ev0]; if (x.posteriors) { nowF = x.posteriors.startFrame + x.posteriors.nFrames; x.posteriors = undefined; } (x.phonemes || []).forEach(function (p) { while (PHN.length && PHN[PHN.length - 1].start >= p.start) PHN.pop(); PHN.push(p); spoke = Date.now(); }); } tick.f = nowF || tick.f; if (rawF) { if (PHN.length > 900) PHN = PHN.slice(-700); } else { if (PHN.length > 90) PHN = PHN.slice(-60); phrases(tick.f || 0); } }
+    if (renewQ && !rawF) { renewQ = false; renew(); } else if (fatE && !rawF && SFw > 1 && PHN.length && (tick.f || 0) - PHN[PHN.length - 1].end >= 10 * SF) renew();
     phLog(); if (rawF) { rawF(PHN); return; }
     if (cur) cur._tick();
   }
@@ -201,6 +211,6 @@
   /* أصوات الحروف مباشرة (لعدّ الأذكار بالصوت) */
   var rawF = null;
   function raw(cb, st) { SFw = SF = 2; near = null; onMark = null; onLost = function (end) { if (!end) st('lost'); }; prepare(); var r = new QSR(); r._add = r._tick = function () { }; r.onstart = function () { PHN = []; rawF = cb; st('on'); }; r.onerror = function (e) { st('err', e.error === 'not-allowed' ? 'لم يُسمح بالميكروفون.' : 'تعذّر فتح الميكروفون.'); }; r.start(); return function () { rawF = null; r.abort(); }; }
-  window.__QE = { SR: QSR, setSlow: function (f) { SFw = SF = f; reading = null; }, setReading: function (f) { reading = f; }, slowNow: function () { return SF; }, raw: raw, supported: supported, want: want, ready: function () { return !!T; }, had: function () { return MK.LS.get('mk_qe_ok') === '1'; }, load: load, prepare: prepare, close: close,
+  window.__QE = { SR: QSR, setSlow: function (f) { SFw = SF = f; reading = null; }, spoke: function () { return spoke; }, setReading: function (f) { reading = f; }, slowNow: function () { return SF; }, raw: raw, supported: supported, want: want, ready: function () { return !!T; }, had: function () { return MK.LS.get('mk_qe_ok') === '1'; }, load: load, prepare: prepare, close: close,
     setNear: function (f) { near = f; }, setLost: function (f) { onLost = f; }, once: function () { once = true; }, _stall: STALL, setMark: function (f) { onMark = f; }, setLog: function (f) { LOGF = f; }, use: function (on) { once = false; MK.LS.set('mk_lt_eng', on ? 'q' : 'b'); }, _clips: function (c) { clips = c; }, _t: { phr2: function (l, f) { PHN = l; phEnd = -1; lastPhr = { t: -9, n: '' }; phrases(f); return lastPhr.n; }, phr: function (list, f) { PHN = list; phEnd = -1; phrases(f); return lastPhr.n; }, toG: function (s, a, w) { var g = toG(s, a, w); return g == null ? null : W[s][g]; }, ev: onEv, phs: function () { return PHN.map(function (x) { return x.p; }).join(''); }, fake: function (t) { T = t; } } };
 })();

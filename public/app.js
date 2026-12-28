@@ -1651,6 +1651,8 @@
     m.innerHTML = '<b>' + x + '</b>' + (PR.heard ? '<small>سمعتُ: «' + esc(PR.heard) + '»</small>' : ''); m.classList.toggle('auto', PRM.mode !== 'voice');
   }
   function prSlide() { return $('reader').classList.contains('slidev'); }
+  /* v2.36.3 — صوت يُسمع ولم يُعرف موضعه بعد : لا يتحرك النص وحده (التكرار لا التجاوز). محدود المدة، فلا يقف مع همس أو ضجيج متصل */
+  function prAloud() { var L = window.__LIVETS; return L.wantQ() && window.__QE && Date.now() - window.__QE.spoke() < 2500; }
   function prSetMode(m) { PRM.mode = m; prModePaint(); }
   function prVoice() { var L = window.__LIVETS; PRM.lastQ = L.pos(); PRM.tLast = performance.now(); prSetMode('voice'); }
   /* v2.32.0 (N26، 26/12 16:55) — السرّية : سرعة ثابتة يختارها المستخدم (7 = 48 بكسلا في الثانية)، وتبدأ فورا.
@@ -1675,10 +1677,11 @@
       if (PRM.touched) { PRM.touched = false; if (PRM.mode === 'auto') PRM.vp = prIdxAtLine(b, PRM.vp, 0.35); }
       if (PRM.mode === 'fat' || PRM.mode === 'still') { d = Math.max(0, prElY(L.ref(Math.min(n - 1, q)).el, b) - h * 0.12) - b.scrollTop; }
       else if (PRM.mode === 'voice') {
-        var silent = (t - PRM.tLast) / 1000; if (silent > 3 && !(window.__LIVETS.wantQ() && t - (PRM.tHeard || 0) < 3000)) /* من يعيد آيات يُسمع ولا يتقدّم : يبقى النص عنده */ { prAuto(); return; }
+        var silent = (t - PRM.tLast) / 1000; if (silent > 3 && !(window.__LIVETS.wantQ() && (t - (PRM.tHeard || 0) < 3000 || (silent < 12 && prAloud())))) /* من يعيد آيات يُسمع ولا يتقدّم : يبقى النص عنده */ { prAuto(); return; }
         var lead = Math.min(PRM.rate * Math.min(silent, 1.4), 6), r = L.ref(Math.max(0, Math.min(n - 1, Math.floor(q + lead)))); if (!r) return;
         d = Math.max(0, prElY(r.el, b) - h * 0.25) - b.scrollTop; if (d <= 0 && d >= -60) return;
       } else {
+        if (prAloud()) { if (!PRM.lz) PRM.lz = t; if (t - PRM.lz < 12000) return; } else PRM.lz = 0;
         if ((PRM.lag -= dt) > 0) return;
         d = dt * (6 + S.speed * 6);
         if ((PRM.sync += dt) > 0.5) { PRM.sync = 0; PRM.vp = Math.max(PRM.vp, prIdxAtLine(b, PRM.vp, 0.35)); }
@@ -1781,7 +1784,7 @@
   function prTick() {
     if (PR.st === 'off') return; var now = Date.now();
     if (PR.tent && now - PR.tent.t > 1200) { prTentGo(); return; }
-    if (PR.st === 'read' && PRM.mode === 'fat' && now >= PRM.fatEnd) { prFatOver(); return; }
+    if (PR.st === 'read' && PRM.mode === 'fat' && now >= PRM.fatEnd) { if (prAloud() && now - PR.litT < prFat() * 1000 + 40000) { PRM.fatEnd = now + 2000; return; } prFatOver(); return; }
     if (PR.st === 'read' && PRM.mode === 'fat') prModePaint(); /* العدّ التنازلي */
     if (PR.how !== 'takbir') return;
     if (PR.phase === 'susp' && now - PR.lastK > PRC.sus) { prOpen('timer'); return; } /* لم يتبعه سجود : كان قياما، فيعود الورد كما كان */
