@@ -291,7 +291,7 @@
   }
   /* v2.35.0 — إملاء عام (لميزة «اتلُ آية») : cb(النص المتراكم، مؤكَّد)، st(الحالة، رسالة). يعيد دالة الإيقاف */
   function dictate(cb, st) {
-    if (on) stop(true); if (useQ()) { QE().setNear(null); QE().setMark(null); QE().setLog(log); QE().setLost(function (end) { if (live2 && !end) st('lost'); }); QE().prepare(); } var live2 = true, sid = 0, r = null, acc = '', cur = '', fails = 0; LOG = []; logT = Date.now(); langI = 0;
+    if (on) stop(true); if (useQ()) { QE().setSlow(1); QE().setNear(null); QE().setMark(null); QE().setLog(log); QE().setLost(function (end) { if (live2 && !end) st('lost'); }); QE().prepare(); } var live2 = true, sid = 0, r = null, acc = '', cur = '', fails = 0; LOG = []; logT = Date.now(); langI = 0;
     function go() {
       if (!live2) return; sid++; r = new (engine())(); var me = r; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; sawInt = false;
       r.onstart = r.onaudiostart = function () { if (live2 && me === r) st('on'); };
@@ -412,7 +412,7 @@
     if (!TS()) return; LOG = []; logT = Date.now(); gotAny = false; settledAt = false; gotM = false; trailN = 0; if (AD.jump && window.__FIND) window.__FIND.ready().catch(function () { }); empty = 0; netTry = 0; chimeAt = 0;
     if (!supported()) { log('no-api'); notAvail('svc'); return; }
     if (wantQ() && !QE().ready()) { ensure(function () { start(A); }); return; }
-    if (useQ()) { log('engine', 'quran'); QE().setLog(log); QE().setNear(nearQ); QE().setMark(markQ); QE().setLost(function (end) { if (!on) return; if (!end) { lostF = true; chip('انقطع الميكروفون… يعيد الاستماع', true); if (AD && AD.onLost) AD.onLost(); } }); QE().prepare(); }
+    if (useQ()) { log('engine', 'quran'); QE().setSlow(AD.slow || 1); QE().setLog(log); QE().setNear(nearQ); QE().setMark(markQ); QE().setLost(function (end) { if (!on) return; if (!end) { lostF = true; chip('انقطع الميكروفون… يعيد الاستماع', true); if (AD && AD.onLost) AD.onLost(); } }); QE().prepare(); }
     prepAlerts(); /* داخل اللمسة */
     if (TS().cancel) try { TS().cancel(); } catch (e) { }
     var r0; try { r0 = newRec(); } catch (e) { notAvail('svc'); return; }

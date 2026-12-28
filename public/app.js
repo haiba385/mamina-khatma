@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.36.2
+/* MAMINA-Khatma v2.36.3
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.36.2';
+  var VERSION = '2.36.3';
   var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -1788,7 +1788,7 @@
     if (PR.phase === 'down' && PR.c >= 2 && now - PR.lastK > PRC.lit) prOpen('timer');
   }
   var PRAY = {
-    id: 'pray', unit: 'الورد', silent: true, noJudge: true, keepAlive: true, startToast: null,
+    id: 'pray', slow: 1.5, /* v2.36.3 — تكبيرة سريعة لا يلتقطها المحرّك إلا بإبطاء الصوت */ unit: 'الورد', silent: true, noJudge: true, keepAlive: true, startToast: null,
     body: function () { return $('rBody'); },
     hold: function () { return PR.st !== 'read' || !!PR.tent || PRM.mode !== 'voice'; },
     follow: function () { return !prSlide(); }, /* الحلقة هي التي تحرّك النص */

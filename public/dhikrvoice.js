@@ -4,7 +4,7 @@
 (function () {
   var MK = window.__MK; if (!MK) return;
   var $ = function (id) { return document.getElementById(id); };
-  var C = null, stopF = null, wake = null, used = -1, buf = [], lastNew = 0, seen = 0, sesId = 0, alt = { k: null, n: 0, t: 0 }, tm = null, total = 0;
+  var C = null, stopF = null, wake = null, used = -1, buf = [], lastNew = 0, seen = 0, sesId = 0, alt = { k: null, n: 0, t: 0 }, tm = null, total = 0, chain = { k: null, t: 0 };
   var SUN = 'تثدذرزسشصضطظلن', NEAR = { 'س': 'صث', 'ص': 'س', 'ث': 'س', 'ت': 'طد', 'ط': 'ت', 'د': 'ضت', 'ض': 'دظ', 'ذ': 'زظد', 'ز': 'ذظ', 'ظ': 'ضذز', 'ه': 'ح', 'ح': 'هع', 'ك': 'ق', 'ق': 'كغ', 'ع': 'حء', 'غ': 'قخ', 'خ': 'غ', 'ن': 'م', 'م': 'ن' };
   function wt(c) { return c === 'ء' ? 0.35 : c === 'و' || c === 'ي' ? 0.5 : 1; }
   function sub(a, b) { return a === b ? 0 : (NEAR[a] || '').indexOf(b) >= 0 ? 0.45 : Math.max(0.7, Math.max(wt(a), wt(b))); }
@@ -29,11 +29,18 @@
   var FOLD = { 'ɫ': 'ل', 'ʀ': 'ر', 'ŋ': 'ن', 'ɱ': 'م', 'Q': 'ق', 'T': 'ط', 'B': 'ب', 'J': 'ج', 'D': 'د' }, VOW = 'aiuāīū§';
   function phon(list) { var o = []; list.forEach(function (x) { if (VOW.indexOf(x.p) >= 0) return; var f = FOLD[x.p] || x.p; if (o.length && o[o.length - 1].f === f) { o[o.length - 1].e = x.end; return; } o.push({ f: f, e: x.end }); }); return o; }
   function limit(P) { return Math.max(0.9, P.length * (P.length > 30 ? 0.36 : P.length > 12 ? 0.3 : 0.22)); }
-  /* أول مرة يرد فيها الذكر P داخل S (بداية حرّة) : نهايته، أو -1. open : قد يأتي المزيد، فلا يُحكم على ما ينتهي في آخر المسموع إلا إن طابق جيدا */
-  function first(P, S, open) {
-    var m = P.length, n = S.length, lim = limit(P), p = [], c, i, j; if (!m || !n) return -1; for (j = 0; j <= n; j++) p[j] = 0;
-    for (i = 1; i <= m; i++) { c = [p[0] + wt(P[i - 1])]; for (j = 1; j <= n; j++) c[j] = Math.min(p[j] + wt(P[i - 1]), c[j - 1] + wt(S[j - 1]), p[j - 1] + sub(P[i - 1], S[j - 1])); p = c; }
-    for (j = 1; j <= n; j++) if (p[j] <= lim) { var b = j; for (i = j + 1; i <= Math.min(n, j + Math.max(2, Math.ceil(m * 0.3))); i++) if (p[i] < p[b] - 1e-9) b = i; if (open && b === n && p[b] > lim * 0.34) return -1; return b; }
+  /* v2.36.3 — آخر الذكر يخفت عند الوقف : الحرف الأخير أخفّ وزنا، وكذلك «كبر» في «الله أكبر» */
+  function pw(P, i) { var m = P.length; return m > 3 && i >= m - 2 && P.slice(-3) === 'كبر' ? 0.5 : m > 3 && i === m - 1 ? wt(P[i]) * 0.7 : wt(P[i]); }
+  /* أول مرة يرد فيها الذكر P داخل S (بداية حرّة) : نهايته، أو -1، ونسبة الخطأ في first.r.
+     open : 1 = قد يأتي المزيد الآن، فلا يُحكم على ما ينتهي في آخر المسموع إلا إن طابق جيدا؛ 0.5 = سكتة قصيرة.
+     fac : تسامح أوسع للذكر الجاري. anc : البداية في أول المسموع (تكرار متصل) */
+  function first(P, S, open, fac, anc) {
+    var m = P.length, n = S.length, lim = limit(P) * (fac || 1), p = [], c, i, j; first.r = 9; if (!m || !n) return -1; for (j = 0; j <= n; j++) p[j] = anc && j > 2 ? 1e9 : 0;
+    for (i = 1; i <= m; i++) { var w = pw(P, i - 1); c = [p[0] + w]; for (j = 1; j <= n; j++) c[j] = Math.min(p[j] + w, c[j - 1] + wt(S[j - 1]), p[j - 1] + Math.min(1, sub(P[i - 1], S[j - 1])) * Math.min(1, w / wt(P[i - 1]))); p = c; }
+    for (j = 1; j <= n; j++) if (p[j] <= lim) {
+      var b = j; for (i = j + 1; i <= Math.min(n, j + Math.max(2, Math.ceil(m * 0.3))); i++) if (p[i] < p[b] - 1e-9) b = i;
+      if (open && b === n && p[b] > (open === 0.5 ? limit(P) * 0.8 : limit(P) * 0.34)) return -1; first.r = p[b] / limit(P); return b;
+    }
     return -1;
   }
   /* v2.36.1 — هل المسموع من موضع k إلى آخره بداية صحيحة للذكر الجاري P؟ فإن كان كذلك فـ«سبحان الله» جزء من «سبحان الله وبحمده…» لا ذكر آخر.
@@ -53,19 +60,27 @@
     if (alt.n >= (it.p.length >= 12 ? 1 : 2)) { var n = alt.n; alt = { k: null, n: 0, t: 0 }; C.change(it.key); total += n; C.count(n); }
   }
   function patterns() { var a = C.items(); return a.map(function (x) { if (!C.pc[x.key] || C.pc[x.key].t !== x.text) C.pc[x.key] = { t: x.text, p: letters(x.text) }; return { key: x.key, p: C.pc[x.key].p }; }).filter(function (x) { return x.p.length > 1; }); }
-  /* بحث في المسموع غير المحسوب : الذكر الجاري أولا، ثم غيره */
+  /* بحث في المسموع غير المحسوب : الذكر الجاري أولا، ثم غيره.
+     v2.36.3 — الجاري أوسع تسامحا، وأوسع منه إن كان تكرارا متصلا بعد عدّة محسوبة؛ وإن طابق ذكر آخر مطابقة أحسن بكثير فهو له */
   function scan(S, open, cut) {
     for (var g = 0; g < 12; g++) {
-      var ps = patterns(); if (!ps.length || !S.length) return S; var e = first(ps[0].p, S, open), it = ps[0], other = false;
-      for (var i = 1; i < ps.length && e < 0; i++) { if (ps[i].p.length < 5) continue; var e2 = first(ps[i].p, S, open), w = e2 > 0 ? within(ps[0].p, S, ps[i].p.length, e2) : 0; if (w && (w > ps[i].p.length + 2 || Date.now() - lastNew < 4000)) return S; if (e2 > 0) { e = e2; it = ps[i]; other = true; } }
-      if (e < 0) return S; cut(e); S = S.slice(e); hit(it, other); if (!C) return '';
+      var ps = patterns(); if (!ps.length || !S.length) return S; var P0 = ps[0].p, e = first(P0, S, open, P0.length <= 12 && P0.replace(/[لهءوي]/g, '').length > 3 ? 1.35 : 1.1), r0 = first.r, it = ps[0], other = false;
+      if (e < 0 && chain.k === it.key && Date.now() - chain.t < 5000) { e = first(P0, S, open, P0.length <= 12 ? 1.8 : 1.4, true); r0 = first.r; }
+      for (var i = 1; i < ps.length && (e < 0 || r0 > 0.6); i++) {
+        if (ps[i].p.length < 5) continue; var e2 = first(ps[i].p, S, open), r2 = first.r; if (e2 < 0 || (e < 0 && r2 > (open ? 0.3 : 0.6)) || (e > 0 && !(r2 < 0.3 && r2 < r0 - 0.4 && e2 <= e + 3))) continue;
+        /* ذكر قصير هو جزء من الجاري («سبحان الله» من «سبحان الله وبحمده») : لا ينتقل إليه إلا إن تكرّر وحده متصلا */
+        if (first(ps[i].p, P0, 0) > 0 && !(first(ps[i].p, S.slice(e2), 0, 1, true) > 0)) { if (e > 0) continue; return S; }
+        var w = within(P0, S, ps[i].p.length, e2); if (w && e > 0) continue; if (w && (w > ps[i].p.length + 2 || Date.now() - lastNew < 4000)) return S;
+        e = e2; r0 = r2; it = ps[i]; other = true; if (r2 < 0.3) break;
+      }
+      if (e < 0) return S; cut(e); S = S.slice(e); hit(it, other); if (!C) return ''; chain = { k: patterns()[0] ? patterns()[0].key : null, t: Date.now() };
     }
     return S;
   }
   function onPhon(list) {
     if (!C) return; var L = list.filter(function (x) { return x.start > used; }), o = phon(L), k = L.length ? L[L.length - 1].end : 0; if (k !== onPhon.k) { onPhon.k = k; lastNew = Date.now(); }
     if (!o.length) return; var S = o.map(function (x) { return x.f; }).join('');
-    scan(S, Date.now() - lastNew < 320, function (e) { used = o[e - 1].e; o = o.slice(e); });
+    var q = Date.now() - lastNew; scan(S, q < 320 ? 1 : q < 900 ? 0.5 : 0, function (e) { used = o[e - 1].e; o = o.slice(e); });
     if (C) say();
   }
   function onText(text, settled, cur, id) {
@@ -82,7 +97,7 @@
   }
   function stop() { var c = C; C = null; if (stopF) { try { stopF(); } catch (e) { } stopF = null; } clearTimeout(tm); if (wake) { try { wake.release(); } catch (e) { } wake = null; } if ($('dvChip')) $('dvChip').hidden = true; if (c && c.state) c.state(false); }
   function run(cfg) {
-    var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; used = -1; buf = []; seen = 0; sesId = 0; total = 0; alt = { k: null, n: 0, t: 0 }; onText.other = {}; onText.key = null; onPhon.k = 0;
+    var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; used = -1; buf = []; seen = 0; sesId = 0; total = 0; alt = { k: null, n: 0, t: 0 }; onText.other = {}; onText.key = null; onPhon.k = 0; chain = { k: null, t: 0 };
     say('يشغّل الميكروفون…'); C.state(true);
     var st = function (s, msg) { if (!C) return; if (s === 'on') { used = -1; say(); } else if (s === 'lost') say('انقطع الميكروفون… يعيد الاستماع', true); else { MK.toast(msg, 'error'); stop(); } };
     stopF = L.wantQ() ? window.__QE.raw(onPhon, st) : L.dictate(onText, st);

@@ -60,11 +60,37 @@
     return Math.max(0, Math.min(W[s].length - 1, g));
   }
 
+  /* v2.36.3 — إبطاء الصوت قبل المحرّك دون تغيير طبقته (WSOLA). المحرّك مدرَّب على التلاوة ويسمع بخطوة 40 جزءا من الألف من الثانية :
+     «سبحان الله» في نصف ثانية تصله مبتورة، وبعد إبطائها مرتين تصله كاملة (قيس بتسجيلات بشرية، 28/12/2026). وإن عجز الهاتف عن المتابعة خُفّف الإبطاء وحده */
+  var SN = 480, SH = 240, SR0 = 120, SW = new Float32Array(SN), SF = 1, SFw = 1; for (var si = 0; si < SN; si++) SW[si] = 0.5 - 0.5 * Math.cos(2 * Math.PI * si / SN);
+  function Stretch() { this.b = new Float32Array(0); this.p = 0; this.t = this.o = null; }
+  Stretch.prototype.push = function (x, f) {
+    var b = new Float32Array(this.b.length + x.length), out = [], i, k; b.set(this.b); b.set(x, this.b.length);
+    while (true) {
+      var c = Math.round(this.p), best = c; if (c + SR0 + SN + SH > b.length) break;
+      if (this.t) { var mx = -1e9, T0 = this.t; for (k = Math.max(0, c - SR0); k <= c + SR0; k += 2) { var a = 0, e = 1e-6; for (i = 0; i < SH; i += 2) { a += b[k + i] * T0[i]; e += b[k + i] * b[k + i]; } a /= Math.sqrt(e); if (a > mx) { mx = a; best = k; } } }
+      var y = new Float32Array(SH), o = new Float32Array(SH); for (i = 0; i < SH; i++) { y[i] = b[best + i] * SW[i] + (this.o ? this.o[i] : 0); o[i] = b[best + SH + i] * SW[SH + i]; }
+      this.o = o; this.t = b.slice(best + SH, best + 2 * SH); out.push(y); this.p += SH / f;
+    }
+    var d = Math.max(0, Math.floor(this.p) - SR0); this.b = b.slice(d); this.p -= d; var z = new Float32Array(out.length * SH); out.forEach(function (y, i) { z.set(y, i * SH); }); return z;
+  };
+  function slow(s) {
+    if (!s.pushAudio) return;
+    var push = s.pushAudio.bind(s), st = null, hold = [], hn = 0, wait = 0, NO = Promise.resolve([]);
+    s.pushAudio = function (x, rate) {
+      if (rate !== 16000 || (SF === 1 && !st)) return push(x, rate);
+      hold.push(x); hn += x.length; if (hn < 1280) return NO; var a = new Float32Array(hn), i = 0; hold.forEach(function (h) { a.set(h, i); i += h.length; }); hold = []; hn = 0;
+      if (!st) st = new Stretch(); var y = st.push(a, SF); if (!y.length) return NO;
+      wait += y.length; if (wait > 16000 * 3 * SF && SF > 1) { SF = Math.max(1, SF - 0.25); log('qe-slow', 'x' + SF); }
+      var done = function () { wait -= y.length; }, p = push(y, 16000); p.then(done, done); return p;
+    };
+  }
+
   /* ===== الجلسة : ميكروفون واحد مفتوح ما دام التسميع قائما، ولو جُدّدت «خدمة التعرّف» فوقه ===== */
   function prepare() { if (mic && sick()) close(); if (!T || mic || opening || clips) return; try { if (prep) prep.release(); prep = window.__TILAWA.prepareMicrophone(); } catch (e) { prep = null; dead = 'audio-capture'; } }
   function open() {
     clearTimeout(idle); idle = null; if (mic || opening) return; opening = true; dead = ''; ev0 = 0; PHN = []; phEnd = 0; runG = runP = runX = null; lastPhr = { t: -9, n: '' };
-    sess = T.startFreeRecitation(); sess.subscribe(onEv);
+    sess = T.startFreeRecitation(); sess.subscribe(onEv); SF = SFw; slow(sess);
     var s = sess, p = prep; prep = null; if (!p && !clips) { try { p = window.__TILAWA.prepareMicrophone(); } catch (e) { p = null; } }
     SRC = p ? { ctx: p.context, tr: null, bad: 0 } : null; if (p && p.stream) (function (S) { p.stream.then(function (x) { S.tr = x.getAudioTracks()[0] || null; }, function () { }); })(SRC);
     var go = clips ? playClips(s) : T.listen(s, { prepared: p || undefined, onError: function (e) { log('qe-audio-err', String(e && e.message || e).slice(0, 80)); } });
@@ -89,7 +115,7 @@
   }
   function playClips(s) { /* للاختبار فقط : تسجيلات بدل الميكروفون، بالسرعة الطبيعية تقريبا */
     var stop = false; (async function () {
-      for (var u of clips) { try { var ab = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await (await fetch(u)).arrayBuffer()), x = ab.getChannelData(0), n = Math.round(ab.sampleRate * 0.32); for (var i = 0; i < x.length && !stop; i += n) { await s.pushAudio(x.subarray(i, i + n), ab.sampleRate); await new Promise(function (r) { setTimeout(r, 90); }); } } catch (e) { log('clip-err', String(e)); } }
+      for (var u of clips) { try { if (/^sil:/.test(u)) { var z0 = new Float32Array(5120), zk = Math.round(+u.slice(4) / 320); while (zk-- > 0 && !stop) { await s.pushAudio(z0, 16000); await new Promise(function (r) { setTimeout(r, 320); }); } continue; } var ab = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await (await fetch(u.split('#')[0])).arrayBuffer()), x = ab.getChannelData(0), sg = (u.split('#')[1] || '').split('-'); if (sg[0]) x = x.slice(+sg[0] * 16, sg[1] ? +sg[1] * 16 : x.length); var rt = /[?&]qert/.test(location.search) ? 320 : 90, n = Math.round(ab.sampleRate * 0.32); for (var i = 0; i < x.length && !stop; i += n) { await s.pushAudio(x.subarray(i, i + n), ab.sampleRate); await new Promise(function (r) { setTimeout(r, rt); }); } } catch (e) { log('clip-err', String(e)); } }
     })(); return Promise.resolve({ stop: function () { stop = true; return Promise.resolve(); } });
   }
 
@@ -105,7 +131,7 @@
     if (!c) return; var s = c.word.surah, g = toG(s, c.word.ayah, c.word.word); if (g == null) return;
     if (runG && runG.s === s && g >= runG.g - 3 && g <= runG.g + 14) {
       if (g > runG.g) { var gap = g - runG.g - 1; /* فجوة لا يتسع لها الوقت : كلمات متروكة، فلا تُملأ ليُنبَّه إليها */
-        if (gap >= 2 && e.timeMs - runG.t < gap * 170) emitG(s, g, g); else emitG(s, runG.g + 1, g); runG.g = g; }
+        if (gap >= 2 && e.timeMs - runG.t < gap * 170 * SF) emitG(s, g, g); else emitG(s, runG.g + 1, g); runG.g = g; }
       runG.t = e.timeMs; return; }
     /* موضع جديد : لا يُعتمد حتى يبلغ ثلاث كلمات، ولا أثناء لفظ من ألفاظ الصلاة */
     var a = toG(c.span.start.surah, c.span.start.ayah, c.span.start.word); if (a == null) a = g;
@@ -135,12 +161,13 @@
     var C = [], i, x; for (i = 0; i < PHN.length; i++) { x = PHN[i]; if (x.start <= phEnd) continue; if (VOW.indexOf(x.p) >= 0) continue; var f = FOLD[x.p] || x.p; if (C.length && C[C.length - 1].f === f && x.start - C[C.length - 1].e < 4) { C[C.length - 1].e = x.end; continue; } C.push({ f: f, s: x.start, e: x.end }); }
     if (!C.length) return; var str = C.map(function (y) { return y.f; }).join(''), best = null;
     PHR.forEach(function (P) {
-      if (P.after && !(lastPhr.n === P.after && C[0].s - lastPhr.t < 60)) return;
-      for (var L = P.c.length - 1; L <= P.c.length + 1; L++) for (var h = 0; h + L <= str.length; h++) { var sub = str.substr(h, L); if (P.need && sub.indexOf(P.need) < 0) continue; var d = lev(sub, P.c); if (d > P.e) continue; if (C[h + L - 1].e - C[h].s > 130) continue; var ds = d / P.c.length, sb = C[h].s, ov = best && sb < best.e && best.s < C[h + L - 1].e; if (!best || (ov ? ds < best.d : sb < best.s)) best = { P: P, d: d / P.c.length, s: C[h].s, e: C[h + L - 1].e }; }
+      if (P.after && !(lastPhr.n === P.after && C[0].s - lastPhr.t < 60 * SF)) return;
+      for (var L = P.c.length - 1; L <= P.c.length + 1; L++) for (var h = 0; h + L <= str.length; h++) { var sub = str.substr(h, L); if (P.need && sub.indexOf(P.need) < 0) continue; var d = lev(sub, P.c); if (d > P.e) continue; if (C[h + L - 1].e - C[h].s > 130 * SF) continue; var ds = d / P.c.length, sb = C[h].s, ov = best && sb < best.e && best.s < C[h + L - 1].e; if (!best || (ov ? ds < best.d : sb < best.s)) best = { P: P, d: d / P.c.length, s: C[h].s, e: C[h + L - 1].e }; }
     });
-    if (!best) { /* آمين : همزة ثم ألف ممدودة ثم ميم ثم ياء ممدودة ثم نون، وبعدها سكتة */
-      for (i = PHN.length - 5; i >= Math.max(0, PHN.length - 9); i--) { var q = PHN.slice(i, i + 5); if (q[0].start <= phEnd) break; if (q[0].p === 'ء' && /[āa]/.test(q[1].p) && q[2].p === 'م' && /[īi]/.test(q[3].p) && /[نŋ]/.test(q[4].p) && (q[1].p === 'ā' || q[3].p === 'ī') && i + 5 === PHN.length && nowF - q[4].end >= 9) { best = { P: { n: 'amin', t: 'آمين' }, s: q[0].start, e: q[4].end }; break; } }
-    }
+    /* v2.36.3 — النطق الحقيقي يبتلع آخر «أكبر» : تُقبل «الله أ…» وبعدها سكتة، إن بدأت بعد سكتة. وليس في التلاوة وقف على «الله أ» */
+    if (!best && nowF - C[C.length - 1].e >= 8 * SF) { var mt = /(?:ء|و)?ل?لهو?ء[كبرفقحد]{0,3}$/.exec(str); if (mt) { var h0 = mt.index, pv = PHN.filter(function (y) { return y.end < C[h0].s; }).pop(); if ((!pv || C[h0].s - pv.end >= 7 * SF || h0 === 0) && C[C.length - 1].e - C[h0].s <= 130 * SF) best = { P: PHR[0], s: C[h0].s, e: PHN[PHN.length - 1].end }; } }
+    /* آمين : مدّ ثم ميم ثم مدّ بالياء ثم نون، في آخر المسموع. النون قد تخفت، فتُقبل دونها بعد سكتة أطول */
+    if (!best) { var qs = PHN.filter(function (y) { return y.start > phEnd; }).slice(-9), sq = ''; qs.forEach(function (y, n) { sq += (n && y.start - qs[n - 1].end >= 5 * SF ? '|' : '') + y.p; }); var am = /(ء|^|\|)[aā]{1,4}م{1,2}\|?[iī]{1,4}\|?([نŋمɱ]{0,2})[aiuāīū]?$/.exec(sq), le = qs.length ? nowF - qs[qs.length - 1].end : 0; if (am && le >= (am[2] ? 7 : 16) * SF) best = { P: { n: 'amin', t: 'آمين' }, s: qs[0].start, e: qs[qs.length - 1].end }; }
     if (!best) return; phEnd = best.e; lastPhr = { t: best.e, n: best.P.n, at: Date.now() }; log('qe-phrase', best.P.n); if (best.P.n !== 'done') { if (runG) runP = runG; runG = null; } if (cur) cur._add(best.P.t.split(' '), true); if (depth < 4) phrases(nowF, depth + 1);
   }
   function tick() {
@@ -165,7 +192,7 @@
   };
   /* أصوات الحروف مباشرة (لعدّ الأذكار بالصوت) */
   var rawF = null;
-  function raw(cb, st) { near = null; onMark = null; onLost = function (end) { if (!end) st('lost'); }; prepare(); var r = new QSR(); r._add = r._tick = function () { }; r.onstart = function () { PHN = []; rawF = cb; st('on'); }; r.onerror = function (e) { st('err', e.error === 'not-allowed' ? 'لم يُسمح بالميكروفون.' : 'تعذّر فتح الميكروفون.'); }; r.start(); return function () { rawF = null; r.abort(); }; }
-  window.__QE = { SR: QSR, raw: raw, supported: supported, want: want, ready: function () { return !!T; }, had: function () { return MK.LS.get('mk_qe_ok') === '1'; }, load: load, prepare: prepare, close: close,
+  function raw(cb, st) { SFw = SF = 2; near = null; onMark = null; onLost = function (end) { if (!end) st('lost'); }; prepare(); var r = new QSR(); r._add = r._tick = function () { }; r.onstart = function () { PHN = []; rawF = cb; st('on'); }; r.onerror = function (e) { st('err', e.error === 'not-allowed' ? 'لم يُسمح بالميكروفون.' : 'تعذّر فتح الميكروفون.'); }; r.start(); return function () { rawF = null; r.abort(); }; }
+  window.__QE = { SR: QSR, setSlow: function (f) { SFw = SF = f; }, slowNow: function () { return SF; }, raw: raw, supported: supported, want: want, ready: function () { return !!T; }, had: function () { return MK.LS.get('mk_qe_ok') === '1'; }, load: load, prepare: prepare, close: close,
     setNear: function (f) { near = f; }, setLost: function (f) { onLost = f; }, once: function () { once = true; }, _stall: STALL, setMark: function (f) { onMark = f; }, setLog: function (f) { LOGF = f; }, use: function (on) { once = false; MK.LS.set('mk_lt_eng', on ? 'q' : 'b'); }, _clips: function (c) { clips = c; }, _t: { phr: function (list, f) { PHN = list; phEnd = -1; phrases(f); return lastPhr.n; }, toG: function (s, a, w) { var g = toG(s, a, w); return g == null ? null : W[s][g]; }, ev: onEv, phs: function () { return PHN.map(function (x) { return x.p; }).join(''); }, fake: function (t) { T = t; } } };
 })();
