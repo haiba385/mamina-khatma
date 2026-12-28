@@ -68,8 +68,8 @@
     var s = sess, p = prep; prep = null; if (!p && !clips) { try { p = window.__TILAWA.prepareMicrophone(); } catch (e) { p = null; } }
     SRC = p ? { ctx: p.context, tr: null, bad: 0 } : null; if (p && p.stream) (function (S) { p.stream.then(function (x) { S.tr = x.getAudioTracks()[0] || null; }, function () { }); })(SRC);
     var go = clips ? playClips(s) : T.listen(s, { prepared: p || undefined, onError: function (e) { log('qe-audio-err', String(e && e.message || e).slice(0, 80)); } });
-    go.then(function (m) { opening = false; if (sess !== s) { m.stop(); return; } mic = m; tries = 0; log('qe-mic'); if (cur) cur._on(); poll = setInterval(tick, 160); },
-      function (e) { opening = false; if (sess !== s) return; sess = null; var r = e && e.reason; log('qe-mic-err', r || String(e)); if (tries && r !== 'denied') { again(); return; } dead = r === 'denied' ? 'not-allowed' : 'audio-capture'; if (cur) cur._fail(dead); });
+    go.then(function (m) { opening = false; if (sess !== s) { m.stop(); if (cur && !sess) open(); return; } mic = m; log('qe-mic'); if (cur) cur._on(); poll = setInterval(tick, 160); },
+      function (e) { opening = false; if (sess !== s) { if (cur && !sess) open(); return; } sess = null; var r = e && e.reason; log('qe-mic-err', r || String(e)); if (tries && r !== 'denied') { again(); return; } dead = r === 'denied' ? 'not-allowed' : 'audio-capture'; if (cur) cur._fail(dead); });
   }
   function close() { clearTimeout(retry); clearInterval(poll); poll = null; clearTimeout(idle); idle = null; var m = mic, s = sess; mic = null; sess = null; if (prep) { try { prep.release(); } catch (e) { } prep = null; } if (m) m.stop().catch(function () { }).then(function () { try { s && s.dispose(); } catch (e) { } }); }
   /* v2.36.1 — انقطاع الميكروفون (مكالمة، أو نزع سماعة، أو إيقاف الهاتف للصوت) : كان التطبيق يبقى يقول «يسمعك» وهو لا يسمع.
@@ -77,8 +77,8 @@
   var SRC = null, runP = null, runX = null, tries = 0, retry = null, onLost = null;
   function sick() { if (!SRC) return false; if (SRC.tr && SRC.tr.readyState === 'ended') return 'ended'; if (SRC.ctx && SRC.ctx.state !== 'running') return 'ctx'; if (SRC.tr && SRC.tr.muted) return 'muted'; return false; }
   function health() {
-    var w = sick(), now = Date.now(); if (!w) { if (SRC && SRC.told) { SRC.told = false; if (cur) cur._on(); } if (SRC) SRC.bad = 0; return; }
-    if (!SRC.bad) { SRC.bad = now; if (w === 'ctx') try { SRC.ctx.resume().catch(function () { }); } catch (e) { } }
+    var w = sick(), now = Date.now(); if (!w) { if (SRC && SRC.told) { SRC.told = false; if (cur) cur._on(); } if (SRC) { SRC.bad = 0; if (!SRC.ok) SRC.ok = now; if (now - SRC.ok > 10000) tries = 0; } return; }
+    SRC.ok = 0; if (!SRC.bad) { SRC.bad = now; if (w === 'ctx') try { SRC.ctx.resume().catch(function () { }); } catch (e) { } }
     if (w !== 'ended' && now - SRC.bad < 2500) return;
     if (!SRC.told) { SRC.told = true; log('qe-mic-lost', w); if (onLost) onLost(); }
     if (w === 'ended' || now - SRC.bad > 8000) { var c = cur; close(); cur = c; tries = tries || 1; again(); }

@@ -11,7 +11,9 @@ CHROME = os.environ.get('CHROME') or next((p for p in ('/usr/bin/google-chrome',
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=DIST)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+class Srv(http.server.ThreadingHTTPServer):
+    def handle_error(self, *a): pass
+srv = Srv(('127.0.0.1', 0), functools.partial(Quiet, directory=DIST)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = 'http://localhost:%d/' % srv.server_port
 
 SR = """(()=>{window.__n={start:0,abort:0,live:0};window.SpeechRecognition=window.webkitSpeechRecognition=function(){this.start=function(){__n.start++;__n.live++;window.__r=this;setTimeout(()=>this.onstart&&this.onstart({type:'start'}),5)};this.abort=function(){__n.abort++;__n.live--}};
@@ -46,7 +48,7 @@ class App:
     def mark(s, k, p): s.js('([k,p])=>__MK.recordAt(k,p)', [k, p]); s.tick(100)
     def reader(s, k=None, p=None):
         s.js('([k,p])=>__MK.goAya(k,p)', [k, p])
-        for _ in range(40):
+        for _ in range(240):
             s.tick(100); s.p.wait_for_timeout(25)
             if s.has('#rBody .aya[data-k]'): break
         s.tick(3500)
@@ -144,6 +146,13 @@ def adhan_silent_during_prayer(b):
     a = pray(b, '2026-12-28T06:14:00'); a.js("__say('آمين')"); a.tick(400); eq(a.js('__PRAY.state().st'), 'read'); a.tick(180000)
     assert a.ls('mk_pt_fired'), 'لم يدخل الوقت'; assert not a.has('#ptStop'), 'نافذة الأذان فوق الصلاة'; eq(a.js('__PRAY.state().st'), 'read')
     a.js('__PRAY.end(false)'); a.tick(11000); assert 'الفجر' in a.js('toast.textContent'), 'لا إشعار بعد الصلاة'
+@test
+def pause_before_ruku_saves_last_heard(b):
+    for wait in (3000, 8000, 14000):
+        a = pray(b, k='56:10', p=int(App(b).js("()=>__MK.loadAll().then(r=>+r.find(x=>x[1]+':'+x[2]==='56:10')[0])"))); a.js("__say('آمين')"); a.tick(400)
+        w = a.js("()=>{var L=__LIVETS,o=[],i=L.pos();while(+L.ref(i).k.split(':')[1]<19)o.push(L.ref(i++).w);return o}"); a.js("__r.onend()"); a.tick(300)
+        for i in range(0, len(w), 4): a.js('t=>__say(t)', ' '.join(w[:i + 4])); a.tick(1200)
+        a.tick(wait); a.js('t=>__say(t)', ' '.join(w) + ' الله أكبر'); a.tick(2500); k = a.ls('mk_rec')['k']; assert k and k.startswith('56:') and int(k[3:]) <= 19, 'سكوت %d : حُفظ %s' % (wait, k); a.c.close()
 @test
 def adhan_rings_otherwise(b):
     a = App(b, '2026-12-28T06:14:00'); a.tick(180000); assert a.has('#ptStop')

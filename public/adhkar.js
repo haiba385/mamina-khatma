@@ -574,6 +574,8 @@
     { id: 'hawqala', t: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', g: 100 },
     { id: 'salat', t: 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ', g: 100 }
   ];
+  /* v2.36.1 — النقاط تنبّه إلى أن للذكر تتمة : العدّ بالصوت يحسب الذكر كاملا */
+  function shortT(s) { var a = String(s).split('،'); return a.length > 1 ? a[0] + '…' : a[0]; }
   var T = LS.json('mk_tasbih', null);
   if (!T || !Array.isArray(T.list)) T = { list: DEF.slice(), cur: 'subhan', n: {}, tot: {}, day: { d: '', n: 0 } };
   function saveT() { LS.set('mk_tasbih', JSON.stringify(T)); }
@@ -587,7 +589,7 @@
     var first = T.lgf[it.id] || days[0], nd = first ? Math.max(1, Math.round((new Date(MK.localISO() + 'T12:00:00') - new Date(first + 'T12:00:00')) / 864e5) + 1) : 0;
     var avg = nd ? Math.round(tot / nd) : 0, pct = g ? Math.min(100, tot / g * 100) : 0, left = Math.max(0, g - tot);
     var eta = g && avg && left ? Math.ceil(left / avg) : 0;
-    box.innerHTML = '<div class="tl-head"><b>المجموع التراكمي</b><span>' + esc(it.t.split('،')[0]) + '</span></div>' +
+    box.innerHTML = '<div class="tl-head"><b>المجموع التراكمي</b><span>' + esc(shortT(it.t)) + '</span></div>' +
       '<div class="tl-num"><b>' + fmt(tot) + '</b>' + (g ? '<span>من ' + fmt(g) + '</span>' : '') + '</div>' +
       (g ? '<div class="tl-bar"><i style="width:' + pct.toFixed(2) + '%"></i></div><div class="tl-meta"><span>\u2066' + (pct < 10 ? pct.toFixed(1) : Math.floor(pct)) + '%\u2069</span><span>' + (left ? 'بقي ' + fmt(left) : '✓ بلغت هدفك، تقبّل الله') + '</span></div>' : '<p class="note">حدّد هدفا بعيدا (مثلا 100000) لتتابع تقدّمك عبر الأيام والأسابيع.</p>') +
       (first ? '<div class="tl-stats"><span>منذ <b>' + esc(first.split('-').reverse().join('/')) + '</b></span><span>أيام الذكر: <b>' + days.length + '</b></span><span>المعدل: <b>' + fmt(avg) + '</b>/يوم</span>' + (eta ? '<span>المدة المتوقعة: <b>' + fmt(eta) + '</b> يوما</span>' : '') + '</div>' : '') +
@@ -628,7 +630,7 @@
   function renderTasbih() {
     var it = curItem(), n = T.n[it.id] || 0;
     layoutTsb();
-    $('tsbDhikrs').innerHTML = T.list.map(function (x) { return '<button class="chip' + (x.id === T.cur ? ' on' : '') + '" data-dh="' + esc(x.id) + '">' + esc(x.t.split('،')[0]) + ((T.n[x.id] || 0) ? ' <small>' + T.n[x.id] + '</small>' : '') + '</button>'; }).join('');
+    $('tsbDhikrs').innerHTML = T.list.map(function (x) { return '<button class="chip' + (x.id === T.cur ? ' on' : '') + '" data-dh="' + esc(x.id) + '">' + esc(shortT(x.t)) + ((T.n[x.id] || 0) ? ' <small>' + T.n[x.id] + '</small>' : '') + '</button>'; }).join('');
     $('tsbText').textContent = it.t;
     updTsb();
     var on = $('tsbDhikrs').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -642,7 +644,7 @@
     $('tsbRing').style.strokeDashoffset = CIRC * (1 - frac);
     $('tsbTap').classList.toggle('full', g > 0 && n > 0 && n % g === 0);
     $('tsbStats').innerHTML = '<span>اليوم: <b>' + today().n + '</b></span><span>مجموع هذا الذكر: <b>' + (T.tot[it.id] || 0) + '</b></span>';
-    var chip = $('tsbDhikrs').querySelector('[data-dh="' + it.id + '"]'); if (chip) chip.innerHTML = esc(it.t.split('،')[0]) + (n ? ' <small>' + n + '</small>' : '');
+    var chip = $('tsbDhikrs').querySelector('[data-dh="' + it.id + '"]'); if (chip) chip.innerHTML = esc(shortT(it.t)) + (n ? ' <small>' + n + '</small>' : '');
     if (!$('tsbOver').hidden) { $('tsoNum').textContent = n; $('tsoOf').textContent = $('tsbOf').textContent; $('tsoText').textContent = it.t; }
     if ($('tsbPause')) $('tsbPause').hidden = !(TSB_PAUSE === it.id && document.body.getAttribute('data-tab') === 'tasbih');
     renderQuick(); renderLong();
@@ -669,7 +671,7 @@
     if (g && T.n[it.id] % g === 0) {
       if (T.hap !== false) vib([80, 60, 80, 60, 140]); if (T.snd !== false) chime();
       if (g >= 11 && !(window.__DV && window.__DV.isOn())) { TSB_PAUSE = it.id; window.__TSB_QUIET = Date.now() + 600; var pb = tsbPauseEl(); $('tsbPauseT').textContent = '✓ اكتمل ' + g + ' — توقّف العدّ'; pb.hidden = false; }
-      else toast('اكتمل ' + g + ' — ' + it.t.split('،')[0]);
+      else toast('اكتمل ' + g + ' — ' + shortT(it.t));
     } else if (T.hap !== false && T.tick !== false) vib(12);
     var b = $('tsbTap'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
   }
@@ -677,7 +679,7 @@
   var DVT = {
     items: function () { var c = curItem(); return [c].concat(T.list.filter(function (x) { return x !== c; })).map(function (x) { return { key: x.id, text: x.t }; }); },
     count: function (n) { while (n-- > 0) tap(); }, change: function (k) { T.cur = k; saveT(); renderTasbih(); },
-    label: function () { return curItem().t.split('،')[0]; },
+    label: function () { return curItem().t; },
     state: function (on) { $('tsbVoice').classList.toggle('on', on); $('tsbVoice').lastChild.textContent = on ? ' إيقاف العدّ بالصوت' : ' عدّ بالصوت'; }
   };
   $('tsbVoice').onclick = function () { if (TSB_PAUSE) { TSB_PAUSE = null; if ($('tsbPause')) $('tsbPause').hidden = true; } window.__DV.toggle(DVT); };
@@ -696,7 +698,7 @@
   document.addEventListener('click', function (e) { if (window.__DV && window.__DV.isOn() && e.target.closest('[data-adk], #tabbar .tab, #adkPlayAll, #adkCont, [data-go]')) window.__DV.stop(); }, true);
   $('tsbTap').addEventListener('click', function (e) { if (Date.now() < (window.__TSB_QUIET || 0)) return; tap(e); });
   $('tsbUndo').onclick = function () { var it = curItem(); if (TSB_PAUSE === it.id) { TSB_PAUSE = null; if ($('tsbPause')) $('tsbPause').hidden = true; } if ((T.n[it.id] || 0) > 0) { T.n[it.id]--; T.tot[it.id] = Math.max(0, (T.tot[it.id] || 1) - 1); today().n = Math.max(0, today().n - 1); logAdd(it.id, -1); saveT(); updTsb(); } };
-  $('tsbReset').onclick = function () { var it = curItem(); MK.confirmBox('تصفير عدّاد «' + it.t.split('،')[0] + '»؟ (يبقى المجموع محفوظا)', function () { T.n[it.id] = 0; if (TSB_PAUSE === it.id) { TSB_PAUSE = null; if ($('tsbPause')) $('tsbPause').hidden = true; } saveT(); updTsb(); }, 'تصفير'); };
+  $('tsbReset').onclick = function () { var it = curItem(); MK.confirmBox('تصفير عدّاد «' + shortT(it.t) + '»؟ (يبقى المجموع محفوظا)', function () { T.n[it.id] = 0; if (TSB_PAUSE === it.id) { TSB_PAUSE = null; if ($('tsbPause')) $('tsbPause').hidden = true; } saveT(); updTsb(); }, 'تصفير'); };
   $('tsbTarget').onclick = function () {
     var it = curItem();
     MK.openModal('هدف التسبيح', '<p class="note">' + esc(it.t) + '</p><div class="chips">' + [33, 34, 99, 100, 1000, 0].map(function (v) { return '<button class="chip' + ((it.g || 0) === v ? ' on' : '') + '" data-g="' + v + '">' + (v || 'بلا هدف') + '</button>'; }).join('') + '</div>' +
@@ -820,7 +822,7 @@
     $('qAdhkar').querySelector('use').setAttribute('href', s === 'm' ? '#i-sun' : '#i-moon');
     if (data) { var p = adkProgress(s); $('qAdhkarS').textContent = p.done === p.total ? '✓ مكتملة اليوم' : p.done + ' / ' + p.total; }
     else $('qAdhkarS').textContent = 'ابدأ الآن';
-    var it = curItem(); $('qTasbihS').textContent = it.t.split('،')[0] + ' · ' + (T.n[it.id] || 0);
+    var it = curItem(); $('qTasbihS').textContent = shortT(it.t) + ' · ' + (T.n[it.id] || 0);
   }
   $('qAdhkar').onclick = function () { seg = autoSeg(); show('adhkar'); };
 

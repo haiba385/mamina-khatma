@@ -1675,7 +1675,7 @@
       if (PRM.touched) { PRM.touched = false; if (PRM.mode === 'auto') PRM.vp = prIdxAtLine(b, PRM.vp, 0.35); }
       if (PRM.mode === 'fat' || PRM.mode === 'still') { d = Math.max(0, prElY(L.ref(Math.min(n - 1, q)).el, b) - h * 0.12) - b.scrollTop; }
       else if (PRM.mode === 'voice') {
-        var silent = (t - PRM.tLast) / 1000; if (silent > 3) { prAuto(); return; }
+        var silent = (t - PRM.tLast) / 1000; if (silent > 3 && !(window.__LIVETS.wantQ() && t - (PRM.tHeard || 0) < 3000)) /* من يعيد آيات يُسمع ولا يتقدّم : يبقى النص عنده */ { prAuto(); return; }
         var lead = Math.min(PRM.rate * Math.min(silent, 1.4), 6), r = L.ref(Math.max(0, Math.min(n - 1, Math.floor(q + lead)))); if (!r) return;
         d = Math.max(0, prElY(r.el, b) - h * 0.25) - b.scrollTop; if (d <= 0 && d >= -60) return;
       } else {
@@ -1706,7 +1706,7 @@
   function prStopAt() {
     var L = window.__LIVETS, b = $('rBody'), q = L.pos(), n = L.count(), i, s;
     /* v2.36.1 — من كان يجهر ثم سكت قليلا قبل الركوع : يُحفظ آخر ما سُمع، لا موضع الشاشة التي تقدّمت وحدها (التكرار لا التجاوز) */
-    if (PRM.mode === 'auto' && q > PR.openQ && performance.now() - PRM.tLast < 9000) return q;
+    if (PRM.mode === 'auto' && q > PR.openQ && performance.now() - Math.max(PRM.tLast, PRM.tHeard || 0) < 25000) return q;
     if (PRM.mode === 'auto') { s = prAyStart(Math.min(n - 1, Math.floor(PRM.vp))); if (s > PR.openQ) s = prAyStart(s - 1); return Math.max(s, PR.openQ, q < n ? prAyStart(q) : 0); }
     if (PRM.mode === 'still') {
       var bot = b.getBoundingClientRect().bottom; i = q; while (i < n && L.ref(i).el.getBoundingClientRect().bottom <= bot) i++;
@@ -1823,6 +1823,7 @@
       var L = window.__LIVETS, C = prCmd(), ev = prEvents(toks, groups), i, m;
       for (i = 0; i < ev.length; i++) { prOn(ev[i]); if (PR.st === 'off') return; }
       if (!ev.length) {
+        PRM.tHeard = performance.now();
         var q = L.pos();
         if (PR.tent) { var tp = prFind(toks, false).P, mo = PR.mOff; if (tp.length) PR.mOff = 0; var tm = prMatch(tp.length ? toks.slice(tp[tp.length - 1] + 1) : toks, q - 3, q + 12, q); if (tp.length) PR.mOff = mo; if (tm >= 0) { PR.tent = null; PRM.tLast = performance.now(); prModePaint(); } } /* أكمل القراءة : لم يكن تكبيرا */
         else if (PR.st === 'read' && PRM.mode !== 'voice') {
