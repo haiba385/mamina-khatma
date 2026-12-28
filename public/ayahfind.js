@@ -59,9 +59,10 @@
   function sheet() {
     var L = window.__LIVETS; if (!L || !L.supported()) { if (L) L.notAvail('svc'); return; }
     if (L.isOn()) L.stop(true);
+    if (L.wantQ() && !window.__QE.ready()) { L.ensure(sheet); return; }
     MK.openModal('🎙 اتلُ آية ليُنتقل إليها',
       '<div class="af"><div class="af-mic" id="afMic"><svg class="ico"><use href="#i-mic"/></svg></div><p class="af-st" id="afSt">يشغّل الميكروفون…</p><p class="af-hd" id="afHd"></p><div id="afRes"></div></div>' +
-      '<p class="note">اتلُ آية من أي موضع بصوت واضح؛ تكفي أربع كلمات أو خمس في الغالب. وإن تكرّرت الآية في المصحف ظهرت مواضعها لتختار. ويُرسَل الصوت إلى خدمة التعرّف على الكلام (Apple أو Google)، ولا يحفظه التطبيق.</p>');
+      '<p class="note">اتلُ آية من أي موضع بصوت واضح؛ تكفي أربع كلمات أو خمس في الغالب. وإن تكرّرت الآية في المصحف ظهرت مواضعها لتختار.</p>' + L.engHTML());
     var done = false, end = function () { done = true; if (stopD) stopD(); stopD = null; };
     if (stopD) stopD();
     function go(x) { end(); MK.closeModal(); MK.goAya(x.k, x.p); MK.toast(label(x)); }

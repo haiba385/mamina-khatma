@@ -1,7 +1,7 @@
-/* MAMINA-Khatma service worker v2.35.0 */
-const CACHE = 'mk-v2.35.0';
+/* MAMINA-Khatma service worker v2.36.0 */
+const CACHE = 'mk-v2.36.0';
 const CDN = 'https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/';
-const SHELL = ['/', '/style.css?v=2.35.0', '/style2.css?v=2.1.0', '/theme.css?v=2.35.0', '/theme-c.css?v=2.35.0', '/design.css?v=2.35.0', '/theme-dark.css?v=2.35.0', '/design-dark.css?v=2.35.0', '/design.js?v=2.35.0', '/lock.js?v=2.35.0', '/app.js?v=2.35.0', '/adhkar.js?v=2.35.0', '/pagelayout.js?v=2.35.0', '/hifz.js?v=2.35.0', '/about.js?v=2.35.0', '/prayer.js?v=2.35.0', '/fajr.js?v=2.35.0', '/recite.js?v=2.35.0', '/offline.js?v=2.35.0', '/install.js?v=2.35.0', '/vendor/adhan-4.4.6.min.js', '/tajweed.js?v=2.35.0', '/ayah.js?v=2.35.0', '/tasmee.js?v=2.35.0', '/livetasmee.js?v=2.35.0', '/ayahfind.js?v=2.35.0', '/data/warsh2hafs.json', '/fonts/scheherazade-new-ar-700.woff2', '/fonts/scheherazade-new-ar-400.woff2', '/fonts/amiri-quran-ar-400.woff2', '/img/chinguetti-deco-v3.webp?v=2.35.0', '/manifest.json?v=2.35.0', '/data/meta.json', '/data/nav.json', '/data/pagemeta.json', '/data/warsh-lines.json', '/data/adhkar.json', '/icons/icon2-192.png?v=2.35.0', '/icons/icon2-512.png?v=2.35.0', '/icons/icon2-maskable-512.png?v=2.35.0', '/apple-touch-icon.png', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
+const SHELL = ['/', '/style.css?v=2.36.0', '/style2.css?v=2.1.0', '/theme.css?v=2.36.0', '/theme-c.css?v=2.36.0', '/design.css?v=2.36.0', '/theme-dark.css?v=2.36.0', '/design-dark.css?v=2.36.0', '/design.js?v=2.36.0', '/lock.js?v=2.36.0', '/app.js?v=2.36.0', '/adhkar.js?v=2.36.0', '/pagelayout.js?v=2.36.0', '/hifz.js?v=2.36.0', '/about.js?v=2.36.0', '/prayer.js?v=2.36.0', '/fajr.js?v=2.36.0', '/recite.js?v=2.36.0', '/offline.js?v=2.36.0', '/install.js?v=2.36.0', '/vendor/adhan-4.4.6.min.js', '/tajweed.js?v=2.36.0', '/ayah.js?v=2.36.0', '/tasmee.js?v=2.36.0', '/qengine.js?v=2.36.0', '/data/wordmap.json', '/livetasmee.js?v=2.36.0', '/ayahfind.js?v=2.36.0', '/data/warsh2hafs.json', '/fonts/scheherazade-new-ar-700.woff2', '/fonts/scheherazade-new-ar-400.woff2', '/fonts/amiri-quran-ar-400.woff2', '/img/chinguetti-deco-v3.webp?v=2.36.0', '/manifest.json?v=2.36.0', '/data/meta.json', '/data/nav.json', '/data/pagemeta.json', '/data/warsh-lines.json', '/data/adhkar.json', '/icons/icon2-192.png?v=2.36.0', '/icons/icon2-512.png?v=2.36.0', '/icons/icon2-maskable-512.png?v=2.36.0', '/apple-touch-icon.png', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
 const REMOTE = ['/qd/warsh/font/warsh.10.woff2', '/qd/warsh/data/warshData_v10.json'];
 /* v2.33.0 — الخط ونص المصحف (نحو 3 م.ب) لا يتغيران بين الإصدارات : يُنقلان من المخزن السابق بدل تنزيلهما من جديد،
    فلا يضيع المصحف دون اتصال بعد التحديث. وما نقص يُنزَّل بعد استقرار الصفحة (رسالة «warm»)، لا أثناء التفعيل الذي يوقف طلباتها. */
@@ -61,6 +61,10 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (AUDIO_HOSTS.indexOf(u.hostname) >= 0) { e.respondWith(fromAudioCache(e.request).catch(() => fetch(e.request))); return; }
+  /* v2.36.0 — ملفات تشغيل المحرّك القرآني (لا تتغير لإصدارها) : تُحفظ ليعمل دون اتصال. أما النموذج فيحفظه المحرّك نفسه */
+  if ((u.hostname === 'tilawa.dev' && u.pathname.indexOf('/v6/runtime/') === 0) || (u.origin === location.origin && u.pathname === '/lab/engine.js')) {
+    e.respondWith(caches.open('khatma-qe-v1').then(async c => { const m = await c.match(e.request.url); if (m) return m; const r = await fetch(e.request); if (r.ok) c.put(e.request.url, r.clone()); return r; })); return;
+  }
   const sameOrigin = u.origin === location.origin;
   if (sameOrigin && (u.pathname.indexOf('/_vercel/') === 0 || u.pathname.indexOf('/api/') === 0 || u.pathname.indexOf('/lab/') === 0 || u.pathname === '/sw.js')) return; /* v2.27.2 — الإحصاء لا يُخزَّن */
   if (!sameOrigin && !e.request.url.startsWith(CDN)) return;

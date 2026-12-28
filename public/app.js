@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.35.0
+/* MAMINA-Khatma v2.36.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.35.0';
+  var VERSION = '2.36.0';
   var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -1799,7 +1799,7 @@
       '<p class="note">«السلام عليكم» تعيد التطبيق إلى الاستعداد لصلاة أخرى، و<b>«انتهيت»</b> بعد السلام تنهي الوضع (أو الزرّ أسفل الشاشة).</p>' +
       row('خط المصحف في الصلاة', 'prF', prFont()) + row('سرعة الحركة حين تُسرّ القراءة', 'prV', prSpeed()) +
       '<ul class="ab-list"><li>بصوت مسموع يتبعك النص. وإن أسررت تحرّك وحده بالسرعة المختارة: زدها إن كان بطيئا، وأنقصها إن كان يسبقك.</li><li>إن ركعت من قراءة سرّية حُفظ موضعك متأخرا آية احتياطا، فقد تكرّر قليلا ولا يفوتك شيء.</li><li>لا صوت ولا اهتزاز ولا تلوين للأخطاء. ويُفضَّل وصل الهاتف بالشاحن في الصلاة الطويلة.</li></ul>' +
-      (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل الصوت طوال الوضع إلى خدمة التعرّف على الكلام (Apple أو Google). لا يحفظ التطبيق الصوت.</p>') +
+      L.engHTML() + (L.consented() ? '' : '<p class="note"><b>الخصوصية (مع خدمة الهاتف):</b> يحتاج إلى الإنترنت، ويُرسَل الصوت طوال الوضع إلى خدمة التعرّف على الكلام (Apple أو Google). لا يحفظ التطبيق الصوت.</p>') +
       '<p class="note">تجريبي: قد يقلّ التعرّف مع الصوت الخافت، فاجهر بالتكبير قدر ما يُسمع. جرّبه أولا في نافلة.</p>' +
       ((function () { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } })() ? '<p class="note"><b>تنبيه:</b> أنت في التطبيق المثبّت. على الآيفون قد لا تعمل خدمة التعرّف على الكلام هنا؛ إن ظهر ذلك على الشاشة المظلمة فافتح التطبيق في Safari نفسه.</p>' : '') +
       '<button class="btn primary" id="prGo" style="width:100%;margin-top:10px">▶ ابدأ' + (L.consented() ? '' : ' (موافق)') + '</button>');
@@ -1807,8 +1807,9 @@
     step('prF', 'mk_pr_font', prFont, 2, 18, 44); step('prV', 'mk_pr_speed', prSpeed, 1, 1, 15); step('prR', 'mk_pr_rk', prRk, 1, 1, 4); step('prW', 'mk_pr_fat', prFat, 5, 0, 120);
     var how = function () { var h = prHow(); $('prHow').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-h') === h); }); $('prStA').hidden = h !== 'amen'; $('prStT').hidden = h !== 'takbir'; };
     $('prHow').onclick = function (e) { var x = e.target.closest('[data-h]'); if (x) { LS.set('mk_pr_how', x.getAttribute('data-h')); how(); } }; how();
-    $('prGo').onclick = function () {
-      L.setConsent(); closeModal();
+    $('prGo').onclick = function () { L.setConsent(); closeModal(); L.ensure(prGo); };
+    var prGo = function () {
+      closeModal();
       if (L.isOn()) L.stop(true);
       PR.how = prHow(); PR.st = 'wait'; PR.phase = 'idle'; PR.rk = PR.c = PR.rak = PR.pn = PR.mOff = PR.len = 0; PR.seen = {}; PR.low = {}; PR.pend = PR.tent = null; PR.salT = 0; PR.need = false; PR.lis = 'starting'; PR.err = ''; PR.heard = ''; PR.t0 = Date.now(); PR.startLbl = REC && REC.k ? prLbl(REC) : '';
       PRM.rate = 2; clearInterval(PR.tick); PR.tick = setInterval(prTick, 400);

@@ -19,7 +19,26 @@
   /* stt[i] : 0 لم تُسمع، 1 سُمعت، 2 رمادي (كلمة واحدة لم تُسمع)، 3 أحمر (متروك)، 4 برتقالي (أُظهرت بعد قراءة لا تطابق) */
   function TS() { return window.__TASMEE; }
   function mode() { var m = MK.LS.get('mk_lt_mode'); return m === 'mid' || m === 'strict' ? m : 'easy'; }
-  function supported() { return !!SR; }
+  /* v2.36.0 — محرّكان : خدمة المتصفح (Apple/Google)، أو المحرّك القرآني داخل الهاتف (qengine.js) إن اختاره المستخدم */
+  function QE() { return window.__QE; }
+  function wantQ() { return !!(QE() && QE().supported() && QE().want()); }
+  function useQ() { return wantQ() && QE().ready(); }
+  function engine() { return useQ() ? QE().SR : SR; }
+  function supported() { return !!SR || !!(QE() && QE().supported()); }
+  /* يجهّز المحرّك القرآني قبل البدء (تنزيل أول مرة، أو فتح من الهاتف)، ثم ينتظر لمسة : شرط الميكروفون في Safari */
+  function ensure(go) {
+    if (!SR && QE() && QE().supported() && !QE().want()) QE().use(true);
+    if (!wantQ() || QE().ready()) { go(); return; }
+    var first = !QE().had();
+    MK.openModal('🎙 المحرّك القرآني', '<p>' + (first ? 'يُنزَّل المحرّك مرة واحدة (نحو 55 ميغابايت، ويُفضَّل Wi‑Fi)، ثم يبقى في هاتفك. صوتك لا يخرج من الهاتف.' : 'يُجهَّز المحرّك من ذاكرة الهاتف…') + '</p><div class="ts-bar"><i id="qeB" style="width:0"></i></div><p class="note" id="qeS"></p><button class="btn primary" id="qeGo" style="width:100%">' + (first ? 'نزّل المحرّك' : 'لحظات…') + '</button>' + (SR ? '<button class="btn ghost" id="qeNo" style="width:100%;margin-top:8px">تابع هذه المرة بخدمة الهاتف</button>' : ''));
+    var b = $('qeGo'), run = function () {
+      b.disabled = true; b.textContent = 'لحظات…';
+      QE().load(function (p) { if (!$('qeB')) return; var f = Math.round((p.fraction || 0) * 100); if (p.stage === 'model' || p.stage === 'reference') $('qeB').style.width = f + '%'; $('qeS').textContent = p.stage === 'warmup' ? 'يجهّز المحرّك…' : (p.fromCache ? 'يفتح من ذاكرة الهاتف… ' : 'ينزّل… ') + f + '%'; })
+        .then(function () { if (!$('qeGo') || $('modal').hidden) return; $('qeB').style.width = '100%'; $('qeS').textContent = '✓ المحرّك جاهز'; b.disabled = false; b.textContent = '▶ ابدأ'; b.onclick = function () { MK.closeModal(); go(); }; },
+          function (e) { log('qe-load', String(e && e.message || e).slice(0, 120)); if (!$('qeGo')) return; $('qeS').textContent = 'تعذّر تجهيز المحرّك. تحقّق من الاتصال ومن مساحة الهاتف.'; b.disabled = false; b.textContent = 'أعد المحاولة'; b.onclick = run; });
+    };
+    b.onclick = run; if ($('qeNo')) $('qeNo').onclick = function () { MK.closeModal(); QE().use(false); go(); }; if (!first) run();
+  }
   function standalone() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
 
   /* ===== التطبيع : هيكل الكلمة (دون تشكيل ولا ألف ولا همز)، ثم توحيد الحروف المتقاربة في النطق.
@@ -90,7 +109,7 @@
     /* فتح الصوت داخل لمسة المستخدم (شرط Safari) */
     Object.keys(SND).forEach(function (k) { var a = SND[k]; try { a.muted = true; var p = a.play(); if (p && p.then) p.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); else { a.pause(); a.muted = false; } } catch (e) { } });
   }
-  function play(k) { if (AD && AD.silent) return; if (!ANDROID && on) chimeAt = Date.now(); var a = SND[k]; if (!a) return; try { a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+  function play(k) { if (AD && AD.silent) return; if (!ANDROID && on && !useQ()) chimeAt = Date.now(); var a = SND[k]; if (!a) return; try { a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
   function screenFlash() { var f = $('ltFlash'); if (!f) { f = document.createElement('div'); f.id = 'ltFlash'; f.className = 'lt-flash'; document.body.appendChild(f); } f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   function haptic() {
     try { if (navigator.vibrate && navigator.vibrate([80, 60, 80])) return; } catch (e) { }
@@ -191,6 +210,16 @@
     if (to >= 0) { q = qS = Math.min(n, to + 1); hypOff = tokens(T).length; follow(q - 1); for (i = Math.max(0, to - (tail.length - 1)); i <= to; i++) paint(i, 1); status(); chip('✓ ' + F.label(x)); if (q >= n) finish(true); return true; }
     AD.jump(x); return true;
   }
+  /* v2.36.0 — مع المحرّك القرآني : موضع كلمة في القائمة، وقربها من القارئ، وتعليم ما أكّد المحرّك أنه تُرك أو بُدّل */
+  function idxQ(k, i) { var c = -1; for (var x = 0; x < n; x++) if (ref[x].k === k && ++c === i) return x; return -1; }
+  function nearQ(w) { var x = idxQ(w.k, w.i); return x >= 0 && x >= q - 3 && x <= q + 25; }
+  function markQ(k, i, w, cls) {
+    if (!on || !AD || AD.noJudge || AD.silent) return; var x = idxQ(k, i); if (x < 0 || x >= q || stt[x] > 1) return;
+    var md = mode(), alarm = true;
+    if (cls === 'omitted_word') { var nb = stt[x - 1] === 2 || stt[x + 1] === 2; if (md === 'easy' && !nb) { paint(x, 2); alarm = false; } else { paint(x, 3); if (stt[x - 1] === 2) paint(x - 1, 3); if (stt[x + 1] === 2) paint(x + 1, 3); } }
+    else if (cls === 'wrong_word') paint(x, 4); else if (cls === 'skipped_passage') paint(x, 3); else return;
+    if (alarm && !beeped[x]) { beeped[x] = 1; alertErr(); } status();
+  }
   function repeated(H) {
     var R = [], i; for (i = Math.max(0, q - H.length - 12); i < q; i++) R.push(ref[i].s); if (R.length < 3) return false;
     var A = align(R, H), m = Object.keys(A.match).length; return m >= 3 && m >= H.length * 0.6;
@@ -198,9 +227,14 @@
   function status() { HZ.status(AD === HZ && on); if (AD && AD !== HZ && AD.status) AD.status(on, Math.min(q, n), n); }
   /* خيار الدقّة : تُرسم في أي مكان (أدوات الحفظ، ونافذة البدء في المصحف) */
   function optsHTML() {
-    return '<label>الدقّة <select class="field lt-mode"><option value="easy">متسامح</option><option value="mid">متوسّط</option><option value="strict">دقيق</option></select></label>' +
+    return engHTML() + '<label>الدقّة <select class="field lt-mode"><option value="easy">متسامح</option><option value="mid">متوسّط</option><option value="strict">دقيق</option></select></label>' +
       '';
   }
+  function engHTML() {
+    if (!QE() || !QE().supported()) return ''; var w = wantQ() || !SR;
+    return '<div class="qe-pick"><b>محرّك التعرّف</b><div class="d-seg"><button type="button" data-eng="q"' + (w ? ' class="on"' : '') + '>قرآني، داخل الهاتف</button><button type="button" data-eng="b"' + (w ? '' : ' class="on"') + (SR ? '' : ' disabled') + '>خدمة الهاتف</button></div><p class="note">القرآني: مدرَّب على التلاوة، ولا يُرسل صوتك (تجريبي، نحو 55 ميغابايت مرة واحدة). وخدمة الهاتف: عربية عامة، وتُرسل الصوت إلى Apple أو Google.</p></div>';
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-eng]'); if (!b) return; QE().use(b.getAttribute('data-eng') === 'q'); b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); });
   function bindOpts(box) {
     var m = box.querySelector('.lt-mode'); if (!m) return;
     m.value = mode(); m.onchange = function () { MK.LS.set('mk_lt_mode', this.value); };
@@ -258,9 +292,9 @@
   }
   /* v2.35.0 — إملاء عام (لميزة «اتلُ آية») : cb(النص المتراكم، مؤكَّد)، st(الحالة، رسالة). يعيد دالة الإيقاف */
   function dictate(cb, st) {
-    if (on) stop(true); var live2 = true, r = null, acc = '', cur = '', fails = 0; LOG = []; logT = Date.now(); langI = 0;
+    if (on) stop(true); if (useQ()) { QE().setNear(null); QE().setMark(null); QE().setLog(log); QE().prepare(); } var live2 = true, r = null, acc = '', cur = '', fails = 0; LOG = []; logT = Date.now(); langI = 0;
     function go() {
-      if (!live2) return; r = new SR(); var me = r; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; sawInt = false;
+      if (!live2) return; r = new (engine())(); var me = r; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; sawInt = false;
       r.onstart = r.onaudiostart = function () { if (live2 && me === r) st('on'); };
       r.onresult = function (ev) { if (!live2 || me !== r) return; fails = 0; var S = fold(ev.results); if (!S.length) return; cur = S.map(function (x) { return x.t; }).join(' '); log('res', cur.slice(-70)); cb(acc + ' ' + cur, S[S.length - 1].settled); };
       r.onerror = function (ev) {
@@ -277,7 +311,7 @@
   function renew(wait) { /* جلسة استماع جديدة من حيث وقف القارئ */
     if (!on) return; update(true); if (!on) return; heardPush(); T = ''; ALTS = []; qS = q; hypOff = 0; lastHeard = ''; live = false; sawInt = false; chimeAt = 0;
     if (AD && AD.onReset) AD.onReset();
-    if (++restarts > 400 && !(AD && AD.keepAlive)) { stop(); return; }
+    if (++restarts > (useQ() ? 5000 : 400) && !(AD && AD.keepAlive)) { stop(); return; }
     launch(wait, 0);
   }
   function launch(wait, tries) {
@@ -288,7 +322,7 @@
     }, wait == null ? 120 : wait);
   }
   function newRec() {
-    var r = new SR(), had = false, err = ''; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5; sawInt = false;
+    var r = new (engine())(), had = false, err = ''; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5; sawInt = false;
     r.onstart = r.onaudiostart = function (e) { if (r !== rec) return; log(e && e.type || 'listening'); if (!gotAny && empty < 3) chip('● يستمع… اقرأ'); if (AD && AD.onListen) AD.onListen(); }; /* v2.31.1 — حالة الاستماع الحقيقية */
     r.onspeechstart = function () { log('speech'); };
     r.onresult = function (ev) {
@@ -335,11 +369,13 @@
       (ANDROID ? '<p class="note">على أندرويد: استعمل متصفح Chrome محدّثا. اسمح بالميكروفون للموقع (المس الرمز الذي يسبق العنوان ← الأذونات)، ولتطبيق Chrome في إعدادات الهاتف. وتأكّد أن تطبيق Google و«خدمات الكلام من Google» مفعّلان ومحدّثان.</p>' :
         '<p class="note">على الآيفون: افتح التطبيق في Safari نفسه (لا من الأيقونة)، وتأكّد أن «الإملاء» مفعّل في: الإعدادات ← عام ← لوحة المفاتيح.</p>') +
       '<button class="btn primary" id="ltCopy" style="width:100%">📋 انسخ رابط التطبيق لفتحه في ' + (ANDROID ? 'Chrome' : 'Safari') + '</button>' + reportBtn() +
+      (QE() && QE().supported() && !QE().want() ? '<button class="btn primary" id="ltUseQ" style="width:100%;margin-top:8px">استعمل المحرّك القرآني داخل الهاتف</button>' : '') +
       '<p class="note">ويبقى «التسميع» العادي (داخل الهاتف، بعد انتهاء القراءة) متاحا في كل الأحوال.</p>');
+    if ($('ltUseQ')) $('ltUseQ').onclick = function () { QE().use(true); ensure(function () { toast('المحرّك جاهز: ابدأ التسميع'); }); };
     $('ltCopy').onclick = function () { try { navigator.clipboard.writeText(url).then(function () { toast('نُسخ الرابط: افتح ' + (ANDROID ? 'Chrome' : 'Safari') + ' والصقه'); }); } catch (e) { toast(url); } };
   }
   function consent(go) {
-    if (MK.LS.get('mk_lt_ok') === '1') { go(); return; }
+    if (wantQ() || MK.LS.get('mk_lt_ok') === '1') { go(); return; }
     MK.openModal('🎙 التسميع المباشر (تجريبي)',
       '<p>اجلس أمام الهاتف واقرأ المقطع من حفظك دون أن تلمسه. الآيات مستورة، وتظهر كلمةً كلمة كلما تعرّف عليها التطبيق، ويتحرك النص مع قراءتك.</p>' +
       '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر للشاشة، واهتزاز حيث يسمح الهاتف. وتظهر الكلمة المطلوبة <b style="color:#b42318">بالأحمر</b> (متروكة) أو <b style="color:#a76b00">بالبرتقالي</b> (قراءة لا تطابق).</li><li>الكلمة الواحدة التي لم تسمعها الخدمة بين كلمات مسموعة تظهر <b style="color:#7b8580">بالرمادي</b> دون تنبيه (في الدقّة «متسامح»).</li><li>نغمة خفيفة عند تمام كل آية، وثلاث نغمات عند تمام المقطع.</li></ul>' +
@@ -376,6 +412,8 @@
     AD = A || HZ;
     if (!TS()) return; LOG = []; logT = Date.now(); gotAny = false; settledAt = false; gotM = false; trailN = 0; if (AD.jump && window.__FIND) window.__FIND.ready().catch(function () { }); empty = 0; netTry = 0; chimeAt = 0;
     if (!supported()) { log('no-api'); notAvail('svc'); return; }
+    if (wantQ() && !QE().ready()) { ensure(function () { start(A); }); return; }
+    if (useQ()) { log('engine', 'quran'); QE().setLog(log); QE().setNear(nearQ); QE().setMark(markQ); QE().prepare(); }
     prepAlerts(); /* داخل اللمسة */
     if (TS().cancel) try { TS().cancel(); } catch (e) { }
     var r0; try { r0 = newRec(); } catch (e) { notAvail('svc'); return; }
@@ -420,8 +458,8 @@
   }
   function summary(done) { if (AD && AD.summary) AD.summary(summaryHTML(done), done); }
   /* toggle() لشاشة الحفظ؛ toggle(محوّل) للمصحف. البدء يكون داخل لمسة المستخدم (شرط الصوت والتعرّف في Safari) */
-  function toggle(A) { if (on) { stop(); return; } var X = A || HZ; consent(function () { start(X); }); }
-  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align, fold: fold }, report: report, dictate: dictate, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
+  function toggle(A) { if (on) { stop(); return; } var X = A || HZ; consent(function () { ensure(function () { start(X); }); }); }
+  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align, fold: fold }, report: report, dictate: dictate, ensure: ensure, engHTML: engHTML, wantQ: wantQ, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
     /* v2.31.0 — لوضع الصلاة : إسقاط ما سُمع قبل الآن من المحاذاة، والموضع، وإعادة الاستماع بلمسة */
     resync: function () { hypOff = tokens(T).length; qS = q; }, pos: function () { return q; }, ref: function (i) { return ref[i]; }, count: function () { return n; },
     setPos: function (i) { q = qS = Math.max(0, Math.min(n, i)); hypOff = tokens(T).length; }, listening: function () { return on && live; },
