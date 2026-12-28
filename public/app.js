@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.34.0
+/* MAMINA-Khatma v2.35.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.34.0';
+  var VERSION = '2.35.0';
   var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -530,7 +530,7 @@
       $('rBody').scrollTop = 0; $('rBody').scrollLeft = 0;
       var post = function () {
       if (gotoPage) scrollToPage(gotoPage);
-      if (pendingAya) { var ak = pendingAya; pendingAya = null; var el = $('rBody').querySelector('.aya[data-k="' + ak + '"]'); if (el) { if (pendingResume) { anchorAya(el); } else el.scrollIntoView({ block: 'center', inline: 'nearest' }); el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 2600); } }
+      if (pendingAya) { var ak = pendingAya; pendingAya = null; var el = $('rBody').querySelector('.aya[data-k="' + ak + '"]'); if (el) { if (pendingResume || el.getBoundingClientRect().height > $('rBody').clientHeight * 0.7) { anchorAya(el); } else el.scrollIntoView({ block: 'center', inline: 'nearest' }); el.classList.add('aya-flash'); setTimeout(function () { el.classList.remove('aya-flash'); }, 2600); } }
       if (pendingResume) { var pr = pendingResume; pendingResume = false; toast('🔖 فتحت عند موضعك: ' + lastLabel(pr)); }
       saveLast(); readerProg(); footPage(); paintNotes(); markRecAya();
       };
@@ -958,7 +958,7 @@
     opt = opt || {};
     var h = '';
     if (opt.reader) h += '<div class="rm-acts"><button class="btn primary" id="rmRecite">🎧 استمع من الآية الظاهرة مع تظليلها</button><button class="btn ghost" id="rmReader">🎙 اختيار القارئ</button><button class="btn ghost" id="rmOffl">⬇ الاستماع دون اتصال</button><button class="btn ghost" id="rmMark">🔖 حفظ علامة في الصفحة ' + opt.reader + '</button><button class="btn ghost" id="rmListen">🔁 اسمع وكرّر هذه الصفحة</button><button class="btn ghost" id="rmPray"><svg class="ico"><use href="#i-mosque"/></svg> وضع الصلاة: «آمين» تفتح الورد</button></div>';
-    h += '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث في نص القرآن: كلمة أو عبارة"><div id="qsOut"></div></div>';
+    h += '<div class="qs-box"><input class="field" id="qsIn" type="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث في نص القرآن: كلمة أو عبارة"><button class="btn ghost af-btn" data-recfind="1"><svg class="ico"><use href="#i-mic"/></svg> اتلُ آية ليُنتقل إليها</button><div id="qsOut"></div></div>';
     if (REC) h += '<button class="btn primary" style="width:100%;margin-bottom:8px" id="goLast">🔖 إلى موضعك: ' + esc(recLabel(REC)) + '</button>';
     h += '<div class="row"><label>الانتقال إلى صفحة</label><div class="stepper"><input class="field" style="width:90px;margin:0" type="number" inputmode="numeric" min="1" max="604" id="goNum" placeholder="1–604" dir="ltr"><button id="goBtn" class="btn primary sm" style="min-width:64px">اذهب</button></div></div>';
     if (S.marks.length) {
@@ -1404,11 +1404,19 @@
   var LIVE_MUSHAF = {
     id: 'mushaf',
     body: function () { return $('rBody'); },
+    /* v2.35.0 — من بدأ التلاوة من موضع آخر يُنتقل إليه، ويُكمل التسميع من الكلمة التي وصل إليها */
+    jump: function (x) {
+      var L = window.__LIVETS; L.stop(true); this._to = x; toast('🎙 ' + window.__FIND.label(x));
+      pendingAya = x.endK; openPage(x.endP); var me = this, n = 0;
+      var t = setInterval(function () { if ($('reader').hidden || ++n > 60) { clearInterval(t); me._to = null; return; } if (!$('rBody').querySelector('.aya[data-k="' + x.endK + '"] .mw') || n < 4) return; clearInterval(t); setTimeout(function () { if (!$('reader').hidden) L.start(me); }, 250); }, 100);
+    },
     setup: function () {
       if (!$('rBody').classList.contains('masked')) setRHide(true);
       var list = liveWords(), b = $('rBody'), top = b.getBoundingClientRect().top, fromEl = null;
       for (var i = 0; i < list.length; i++) { var e = list[i].el; if (e.classList.contains('rev')) continue; if (e.getBoundingClientRect().bottom > top + 4) { fromEl = e; break; } }
       if (!fromEl) for (var j = 0; j < list.length; j++) if (!list[j].el.classList.contains('rev')) { fromEl = list[j].el; break; }
+      if (this._to) { var to = this._to, c = -1; this._to = null; for (var z = 0; z < list.length; z++) if (list[z].k === to.endK && ++c === Math.min(to.endI + 1, 999)) { fromEl = list[z].el; break; } else if (c >= 0 && list[z].k !== to.endK) { fromEl = list[z].el; break; }
+        for (var y = list.findIndex(function (v) { return v.k === to.k; }); y >= 0 && list[y].el !== fromEl; y++) list[y].el.classList.add('rev'); /* ما قرأه قبل الانتقال يظهر */ }
       b.classList.add('live'); $('reader').classList.add('fs'); $('rEdge').classList.remove('open'); rAH.cancel();
       return { list: list, fromEl: fromEl };
     },
@@ -1432,7 +1440,7 @@
     if (L.isOn()) { L.stop(); return; }
     if (!L.supported()) { L.notAvail('svc'); return; }
     openModal('🎙 التسميع المباشر في المصحف',
-      '<p>تُستر الآيات، ثم اقرأ من حفظك دون لمس الهاتف: تظهر كل كلمة حين تقرؤها، ويتحرك النص معك. يبدأ من أول كلمة مستورة ظاهرة على الشاشة، ويستمر حتى نهاية ما هو معروض.</p>' +
+      '<p>تُستر الآيات، ثم اقرأ من حفظك دون لمس الهاتف: تظهر كل كلمة حين تقرؤها، ويتحرك النص معك. وإن بدأت من آية في موضع آخر عرفها وانتقل إليها. يبدأ من أول كلمة مستورة ظاهرة على الشاشة، ويستمر حتى نهاية ما هو معروض.</p>' +
       '<ul class="ab-list"><li>عند الخطأ: نغمتا تنبيه، ووميض أحمر للشاشة، واهتزاز حيث يسمح الهاتف. والكلمة المطلوبة تظهر بالأحمر (متروكة) أو بالبرتقالي (لا تطابق)، والرمادي لكلمة واحدة لم تُسمع.</li><li>لمس كلمة بإصبعك يُظهرها وما قبلها، ويُكمل التسميع من بعدها.</li><li>للإيقاف: المس اللسان الصغير، ثم 🎙.</li></ul>' +
       '<div class="lt-opts" id="rLtO0">' + L.optsHTML() + '</div>' +
       (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى خدمة التعرّف على الكلام (Apple أو Google) لتحويله إلى نص. لا يحفظ التطبيق الصوت. تجريبي: التعرّف مبنيّ على العربية العامة لا على رواية ورش.</p>') +
@@ -2053,5 +2061,5 @@
     var body = 'اكتب هنا ما لاحظته:\n\n\n\n— معلومات تساعد على إصلاحه —\nالموضع: ' + (where || '—') + '\nالإصدار: ' + VERSION + '\nالجهاز: ' + (navigator.userAgent || '') + '\nالتاريخ: ' + new Date().toISOString().slice(0, 16).replace('T', ' ');
     location.href = 'mailto:' + REPORT_EMAIL + '?subject=' + encodeURIComponent('ختمة مامين — ملاحظة أو خطأ') + '&body=' + encodeURIComponent(body);
   }
-  window.__MK = { VERSION: VERSION, setTheme: setTheme, isScrolling: function () { return !!scrollTimer; }, autoHide: autoHide, report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate, dayRange: dayRange, stopScroll: function () { stopScroll(); }, wirdEnd: function () { return curDay ? dayRange(curDay).end : null; } };
+  window.__MK = { VERSION: VERSION, goAya: function (k, p) { pendingAya = k; openPage(p); }, setTheme: setTheme, isScrolling: function () { return !!scrollTimer; }, autoHide: autoHide, report: reportError, canReport: function () { return !!REPORT_EMAIL; }, recordAt: function (k, p) { recordAt({ page: p, k: k }, 'ayah'); }, reader: readerApi, act: actAdd, notes: notesApi, basmala: BASMALA, addMarkAt: addMarkAt, loadAll: loadAll, ayaHTML: ayaHTML, applyFontVar: function () { document.documentElement.style.setProperty('--qfs', S.font + 'px'); }, showMushaf: showMushaf, openPage: openPage, S: S, totals: totals, currentDay: currentDay, version: VERSION, LS: LS, esc: esc, toast: toast, guard: guard, openModal: openModal, closeModal: closeModal, confirmBox: confirmBox, localISO: localISO, render: render, showSettings: showSettings, versionDate: VERSION_DATE, versionBox: versionBox, bindVersion: bindVersion, checkUpdate: checkUpdate, applyUpdate: applyUpdate, dayRange: dayRange, stopScroll: function () { stopScroll(); }, wirdEnd: function () { return curDay ? dayRange(curDay).end : null; } };
 })();

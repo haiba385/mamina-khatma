@@ -13,7 +13,7 @@
   var LANGS = ['ar-SA', 'ar-EG', 'ar'], langI = 0, STABLE = 900;
   /* v2.34.0 — أندرويد : خدمة Chrome فيه تختلف عن Safari والحاسوب (انظر fold) */
   var ANDROID = /Android/i.test(navigator.userAgent || '');
-  var LOG = [], logT = 0, gotAny = false, empty = 0, netTry = 0, sawInt = false, lastRes = 0, chimeAt = 0, chipT = 0;
+  var LOG = [], logT = 0, gotAny = false, settledAt = false, trailN = 0, gotM = false, empty = 0, netTry = 0, sawInt = false, lastRes = 0, chimeAt = 0, chipT = 0;
   var on = false, rec = null, ref = [], n = 0, q = 0, qS = 0, hypOff = 0, T = '', ALTS = [], lastChg = 0, tick = null, t0 = 0, restarts = 0;
   var stt = [], beeped = {}, heard = [], lastHeard = '', AD = null, live = false, CAP = null;
   /* stt[i] : 0 لم تُسمع، 1 سُمعت، 2 رمادي (كلمة واحدة لم تُسمع)، 3 أحمر (متروك)، 4 برتقالي (أُظهرت بعد قراءة لا تطابق) */
@@ -130,6 +130,9 @@
     for (i = qS; i < W; i++) R.push(ref[i].s);
     var A = align(R, H), L = A.lastM >= 0 ? qS + A.lastM : qS - 1;
     var altW = []; ALTS.forEach(function (t) { altW = altW.concat(tokens(t)); });
+    if (mode() === 'easy' || (AD && AD.noJudge)) byLetters(R, H, A); /* v2.35.0 */
+    trailN = A.trailX; if (A.lastM >= 0) gotM = true;
+    if (locate(H, A)) { trailN = 0; gotM = true; return; }
     var q0 = q;
     for (i = qS; i <= L; i++) {
       var hit = A.match[i - qS] || altW.some(function (w) { return ok(w, ref[i].s); });
@@ -158,6 +161,36 @@
     if (q >= n) finish(true);
   }
 
+  /* v2.35.0 — حين لا تطابق الكلماتُ كلماتِ المصحف (تدمج الخدمة كلمتين أو تقطّع واحدة أو تخطئ حروفا) : تُقارن الحروف متصلة.
+     فإن شابه المسموع كله ما بعد الموضع بنسبة 62% فأكثر عُدّ قراءةً له. في «متوسّط» و«دقيق» لا يُعمل به */
+  function byLetters(R, H, A) {
+    var hits = Object.keys(A.match).length; if (H.length < 2 || (hits / H.length >= 0.6 && A.trailX < 2)) return;
+    var h = H.join(''), T = '', ends = [], i, j; if (h.length < 9 || h.length > 140) return;
+    for (i = 0; i < R.length; i++) { T += R[i]; ends.push(T.length); }
+    var m = h.length, nn = Math.min(T.length, m + 24), p = [], c; for (j = 0; j <= nn; j++) p[j] = j;
+    for (i = 1; i <= m; i++) { c = [i]; for (j = 1; j <= nn; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (h[i - 1] === T[j - 1] ? 0 : 1)); p = c; }
+    var b = 0; for (j = 1; j <= nn; j++) if (p[j] <= p[b]) b = j;
+    if (1 - p[b] / Math.max(m, b) < 0.62) return;
+    var L = -1; for (i = 0; i < R.length; i++) if (ends[i] <= b + 1) L = i; if (L < 0 || L < A.lastM) return;
+    for (i = 0; i <= L; i++) A.match[i] = 1; A.lastM = L; A.trailX = 0;
+  }
+  /* v2.35.0 — هل يقرأ من موضع آخر ؟ في أول التسميع يُنتقل فورا؛ وبعد أن يستقرّ في موضعه لا يُنتقل إلا إن طالت القراءة في غيره،
+     حتى لا يُحسب الخلط بين آيتين متشابهتين انتقالا (وهو خطأ حفظ يُنبَّه إليه) */
+  function locate(H, A) {
+    if (!AD || !AD.jump || !window.__FIND) return false;
+    var hits = Object.keys(A.match).length, fitHere = hits / H.length;
+    if (H.length < 3 || fitHere >= 0.55) { if (hits >= 5) settledAt = true; return false; }
+    var tail = settledAt ? H.slice(-Math.max(0, A.trailX)) : H, F = window.__FIND, J = F.judge(F.find(tail)); var x = J.best;
+    /* آية مكرّرة : إن كان أحد مواضعها فيما هو معروض أمامه فهو المقصود */
+    if (J.state === 'many') { var here = J.list.filter(function (y) { return ref.some(function (r) { return r.k === y.endK; }); }); if (!here.length || settledAt) return false; var at = function (y) { for (var z = 0; z < n; z++) if (ref[z].k === y.endK) return z >= q ? z : z + 1e6; }; here.sort(function (a, b) { return at(a) - at(b); }); x = here[0]; } /* وإلا فأقربها بعده */
+    else if (J.state !== 'one') return false;
+    if (settledAt && (x.len < 32 || x.sim < 0.68)) return false;
+    var c = -1, to = -1; for (var i = 0; i < n; i++) if (ref[i].k === x.endK) { c++; to = i; if (c >= x.endI) break; }
+    if (to >= 0 && Math.abs(to - q) < 10) return false; /* قريب : تكفي المتابعة العادية */
+    log('jump', x.endK + ' ' + x.sim.toFixed(2)); settledAt = true;
+    if (to >= 0) { q = qS = Math.min(n, to + 1); hypOff = tokens(T).length; follow(q - 1); for (i = Math.max(0, to - (tail.length - 1)); i <= to; i++) paint(i, 1); status(); chip('✓ ' + F.label(x)); if (q >= n) finish(true); return true; }
+    AD.jump(x); return true;
+  }
   function repeated(H) {
     var R = [], i; for (i = Math.max(0, q - H.length - 12); i < q; i++) R.push(ref[i].s); if (R.length < 3) return false;
     var A = align(R, H), m = Object.keys(A.match).length; return m >= 3 && m >= H.length * 0.6;
@@ -223,6 +256,24 @@
     if (AD && AD.onError && AD.onError(title, restarts) === true) return;
     stop(true); MK.openModal('🎙 توقّف التسميع', '<p>' + msg + '</p>' + reportBtn());
   }
+  /* v2.35.0 — إملاء عام (لميزة «اتلُ آية») : cb(النص المتراكم، مؤكَّد)، st(الحالة، رسالة). يعيد دالة الإيقاف */
+  function dictate(cb, st) {
+    if (on) stop(true); var live2 = true, r = null, acc = '', cur = '', fails = 0; LOG = []; logT = Date.now(); langI = 0;
+    function go() {
+      if (!live2) return; r = new SR(); var me = r; r.lang = LANGS[langI]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; sawInt = false;
+      r.onstart = r.onaudiostart = function () { if (live2 && me === r) st('on'); };
+      r.onresult = function (ev) { if (!live2 || me !== r) return; fails = 0; var S = fold(ev.results); if (!S.length) return; cur = S.map(function (x) { return x.t; }).join(' '); log('res', cur.slice(-70)); cb(acc + ' ' + cur, S[S.length - 1].settled); };
+      r.onerror = function (ev) {
+        var c = ev && ev.error; log('error', c); if (c === 'no-speech' || c === 'aborted') return;
+        if (c === 'language-not-supported' && langI < LANGS.length - 1) { langI++; return; }
+        if (c === 'network' && ++fails < 3) return;
+        live2 = false; st('err', c === 'network' ? 'لا اتصال بخدمة الصوت. تحقّق من الإنترنت.' : c === 'audio-capture' ? 'الميكروفون مشغول بتطبيق آخر.' : /not-allowed/.test(c) ? 'لم يُسمح بالميكروفون أو بالتعرّف على الكلام. على الآيفون افتح التطبيق في Safari وفعّل «الإملاء».' : 'تعذّر الاستماع (' + c + ').');
+      };
+      r.onend = function () { if (!live2 || me !== r) return; acc = (acc + ' ' + cur).split(/\s+/).slice(-14).join(' '); cur = ''; setTimeout(go, 150); };
+      try { r.start(); } catch (e) { if (++fails < 4) setTimeout(go, 500); else st('err', 'تعذّر تشغيل الاستماع.'); }
+    }
+    go(); return function () { live2 = false; try { r.onend = null; r.abort(); } catch (e) { } };
+  }
   function renew(wait) { /* جلسة استماع جديدة من حيث وقف القارئ */
     if (!on) return; update(true); if (!on) return; heardPush(); T = ''; ALTS = []; qS = q; hypOff = 0; lastHeard = ''; live = false; sawInt = false; chimeAt = 0;
     if (AD && AD.onReset) AD.onReset();
@@ -248,9 +299,10 @@
       segs.forEach(function (x) { alts = alts.concat(x.G.slice(1)); });
       had = gotAny = true; empty = 0; netTry = 0; lastRes = Date.now(); chimeAt = 0;
       T = segs.map(function (x) { return x.t; }).join(' '); ALTS = alts; lastChg = Date.now(); live = true;
-      chip('سمعتُ: ' + T.trim().split(/\s+/).slice(-5).join(' '));
       if (AD && AD.onRaw) { AD.onRaw(tokens(T), fin, T, segs.map(function (x) { return x.G; })); if (!on) return; } /* v2.31.0 — الأوامر الصوتية (وضع الصلاة) */
       update(fin); if (fin) heardPush();
+      /* v2.35.0 — يُعرض نص المصحف المطابق لا ما كتبته الخدمة العامة؛ وما لم يطابق يُعرض كما سُمع */
+      if (on) chip(q > 0 && gotM && trailN < 2 ? '✓ ' + ref.slice(Math.max(0, q - 4), q).map(function (x) { return x.w; }).join(' ') : 'لم يطابق بعد: ' + T.trim().split(/\s+/).slice(-4).join(' '));
     };
     r.onerror = function (ev) {
       if (r !== rec) return;
@@ -322,7 +374,7 @@
   };
   function start(A) {
     AD = A || HZ;
-    if (!TS()) return; LOG = []; logT = Date.now(); gotAny = false; empty = 0; netTry = 0; chimeAt = 0;
+    if (!TS()) return; LOG = []; logT = Date.now(); gotAny = false; settledAt = false; gotM = false; trailN = 0; if (AD.jump && window.__FIND) window.__FIND.ready().catch(function () { }); empty = 0; netTry = 0; chimeAt = 0;
     if (!supported()) { log('no-api'); notAvail('svc'); return; }
     prepAlerts(); /* داخل اللمسة */
     if (TS().cancel) try { TS().cancel(); } catch (e) { }
@@ -369,7 +421,7 @@
   function summary(done) { if (AD && AD.summary) AD.summary(summaryHTML(done), done); }
   /* toggle() لشاشة الحفظ؛ toggle(محوّل) للمصحف. البدء يكون داخل لمسة المستخدم (شرط الصوت والتعرّف في Safari) */
   function toggle(A) { if (on) { stop(); return; } var X = A || HZ; consent(function () { start(X); }); }
-  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align, fold: fold }, report: report, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
+  window.__LIVETS = { _dbg: { nz: nz, ok: ok, align: align, fold: fold }, report: report, dictate: dictate, tokens: tokens, toggle: toggle, start: start, stop: stop, btn: btn, supported: supported, jumpEl: jumpEl, isOn: function () { return on; }, adapter: function () { return AD; },
     /* v2.31.0 — لوضع الصلاة : إسقاط ما سُمع قبل الآن من المحاذاة، والموضع، وإعادة الاستماع بلمسة */
     resync: function () { hypOff = tokens(T).length; qS = q; }, pos: function () { return q; }, ref: function (i) { return ref[i]; }, count: function () { return n; },
     setPos: function (i) { q = qS = Math.max(0, Math.min(n, i)); hypOff = tokens(T).length; }, listening: function () { return on && live; },
