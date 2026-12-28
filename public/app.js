@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.36.1
+/* MAMINA-Khatma v2.36.2
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.36.1';
+  var VERSION = '2.36.2';
   var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -698,7 +698,7 @@
   function doneIn(a, b) { var o = []; for (var d = 1; d <= DAYS; d++) { var r = dayRange(d); if (isDone(d) && r.end >= a && r.start <= b) o.push(d); } return o; }
   function applyRec(R, why, skip) {
     var prev = snapRead(), from = recNone() ? 1 : REC.page, q, d, r;
-    if (R.page >= from) { for (q = skip ? Math.max(from, dayRange(dayOfPage(R.page)).start) : from; q < R.page; q++) READ[q] = 1; }
+    if (R.page >= from) { for (q = skip ? Math.max(from, skip === true ? dayRange(dayOfPage(R.page)).start : skip) : from; q < R.page; q++) READ[q] = 1; }
     else if (why !== 'pray') for (d = 1; d <= DAYS; d++) { /* الصلاة لا تمحو مقروءا أبدا : من صلّى بعد تمام الختمة يبدأ من موضع أقدم */
       r = dayRange(d); if (r.end < R.page || r.start >= from) continue;
       if (isDone(d)) for (q = r.start; q <= r.end; q++) READ[q] = 1; /* ورد أُتمّ بالزرّ : تبقى صفحاته التي خارج المدى */
@@ -1715,7 +1715,9 @@
     }
     return q;
   }
-  function prSave(q) { var L = window.__LIVETS, R = prAyaOf(q >= L.count() ? L.count() - 1 : q); PR.rak++; if (R && R.page && (!REC || recCmp(R, REC) !== 0)) applyRec(R, 'pray', recNone()); }
+  function prSave(q) { var L = window.__LIVETS, R = prAyaOf(q >= L.count() ? L.count() - 1 : q); PR.rak++; if (R && R.page && (!REC || recCmp(R, REC) !== 0)) applyRec(R, 'pray', recNone() || prFar()); }
+  /* v2.36.2 — صلّى من صفحة بعيدة عن موضعه (أكثر من ورد) : لا يُعدّ مقروءا إلا ما قرأه في الصلاة، لا ما بين الموضعين */
+  function prFar() { var o = prAyaOf(PR.openQ); return o && o.page - REC.page > wirdPages() ? o.page : false; }
   function prDown() { PR.stopT = Date.now(); PR.phase = PR.how === 'takbir' && PR.rk >= prRk() ? 'post' : 'down'; PR.c = 0; PR.lastK = Date.now(); }
   function prStop(cap, doubt) {
     var L = window.__LIVETS; if (PRM.mode === 'voice') L.alignTo(cap == null || cap === Infinity ? (PR.len || 0) : cap);
@@ -1849,11 +1851,19 @@
     status: function () { },
     summary: function (html, done) { if (PR.st !== 'off') { if (done) prSave(window.__LIVETS.count()); prEnd(!!done); } }
   };
-  function prSheet() {
+  function prSheet(here) {
     var L = window.__LIVETS; if (!L) return;
     if (!L.supported()) { L.notAvail('svc'); return; }
     if ($('reader').hidden) { openRec(); var tries = 0; var w = setInterval(function () { if ($('rBody').querySelector('.aya[data-k]') || ++tries > 40) { clearInterval(w); prSheet(); } }, 150); return; }
-    var at = REC && REC.k ? ' (' + esc(prLbl(REC)) + ')' : '', row = function (l, id, v) { return '<div class="d-row"><span>' + l + '</span><span class="d-step"><button class="btn sm" id="' + id + '0">−</button><b id="' + id + '">' + v + '</b><button class="btn sm" id="' + id + '1">+</button></span></div>'; };
+    /* v2.36.2 — المصحف مفتوح في غير موضع الورد : يُسأل من أين يبدأ (كانت الصلاة تبدأ من الصفحة المفتوحة، والنافذة تقول «من موضعك») */
+    var cp = null; if (here !== true && REC && REC.k && REC.page <= TOTAL_PAGES && totals().days < DAYS && !$('rBody').querySelector('.aya[data-k="' + REC.k + '"]')) { cp = curPos(); }
+    if (cp && cp.k) {
+      openModal('🕌 وضع الصلاة', '<p>المصحف مفتوح في غير موضع وردك. من أين تقرأ في صلاتك؟</p><button class="btn primary" id="prFromRec" style="width:100%">من موضع وردي 🔖<br><small>' + esc(prLbl(REC)) + '</small></button><button class="btn ghost" id="prFromHere" style="width:100%;margin-top:8px">من الصفحة المفتوحة<br><small>' + esc(prLbl(cp)) + '</small></button><p class="note">إن اخترت الصفحة المفتوحة انتقل موضعك 🔖 إليها عند الركوع، ولا يُعدّ ما بينهما مقروءا إن كان بعيدا.</p>');
+      $('prFromHere').onclick = function () { closeModal(); setTimeout(function () { prSheet(true); }, 60); };
+      $('prFromRec').onclick = function () { closeModal(); openRec(); var c = 0, w2 = setInterval(function () { if ((REC && $('rBody').querySelector('.aya[data-k="' + REC.k + '"]')) || ++c > 40) { clearInterval(w2); prSheet(true); } }, 150); };
+      return;
+    }
+    var P0 = REC && REC.k && $('rBody').querySelector('.aya[data-k="' + REC.k + '"]') ? REC : curPos(), at = P0 && P0.k ? ' (' + esc(prLbl(P0)) + ')' : '', row = function (l, id, v) { return '<div class="d-row"><span>' + l + '</span><span class="d-step"><button class="btn sm" id="' + id + '0">−</button><b id="' + id + '">' + v + '</b><button class="btn sm" id="' + id + '1">+</button></span></div>'; };
     openModal('🕌 وضع الصلاة',
       '<p>اقرأ وردك في الصلاة دون لمس الهاتف. ضعه أمامك واختر ما يُظهر الورد:</p>' +
       '<div class="d-seg pr-how" id="prHow"><button data-h="amen">«آمين» (جهرية)</button><button data-h="takbir">التكبير (سرّية)</button></div>' +
@@ -1880,7 +1890,7 @@
     var prGo = function () {
       closeModal();
       if (L.isOn()) L.stop(true);
-      PR.how = prHow(); PR.st = 'wait'; PR.phase = 'idle'; PR.rk = PR.c = PR.rak = PR.pn = PR.mOff = PR.len = 0; PR.seen = {}; PR.low = {}; PR.pend = PR.tent = null; PR.salT = 0; PR.need = false; PR.lis = 'starting'; PR.err = ''; PR.heard = ''; PR.t0 = Date.now(); PR.startLbl = REC && REC.k ? prLbl(REC) : '';
+      PR.how = prHow(); PR.st = 'wait'; PR.phase = 'idle'; PR.rk = PR.c = PR.rak = PR.pn = PR.mOff = PR.len = 0; PR.seen = {}; PR.low = {}; PR.pend = PR.tent = null; PR.salT = 0; PR.need = false; PR.lis = 'starting'; PR.err = ''; PR.heard = ''; PR.t0 = Date.now(); PR.startLbl = P0 && P0.k ? prLbl(P0) : '';
       PRM.rate = 2; clearInterval(PR.tick); PR.tick = setInterval(prTick, 400);
       prApplySettings(); prWake(); prPaint(); L.start(PRAY);
     };

@@ -44,7 +44,7 @@ class App:
     def done(s, day=None):
         if day: s.click('#dayGrid [data-d="%d"]' % day)
         s.click('#btnDone'); s.tick(1700); s.click('#dnYes'); s.tick(400)
-    def day(s): s.p.clock.fast_forward(864e5); s.js("document.dispatchEvent(new Event('visibilitychange'))"); s.tick(300)
+    def day(s): s.p.clock.fast_forward(86400000); s.js("document.dispatchEvent(new Event('visibilitychange'))"); s.tick(300)
     def mark(s, k, p): s.js('([k,p])=>__MK.recordAt(k,p)', [k, p]); s.tick(100)
     def reader(s, k=None, p=None):
         s.js('([k,p])=>__MK.goAya(k,p)', [k, p])
@@ -131,7 +131,7 @@ def old_backup_does_not_keep_position(b):
 @test
 def undo_restore_is_exact(b):
     other = App(b, ls={'mk_kh_active': {'id': 'x', 'name': 'قصيرة', 'days': 7}, 'cycle_start': '2026-12-27', 'mk_bookmarks': [{'page': 9, 'k': None, 't': 1}]}).backup()
-    keys = "()=>{var o={};Object.keys(localStorage).filter(k=>!/before_import|last_backup|tip|seg|fired/.test(k)).sort().forEach(k=>o[k]=localStorage[k]);return o}"
+    keys = "()=>{var o={};Object.keys(localStorage).filter(k=>!/before_import|last_backup|tip|seg|fired|mk_adhkar/.test(k)).sort().forEach(k=>o[k]=localStorage[k]);return o}"
     a = App(b, ls=BASEK); a.open(); k0 = a.js(keys); assert a.restore(other); assert a.tot() != (200, 10)
     assert a.restore(a.js("localStorage.getItem('mk_before_import')")); eq(a.tot(), (200, 10)); eq(a.js(keys), k0, 'المفاتيح')
 @test
@@ -153,6 +153,20 @@ def pause_before_ruku_saves_last_heard(b):
         w = a.js("()=>{var L=__LIVETS,o=[],i=L.pos();while(+L.ref(i).k.split(':')[1]<19)o.push(L.ref(i++).w);return o}"); a.js("__r.onend()"); a.tick(300)
         for i in range(0, len(w), 4): a.js('t=>__say(t)', ' '.join(w[:i + 4])); a.tick(1200)
         a.tick(wait); a.js('t=>__say(t)', ' '.join(w) + ' الله أكبر'); a.tick(2500); k = a.ls('mk_rec')['k']; assert k and k.startswith('56:') and int(k[3:]) <= 19, 'سكوت %d : حُفظ %s' % (wait, k); a.c.close()
+@test
+def prayer_from_far_page_credits_only_what_was_read(b):
+    # الموضع ص 3، والمصحف مفتوح عند مريم ص 306 : يُسأل، ثم لا يُعدّ مقروءا ما بينهما (كان يحسب 303 صفحات)
+    for frm in ('here', 'rec'):
+        a = App(b, ls={'cycle_start': '2026-12-28', 'mk_rec': {'page': 3, 'k': '2:6', 't': 1}, 'mk_pr_how': 'amen'}, init=SR); a.reader('19:12', 306); a.js('__PRAY.sheet()'); a.tick(200)
+        assert a.has('#prFromRec'), 'لا سؤال'; a.click('#prFromHere' if frm == 'here' else '#prFromRec')
+        for _ in range(40):
+            a.tick(200); a.p.wait_for_timeout(25)
+            if a.has('#prGo'): break
+        a.click('#prGo'); a.tick(600); a.js("__say('آمين')"); a.tick(400); k0 = a.js('__LIVETS.ref(__LIVETS.pos()).k')
+        assert k0 == '2:6' if frm == 'rec' else k0.startswith('19:'), k0
+        w = a.js('()=>{var L=__LIVETS,i=L.pos(),o=[];for(var j=i;j<i+60;j++)o.push(L.ref(j).w);return o}'); a.js('__r.onend()'); a.tick(300)
+        for i in range(0, 60, 4): a.js('t=>__say(t)', ' '.join(w[:i + 4])); a.tick(1200)
+        a.js('t=>__say(t)', ' '.join(w) + ' الله أكبر'); a.tick(2500); assert a.ls('mk_rec')['k'].startswith('19:' if frm == 'here' else '2:'); assert a.tot()[0] <= 5, (frm, a.tot()); a.c.close()
 @test
 def adhan_rings_otherwise(b):
     a = App(b, '2026-12-28T06:14:00'); a.tick(180000); assert a.has('#ptStop')
