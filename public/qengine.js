@@ -93,7 +93,7 @@
   function tick() {
     if (!sess || !cur) return; var E; try { E = sess.evidence(); } catch (e) { return; }
     if (E.length > ev0) { var nowF = 0; for (; ev0 < E.length; ev0++) { var x = E[ev0]; if (x.posteriors) { nowF = x.posteriors.startFrame + x.posteriors.nFrames; x.posteriors = undefined; } (x.phonemes || []).forEach(function (p) { while (PHN.length && PHN[PHN.length - 1].start >= p.start) PHN.pop(); PHN.push(p); }); } tick.f = nowF || tick.f; if (PHN.length > 90) PHN = PHN.slice(-60); phrases(tick.f || 0); }
-    cur._tick();
+    if (cur) cur._tick();
   }
 
   /* ===== صورة خدمة التعرّف ===== */

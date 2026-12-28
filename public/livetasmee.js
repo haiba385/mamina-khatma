@@ -234,7 +234,7 @@
     if (!QE() || !QE().supported()) return ''; var w = wantQ() || !SR;
     return '<div class="qe-pick"><b>محرّك التعرّف</b><div class="d-seg"><button type="button" data-eng="q"' + (w ? ' class="on"' : '') + '>قرآني، داخل الهاتف</button><button type="button" data-eng="b"' + (w ? '' : ' class="on"') + (SR ? '' : ' disabled') + '>خدمة الهاتف</button></div><p class="note">القرآني: مدرَّب على التلاوة، ولا يُرسل صوتك (تجريبي، نحو 55 ميغابايت مرة واحدة). وخدمة الهاتف: عربية عامة، وتُرسل الصوت إلى Apple أو Google.</p></div>';
   }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-eng]'); if (!b) return; QE().use(b.getAttribute('data-eng') === 'q'); b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-eng]'); if (!b) return; QE().use(b.getAttribute('data-eng') === 'q'); b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); if ($('afSt') && !$('modal').hidden) window.__FIND.sheet(); /* «اتلُ آية» : يعيد الاستماع بالمحرّك المختار */ });
   function bindOpts(box) {
     var m = box.querySelector('.lt-mode'); if (!m) return;
     m.value = mode(); m.onchange = function () { MK.LS.set('mk_lt_mode', this.value); };
