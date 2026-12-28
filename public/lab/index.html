@@ -11,12 +11,12 @@ button{font:700 17px Tajawal,sans-serif;width:100%;min-height:52px;border-radius
 #place{font-weight:700;font-size:19px;color:#0b4d31}#aya{font-family:Sch,serif;font-size:27px;line-height:2.1;margin:6px 0;min-height:2.1em}#aya .r{color:#9a927c}#aya .n{background:#f3dfa3;border-radius:8px}
 #stat,small{color:#5b6862;font-size:14px}#log{direction:ltr;text-align:left;font:12px/1.5 monospace;white-space:pre-wrap;max-height:200px;overflow:auto}
 </style></head><body><main>
-<h1>تجربة المحرّك القرآني</h1>
+<p><a href="/" style="color:#0b4d31">→ العودة إلى التطبيق</a></p><h1>تجربة المحرّك القرآني</h1>
 <p>محرّك تعرّف مدرَّب على التلاوة، يعمل <b>داخل هاتفك</b>: لا يُرسل صوتك إلى أي جهة. ينزّل أول مرة نحو 55 ميغابايت، ويُفضَّل Wi‑Fi. وهو مدرَّب على رواية حفص، والغرض معرفة دقّته مع قراءتك برواية ورش. هذه صفحة تجربة لا تمسّ ختمتك.</p>
 <div class="c"><button id="load">1. نزّل المحرّك</button><div class="bar"><i id="pb"></i></div><div id="stat">لم يُنزَّل بعد</div></div>
 <div class="c"><button id="go" disabled>2. ابدأ واقرأ من أي موضع</button><div id="place">—</div><div id="aya"></div><small id="live"></small></div>
-<div class="c"><button class="g" id="rep">نسخ تقرير التجربة</button><small>فيه المواضع التي عرفها وسرعة هاتفك، دون صوتك. لا يُرسل وحده.</small>
-<details><summary>أدوات الاختبار</summary><button class="g" id="t1" disabled>تسجيل قصير (حفص)</button><button class="g" id="t2" disabled>تلاوة ورش من everyayah</button><div id="log"></div></details></div>
+<div class="c"><button class="g" id="rep">نسخ تقرير التجربة</button><small style="display:block">المحرّك: Tilawa (مفتوح المصدر، MIT)، وملفاته من tilawa.dev. ونصه المرجعي من مشروع تنزيل (CC-BY-3.0).</small><small>فيه المواضع التي عرفها وسرعة هاتفك، دون صوتك. لا يُرسل وحده.</small>
+<details><summary>أدوات الاختبار</summary><button class="g" id="t2" disabled>تلاوة ورش من everyayah</button><div id="log"></div></details></div>
 </main>
 <script src="/lab/engine.js?v=1"></script>
 <script>
@@ -47,7 +47,7 @@ button{font:700 17px Tajawal,sans-serif;width:100%;min-height:52px;border-radius
   $('load').onclick = function () {
     $('load').disabled = true; var a = Date.now(), pct = -1;
     D.then(function () { return window.__TILAWA.createTilawa({ telemetry: false, onProgress: function (p) { var n = Math.round((p.fraction || 0) * 100); if (n !== pct) { pct = n; $('pb').style.width = n + '%'; $('stat').textContent = 'ينزّل ويجهّز… ' + n + '%'; } } }); })
-      .then(function (t) { T = t; $('pb').style.width = '100%'; var s = ((Date.now() - a) / 1000).toFixed(1); $('stat').textContent = '✓ جاهز (' + s + ' ث)'; log('ready ' + s + 's ' + (t.model && t.model.backend || '')); ['go', 't1', 't2'].forEach(function (x) { $(x).disabled = false; }); })
+      .then(function (t) { T = t; $('pb').style.width = '100%'; var s = ((Date.now() - a) / 1000).toFixed(1); $('stat').textContent = '✓ جاهز (' + s + ' ث)'; log('ready ' + s + 's ' + (t.model && t.model.backend || '')); ['go', 't2'].forEach(function (x) { $(x).disabled = false; }); })
       .catch(function (e) { $('load').disabled = false; $('stat').textContent = 'تعذّر التجهيز: ' + (e && e.message || e); log('LOAD-ERR ' + (e && (e.stack || e.message) || e)); });
   };
   $('go').onclick = function () {
@@ -61,7 +61,6 @@ button{font:700 17px Tajawal,sans-serif;width:100%;min-height:52px;border-radius
       var x = ab.getChannelData(0), n = Math.round(ab.sampleRate * 0.3); for (var i = 0; i < x.length; i += n) { var q = performance.now(); await s.pushAudio(x.subarray(i, i + n), ab.sampleRate); cost += performance.now() - q; } all += ab.duration; }); }, Promise.resolve())
       .then(function () { return s.end(); }).then(function () { log('CLIP ' + all.toFixed(1) + 's audio, compute ' + (cost / 1000).toFixed(1) + 's; ayat: ' + seen.join(' ')); $('live').textContent = 'انتهى الاختبار: ' + seen.join(' '); }).catch(function (e) { log('CLIP-ERR ' + (e && e.message || e)); $('live').textContent = 'تعذّر الاختبار'; });
   }
-  $('t1').onclick = function () { clip(['/lab/test-yasin.wav']); };
   $('t2').onclick = function () { clip(['002005', '002006', '002007'].map(function (n) { return 'https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/' + n + '.mp3'; })); };
   $('rep').onclick = function () { var t = L.join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $('rep').textContent = '✓ نُسخ'; }, function () { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); $('rep').textContent = '✓ نُسخ'; }); };
 })();

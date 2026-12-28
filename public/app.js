@@ -1445,6 +1445,7 @@
       '<div class="lt-opts" id="rLtO0">' + L.optsHTML() + '</div>' +
       (L.consented() ? '' : '<p class="note"><b>الخصوصية:</b> يحتاج إلى الإنترنت، ويُرسَل صوتك أثناء التسميع إلى خدمة التعرّف على الكلام (Apple أو Google) لتحويله إلى نص. لا يحفظ التطبيق الصوت. تجريبي: التعرّف مبنيّ على العربية العامة لا على رواية ورش.</p>') +
       '<button class="btn primary" id="rLtGo" style="width:100%;margin-top:10px">▶ ابدأ' + (L.consented() ? '' : ' (موافق)') + '</button>');
+    $('mBody').insertAdjacentHTML('beforeend', '<a class="btn ghost" href="/lab/" style="display:block;text-align:center;margin-top:8px;text-decoration:none">🧪 تجربة المحرّك القرآني الجديد</a><p class="note">مدرَّب على التلاوة ويعمل داخل الهاتف. صفحة منفصلة، تنزّل نحو 55 ميغابايت.</p>');
     L.bindOpts($('rLtO0'));
     $('rLtGo').onclick = function () { L.setConsent(); closeModal(); L.start(LIVE_MUSHAF); };
   }
