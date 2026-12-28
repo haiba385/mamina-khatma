@@ -41,7 +41,7 @@
   function reach(P, S) {
     var n = S.length, m = Math.min(P.length, Math.ceil(n * 1.4) + 1), p = [], c, i, j, b = 1e9, at = 0; for (j = 0; j <= n; j++) p[j] = j ? p[j - 1] + wt(S[j - 1]) : 0;
     for (i = 1; i <= m; i++) { c = [p[0] + wt(P[i - 1])]; for (j = 1; j <= n; j++) c[j] = Math.min(p[j] + wt(P[i - 1]), c[j - 1] + wt(S[j - 1]), p[j - 1] + sub(P[i - 1], S[j - 1])); p = c; if (p[n] < b) { b = p[n]; at = i; } }
-    return b <= Math.max(0.9, n * 0.24) ? at : 0;
+    return b <= Math.max(0.9, n * 0.14) ? at : 0;
   }
   function within(P, S, len, e) { for (var k = 0; k <= Math.max(0, e - Math.ceil(len * 0.6)); k++) { var a = reach(P, S.slice(k)); if (a) return a; } return 0; }
   function countIn(P, S) { var k = 0, e, s = S; while ((e = first(P, s, false)) > 0) { k++; s = s.slice(e); } return k; }

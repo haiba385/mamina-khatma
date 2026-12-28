@@ -1,3 +1,10 @@
+# Tests
+
+## `regression/run.py` (v2.36.1) : à lancer avant chaque livraison
+`npm test`, ou `npx vite build && python3 tests/regression/run.py [nom…]`. Fonctionne depuis le dépôt, sans chemin fixe ni Internet, avec de vraies assertions : code retour 1 si un défaut revient. `DIST=dossier` teste une autre version ; `CHROME=chemin` choisit le navigateur.
+
+---
+
 # Tests de non-régression (Playwright, Python)
 
 Prérequis : Google Chrome (`/usr/bin/google-chrome`), `pip install playwright pillow`, puis `npx vite build`.

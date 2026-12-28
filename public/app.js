@@ -1687,7 +1687,7 @@
   /* إظهار الورد : sure = تكبيرة إحرام أو قيام (ثم مهلة الفاتحة)؛ timer = بالوقت، والنص ثابت؛ voice = «آمين»، أو كلمات من الورد، أو لمستان */
   function prOpen(why, at) {
     var L = window.__LIVETS;
-    if (PR.phase === 'idle' || PR.phase === 'post') PR.rk = 1; else if (PR.phase === 'down') PR.rk++;
+    if (PR.phase === 'idle' || PR.phase === 'post') PR.rk = 1; else if (PR.phase === 'down') { if (why === 'voice' && PR.how === 'takbir' && PR.c <= 1) PR.rak = Math.max(0, PR.rak - 1); else PR.rk++; } /* v2.36.1 — تكبيرة واحدة ثم عودة إلى القراءة : سجدة تلاوة لا ركعة */
     PR.phase = 'read'; PR.st = 'read'; PR.pend = PR.tent = null; PR.litT = Date.now(); PR.mOff = PR.len || 0; PRM.hold = 0; PRM.touched = false;
     if (at != null) L.setPos(at); else L.resync();
     PR.openQ = L.pos();
@@ -1697,6 +1697,8 @@
   /* الموضع الذي يُحفظ عند الركوع. بالصوت : الكلمة المسموعة. سرّا : أول الآية السابقة لسطر القراءة. والنص ثابت : أول آخر آية ظاهرة كاملة */
   function prStopAt() {
     var L = window.__LIVETS, b = $('rBody'), q = L.pos(), n = L.count(), i, s;
+    /* v2.36.1 — من كان يجهر ثم سكت قليلا قبل الركوع : يُحفظ آخر ما سُمع، لا موضع الشاشة التي تقدّمت وحدها (التكرار لا التجاوز) */
+    if (PRM.mode === 'auto' && q > PR.openQ && performance.now() - PRM.tLast < 9000) return q;
     if (PRM.mode === 'auto') { s = prAyStart(Math.min(n - 1, Math.floor(PRM.vp))); if (s > PR.openQ) s = prAyStart(s - 1); return Math.max(s, PR.openQ, q < n ? prAyStart(q) : 0); }
     if (PRM.mode === 'still') {
       var bot = b.getBoundingClientRect().bottom; i = q; while (i < n && L.ref(i).el.getBoundingClientRect().bottom <= bot) i++;

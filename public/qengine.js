@@ -63,7 +63,7 @@
   /* ===== الجلسة : ميكروفون واحد مفتوح ما دام التسميع قائما، ولو جُدّدت «خدمة التعرّف» فوقه ===== */
   function prepare() { if (mic && sick()) close(); if (!T || mic || opening || clips) return; try { if (prep) prep.release(); prep = window.__TILAWA.prepareMicrophone(); } catch (e) { prep = null; dead = 'audio-capture'; } }
   function open() {
-    clearTimeout(idle); idle = null; if (mic || opening) return; opening = true; dead = ''; ev0 = 0; PHN = []; phEnd = 0; runG = null; lastPhr = { t: -9, n: '' };
+    clearTimeout(idle); idle = null; if (mic || opening) return; opening = true; dead = ''; ev0 = 0; PHN = []; phEnd = 0; runG = runP = null; lastPhr = { t: -9, n: '' };
     sess = T.startFreeRecitation(); sess.subscribe(onEv);
     var s = sess, p = prep; prep = null; if (!p && !clips) { try { p = window.__TILAWA.prepareMicrophone(); } catch (e) { p = null; } }
     SRC = p ? { ctx: p.context, tr: null, bad: 0 } : null; if (p && p.stream) (function (S) { p.stream.then(function (x) { S.tr = x.getAudioTracks()[0] || null; }, function () { }); })(SRC);
@@ -74,7 +74,7 @@
   function close() { clearTimeout(retry); clearInterval(poll); poll = null; clearTimeout(idle); idle = null; var m = mic, s = sess; mic = null; sess = null; if (prep) { try { prep.release(); } catch (e) { } prep = null; } if (m) m.stop().catch(function () { }).then(function () { try { s && s.dispose(); } catch (e) { } }); }
   /* v2.36.1 — انقطاع الميكروفون (مكالمة، أو نزع سماعة، أو إيقاف الهاتف للصوت) : كان التطبيق يبقى يقول «يسمعك» وهو لا يسمع.
      يُخبَر المستخدم، ويُعاد فتح الميكروفون، فإن تعذّر ست مرات أُعلن العطل */
-  var SRC = null, tries = 0, retry = null, onLost = null;
+  var SRC = null, runP = null, tries = 0, retry = null, onLost = null;
   function sick() { if (!SRC) return false; if (SRC.tr && SRC.tr.readyState === 'ended') return 'ended'; if (SRC.ctx && SRC.ctx.state !== 'running') return 'ctx'; if (SRC.tr && SRC.tr.muted) return 'muted'; return false; }
   function health() {
     var w = sick(), now = Date.now(); if (!w) { if (SRC && SRC.told) { SRC.told = false; if (cur) cur._on(); } if (SRC) SRC.bad = 0; return; }
@@ -111,7 +111,10 @@
     var a = toG(c.span.start.surah, c.span.start.ayah, c.span.start.word); if (a == null) a = g;
     /* v2.36.1 — وصل سورة بالتي بعدها دون بسملة (ومنه الأنفال والتوبة) : القراءة المتصلة بدأت في السورة السابقة، فقد قُرئت هذه من أولها. كان كل موضع بعدها يُهمل */
     if (c.span.start.surah !== s) a = c.span.start.surah < s ? 0 : g;
-    if (Date.now() - lastPhr.at < 900) return; if (g - a < 2) return;
+    if (Date.now() - lastPhr.at < 900) return;
+    /* v2.36.1 — بعد «الله أكبر» قد يعيد المحرّك إعلان آخر كلمة قرئت : ليست متابعة للقراءة، فلا تُلغي الركوع. لا تُعدّ متابعةً إلا كلمات بعدها */
+    if (runP && runP.s === s && Date.now() - lastPhr.at < 6000 && g > runP.g - 15 && g < runP.g + 15) { if (g < runP.g + 2) return; runG = { s: s, g: g, t: e.timeMs }; emitG(s, runP.g + 1, g); return; }
+    if (g - a < 2) return;
     runG = { s: s, g: g, t: e.timeMs }; emitG(s, Math.max(a, g - 14), g);
   }
 
@@ -137,7 +140,7 @@
     if (!best) { /* آمين : همزة ثم ألف ممدودة ثم ميم ثم ياء ممدودة ثم نون، وبعدها سكتة */
       for (i = PHN.length - 5; i >= Math.max(0, PHN.length - 9); i--) { var q = PHN.slice(i, i + 5); if (q[0].start <= phEnd) break; if (q[0].p === 'ء' && /[āa]/.test(q[1].p) && q[2].p === 'م' && /[īi]/.test(q[3].p) && /[نŋ]/.test(q[4].p) && (q[1].p === 'ā' || q[3].p === 'ī') && i + 5 === PHN.length && nowF - q[4].end >= 9) { best = { P: { n: 'amin', t: 'آمين' }, s: q[0].start, e: q[4].end }; break; } }
     }
-    if (!best) return; phEnd = best.e; lastPhr = { t: best.e, n: best.P.n, at: Date.now() }; log('qe-phrase', best.P.n); runG = best.P.n === 'done' ? runG : null; if (cur) cur._add(best.P.t.split(' '), true); if (depth < 4) phrases(nowF, depth + 1);
+    if (!best) return; phEnd = best.e; lastPhr = { t: best.e, n: best.P.n, at: Date.now() }; log('qe-phrase', best.P.n); if (best.P.n !== 'done') { if (runG) runP = runG; runG = null; } if (cur) cur._add(best.P.t.split(' '), true); if (depth < 4) phrases(nowF, depth + 1);
   }
   function tick() {
     if (!sess || !cur) return; if (mic) { health(); if (!sess) return; } var E; try { E = sess.evidence(); } catch (e) { return; }
