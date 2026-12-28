@@ -138,7 +138,7 @@
     if (e.state !== onEv.st) { onEv.st = e.state; log('qe', e.state + ' ' + Math.round(e.timeMs / 100) / 10); }
     var O = e.observed || [], c = null, i, r;
     if (e.state === 'locked') c = O[0];
-    else if (e.state === 'ambiguous' && near) for (i = 0; i < O.length; i++) { r = O[i].word; var g1 = toG(r.surah, r.ayah, r.word); if (g1 != null && near(W[r.surah][g1])) { c = O[i]; break; } } /* قبل الجزم : يُقبل الاحتمال القريب من موضع القارئ */
+    else if (e.state === 'ambiguous' && near && !(reading && !reading())) for (i = 0; i < O.length; i++) { r = O[i].word; var g1 = toG(r.surah, r.ayah, r.word); if (g1 != null && near(W[r.surah][g1])) { c = O[i]; break; } } /* قبل الجزم : يُقبل الاحتمال القريب من موضع القارئ */
     if (!c) return; var s = c.word.surah, g = toG(s, c.word.ayah, c.word.word); if (g == null) return;
     if (runG && runG.s === s && g >= runG.g - 3 && g <= runG.g + 14) {
       if (g > runG.g) { var gap = g - runG.g - 1; /* فجوة لا يتسع لها الوقت : كلمات متروكة، فلا تُملأ ليُنبَّه إليها */
