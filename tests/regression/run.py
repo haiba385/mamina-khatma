@@ -251,7 +251,7 @@ def fast_real_dhikr_is_counted(b):
 @test
 def real_takbir_and_amin_are_heard(b):
     a = App(b, eng='q'); H = """([s,rd])=>{var f=0,l=s.split(' ').map(x=>{f+=+x.slice(1)||3;return {p:x[0],start:f,end:f+1}});__QE.setSlow(1.5);__QE.setReading(()=>rd);return __QE._t.phr2(l,f+31)}"""
-    for s, dark, rd in (('ء a ɫ ā ه u5 ء a a5 ʀ', 'takbir', 'takbir'), ('ء a ɫ ā ه u5 ء a', 'takbir', 'takbir'), ('ء a ɫ ā ه u', 'takbir', ''), ('س u B ح ā ن a ɫ ā ه', '', ''), ('ل ā ء i ل ā ه a ء i ل a ɫ ā ه u', '', ''), ('ض ā ل9 ī20 ن24 ā40 م20 ī6 ن14', 'amin', 'amin'), ('ل ع ā ل a م ī9 ن24', '', '')):
+    for s, dark, rd in (('ء a ɫ ā ه u5 ء a a5 ʀ', 'takbir', 'takbir'), ('ء a ɫ ā ه u5 ء a', 'takbir', 'takbir'), ('ء a ɫ ā ه u5 ء a ك و a ʀ', 'takbir', 'takbir'), ('ء a ɫ ā ه u', 'takbir', ''), ('س u B ح ā ن a ɫ ā ه', '', ''), ('ل ā ء i ل ā ه a ء i ل a ɫ ā ه u', '', ''), ('ض ā ل9 ī20 ن24 ā40 م20 ī6 ن14', 'amin', 'amin'), ('ل ع ā ل a م ī9 ن24', '', '')):
         eq(a.js(H, [s, False]), dark, s + ' (مظلمة)'); eq(a.js(H, [s, True]), rd, s + ' (قراءة)')
 
 def one(name):
