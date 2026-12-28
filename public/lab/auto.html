@@ -8,7 +8,7 @@
   var keep = localStorage.getItem('mk_lt_eng');
   try {
     localStorage.setItem('mk_lock_ask', 'never'); localStorage.setItem('mk_welcomed', '1');
-    f.src = '/?qeclip=' + clip + (P.get('src') ? '&qert=1' : ''); await new Promise(function (r) { f.onload = r; }); await W(1500); var w = f.contentWindow, d = w.document;
+    for (var rg of await navigator.serviceWorker.getRegistrations()) await rg.unregister(); for (var ck of await caches.keys()) if (/^mk-/.test(ck)) await caches.delete(ck); /* لا نسخة قديمة من المخزن */ f.src = '/?qeclip=' + clip + (P.get('src') ? '&qert=1' : ''); await new Promise(function (r) { f.onload = r; }); await W(1500); var w = f.contentWindow, d = w.document;
     w.__QE.use(true); await w.__QE.load();
     /* src=91#0-2350*8,sil:500,q001001 : رقم = تسجيل حصن المسلم، q = آية بتلاوة ورش، ومعه #بداية-نهاية بالميلي ثانية و*التكرار */
     var clips = function () { var r = []; P.get('src').split(',').forEach(function (u) { var m = /^(?:sil:(\d+)|([qh]?)([\d]+)(#[\d-]+)?)(?:\*(\d+))?$/.exec(u); if (!m) return; for (var i = 0; i < (+m[5] || 1); i++) r.push(m[1] ? 'sil:' + m[1] : (m[2] ? 'https://everyayah.com/data/' + (m[2] === 'h' ? 'Husary_128kbps/' : 'warsh/warsh_ibrahim_aldosary_128kbps/') : 'https://www.hisnmuslim.com/audio/ar/') + m[3] + '.mp3' + (m[4] || '')); }); return r; };
