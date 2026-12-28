@@ -11,8 +11,8 @@
         var u = +sp === 1 ? a : run(a, +sp), n = +(P.get('n') || 8), gs = Math.round(gap * 16), x = new Float32Array((u.length + gs) * n + 16000), nz = +(P.get('nz') || 0) * pk; for (i = 0; i < n; i++) x.set(u, (u.length + gs) * i + 4000); if (nz) for (i = 0; i < x.length; i++) x[i] += (Math.random() * 2 - 1) * nz;
         var s = T.startFreeRecitation(), S = new __STRETCH(+st), ph = [], ev = 0, t0 = performance.now();
         var take = () => { var E = s.evidence(); for (; ev < E.length; ev++) (E[ev].phonemes || []).forEach(p => { while (ph.length && ph[ph.length - 1].start >= p.start) ph.pop(); ph.push(p); }); };
-        for (i = 0; i < x.length; i += 2560) { var c = x.subarray(i, i + 2560), y = +st === 1 ? c : S.push(c); if (y.length) await s.pushAudio(y, 16000); } await s.end(); take(); s.dispose();
-        out.push(id + ' sp' + sp + ' gap' + gap + ' st' + st + ' dur' + Math.round(u.length / 16) + ' cpu' + Math.round((performance.now() - t0) / (x.length / 16) * 100) + '% ' + ph.map(p => p.p).join('')); o.textContent = out.join('\n');
+        for (i = 0; i < x.length; i += 2560) { var c = x.subarray(i, i + 2560), y = +st === 1 ? c : S.push(c); if (y.length) await s.pushAudio(y, 16000); await new Promise(r => setTimeout(r, 15)); } await s.end(); take(); s.dispose();
+        out.push(id + ' sp' + sp + ' gap' + gap + ' st' + st + ' dur' + Math.round(u.length / 16) + ' cpu' + Math.round((performance.now() - t0) / (x.length / 16) * 100) + '% ' + (P.get('tm') ? ph.map(p => p.p + p.start).join(' ') : ph.map(p => p.p).join(''))); o.textContent = out.join('\n');
       }
     } o.textContent = 'DONE\n' + out.join('\n');
   } catch (e) { o.textContent = 'ERR ' + (e && e.stack || e) + '\n' + out.join('\n'); }
