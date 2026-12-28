@@ -21,8 +21,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="ختمة القرآن الكريم في ثلاثين يوما برواية ورش عن نافع، مع أذكار الصباح والمساء والأدعية المأثورة والمسبحة">
 <title>ختمة مامين</title>
-<link rel="manifest" href="/manifest.json?v=2.32.0">
-<link rel="icon" type="image/png" href="/icons/icon2-192.png?v=2.32.0">
+<link rel="manifest" href="/manifest.json?v=2.33.0">
+<link rel="icon" type="image/png" href="/icons/icon2-192.png?v=2.33.0">
 <!-- v2.27.2 — أيقونة الآيفون: الحجم صريح، ونسخة في الجذر بلا استعلام (المسار الذي يجرّبه iOS افتراضيا) -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -30,14 +30,14 @@
 <link rel="preload" href="/fonts/tajawal-ar-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/tajawal-ar-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/scheherazade-new-ar-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/img/chinguetti-deco-v3.webp?v=2.32.0" as="image" fetchpriority="high">
-<link rel="stylesheet" href="/style.css?v=2.32.0">
+<link rel="preload" href="/img/chinguetti-deco-v3.webp?v=2.33.0" as="image" fetchpriority="high">
+<link rel="stylesheet" href="/style.css?v=2.33.0">
 <link rel="stylesheet" href="/style2.css?v=2.1.0">
-<link rel="stylesheet" href="/theme.css?v=2.32.0">
-<link rel="stylesheet" href="/theme-c.css?v=2.32.0">
-<link rel="stylesheet" href="/design.css?v=2.32.0">
-<link rel="stylesheet" href="/theme-dark.css?v=2.32.0">
-<link rel="stylesheet" href="/design-dark.css?v=2.32.0">
+<link rel="stylesheet" href="/theme.css?v=2.33.0">
+<link rel="stylesheet" href="/theme-c.css?v=2.33.0">
+<link rel="stylesheet" href="/design.css?v=2.33.0">
+<link rel="stylesheet" href="/theme-dark.css?v=2.33.0">
+<link rel="stylesheet" href="/design-dark.css?v=2.33.0">
 <!-- v2.27.2 — إحصاء مجهول مجمّع (Vercel Web Analytics، بلا كوكيز): يُعدّ الفتح فقط، والمسار يُستبدل بـ /app (مثبّت) أو /web (متصفح) -->
 <script>
 window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -335,22 +335,36 @@ window.addEventListener('load', function () {
 
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="/lock.js?v=2.32.0"></script>
-<script defer src="/app.js?v=2.32.0"></script>
-<script defer src="/adhkar.js?v=2.32.0"></script>
-<script defer src="/pagelayout.js?v=2.32.0"></script>
-<script defer src="/hifz.js?v=2.32.0"></script>
-<script defer src="/tajweed.js?v=2.32.0"></script>
-<script defer src="/ayah.js?v=2.32.0"></script>
-<script defer src="/tasmee.js?v=2.32.0"></script>
-<script defer src="/livetasmee.js?v=2.32.0"></script>
+<!-- v2.33.0 — شاشة إنقاذ : إن لم يبدأ التطبيق لعطل، تبقى للمستخدم وسيلة لإعادة الفتح ولنسخ بياناته -->
+<script>
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    if (window.__MK) return;
+    var d = document.createElement('div'); d.id = 'rescue'; d.setAttribute('dir', 'rtl');
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fffdf6;color:#14201b;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;font:18px/1.8 Tajawal,sans-serif';
+    d.innerHTML = '<b>تعذّر تشغيل التطبيق</b><span>بياناتك محفوظة في هاتفك ولم تُمس.</span><button style="font:inherit;padding:12px 24px;border-radius:14px;border:0;background:#0b4d31;color:#fff">إعادة المحاولة</button><button style="font:inherit;padding:10px 20px;border-radius:14px;border:1px solid #0b4d31;background:none;color:#0b4d31">نسخ بياناتي احتياطا</button>';
+    document.body.appendChild(d); var b = d.querySelectorAll('button');
+    b[0].onclick = function () { location.reload(); };
+    b[1].onclick = function () { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k !== 'mk_lock' && k !== 'mk_before_import') o[k] = localStorage.getItem(k); } } catch (e) { } var t = JSON.stringify({ app: 'MAMINA-Khatma', exportedAt: new Date().toISOString(), data: o }); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b[1].textContent = '✓ نُسخت، ألصقها في مكان آمن'; }, function () { b[1].textContent = 'تعذّر النسخ'; }); };
+  }, 2500);
+});
+</script>
+<script defer src="/lock.js?v=2.33.0"></script>
+<script defer src="/app.js?v=2.33.0"></script>
+<script defer src="/adhkar.js?v=2.33.0"></script>
+<script defer src="/pagelayout.js?v=2.33.0"></script>
+<script defer src="/hifz.js?v=2.33.0"></script>
+<script defer src="/tajweed.js?v=2.33.0"></script>
+<script defer src="/ayah.js?v=2.33.0"></script>
+<script defer src="/tasmee.js?v=2.33.0"></script>
+<script defer src="/livetasmee.js?v=2.33.0"></script>
 <script defer src="/vendor/adhan-4.4.6.min.js"></script>
-<script defer src="/prayer.js?v=2.32.0"></script>
-<script defer src="/fajr.js?v=2.32.0"></script>
-<script defer src="/recite.js?v=2.32.0"></script>
-<script defer src="/offline.js?v=2.32.0"></script>
-<script defer src="/install.js?v=2.32.0"></script>
-<script defer src="/about.js?v=2.32.0"></script>
-<script defer src="/design.js?v=2.32.0"></script>
+<script defer src="/prayer.js?v=2.33.0"></script>
+<script defer src="/fajr.js?v=2.33.0"></script>
+<script defer src="/recite.js?v=2.33.0"></script>
+<script defer src="/offline.js?v=2.33.0"></script>
+<script defer src="/install.js?v=2.33.0"></script>
+<script defer src="/about.js?v=2.33.0"></script>
+<script defer src="/design.js?v=2.33.0"></script>
 </body>
 </html>

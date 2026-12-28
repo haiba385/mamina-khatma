@@ -1,0 +1,51 @@
+import asyncio, json
+from playwright.async_api import async_playwright
+INIT = """localStorage.setItem('mk_lock_ask','never');localStorage.setItem('mk_welcomed','1');localStorage.setItem('mk_tip_inst',String(Date.now()+9e9));localStorage.setItem('mk_lt_ok','1');localStorage.setItem('cycle_start','2026-12-25');localStorage.setItem('mk_view','big');
+window.SpeechRecognition = function(){ window.__sr=this; this.start=function(){ window.__srStarts=(window.__srStarts||0)+1; }; this.abort=function(){}; };"""
+def res(text, fin):
+    return "(function(){var a=[{transcript:%s}];a.isFinal=%s;window.__sr.onresult({results:[a],resultIndex:0})})()" % (json.dumps(text), 'true' if fin else 'false')
+FAT="بسم الله الرحمن الرحيم الحمد لله رب العالمين الرحمن الرحيم ملك يوم الدين اياك نعبد واياك نستعين اهدنا الصراط المستقيم صراط الذين انعمت عليهم غير المغضوب عليهم ولا الضالين"
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True); await ctx.add_init_script(INIT)
+        pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+        await pg.goto('http://localhost:8766/'); await pg.wait_for_timeout(1800)
+        print('P0 home link:', await pg.evaluate("!!document.getElementById('btnPray')&&document.getElementById('btnPray').innerText.slice(0,40)"))
+        await pg.screenshot(path='t83_home.png', full_page=False)
+        await pg.evaluate("document.getElementById('btnPray').click()"); await pg.wait_for_timeout(2500)
+        print('P1 sheet:', await pg.evaluate("({t:document.getElementById('mTitle').textContent,reader:!document.getElementById('reader').hidden})"))
+        await pg.screenshot(path='t83_sheet.png')
+        await pg.evaluate("document.getElementById('prGo').click()"); await pg.wait_for_timeout(600)
+        ST="(function(){var s=window.__PRAY.state(),L=window.__LIVETS,o=document.getElementById('prayOv');return {st:s.st,rak:s.rak,need:s.need,ov:o&&!o.hidden,q:L.pos(),n:L.count(),on:L.isOn(),rec:localStorage.getItem('mk_rec'),rev:document.querySelectorAll('#rBody .rev').length}})()"
+        print('P2 started (wait):', await pg.evaluate(ST)); await pg.screenshot(path='t83_wait.png')
+        await pg.evaluate(res("الله اكبر "+FAT,False)); await pg.wait_for_timeout(200)
+        print('P3 takbir+fatiha, still wait:', await pg.evaluate(ST))
+        await pg.evaluate(res("الله اكبر "+FAT+" امين",False)); await pg.wait_for_timeout(300)
+        print('P4 amen -> read:', await pg.evaluate(ST)); await pg.screenshot(path='t83_read.png')
+        w=await pg.evaluate("(function(){var L=window.__LIVETS,o=[];for(var i=L.pos();i<L.pos()+12;i++)o.push(L.ref(i).w);return o.join(' ')})()")
+        await pg.evaluate(res("الله اكبر "+FAT+" امين "+w,False)); await pg.wait_for_timeout(300)
+        print('P5 read 12 words:', await pg.evaluate(ST))
+        await pg.evaluate(res("الله اكبر "+FAT+" امين "+w+" الله اكبر",True)); await pg.wait_for_timeout(400)
+        print('P6 takbir -> stop saved:', await pg.evaluate(ST)); await pg.screenshot(path='t83_stop.png')
+        await pg.evaluate("window.__sr.onend()"); await pg.wait_for_timeout(300)
+        await pg.evaluate(res("سمع الله لمن حمده الله اكبر الله اكبر",True)); await pg.wait_for_timeout(200)
+        print('P7 sujud takbirs ignored:', await pg.evaluate(ST))
+        await pg.evaluate("window.__sr.onend()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("window.__sr.onerror({error:'not-allowed'})"); await pg.wait_for_timeout(200)
+        print('P8 restart refused -> need tap:', await pg.evaluate(ST)); await pg.screenshot(path='t83_needtap.png')
+        s0=await pg.evaluate("window.__srStarts")
+        await pg.mouse.click(195,300); await pg.wait_for_timeout(300)
+        print('P9 tap anywhere -> restarted:', await pg.evaluate(ST), 'starts', s0, '->', await pg.evaluate("window.__srStarts"))
+        await pg.evaluate(res(FAT+" آمين",False)); await pg.wait_for_timeout(300)
+        q2=await pg.evaluate("window.__LIVETS.pos()")
+        w2=await pg.evaluate("(function(){var L=window.__LIVETS,o=[];for(var i=L.pos();i<L.pos()+8;i++)o.push(L.ref(i).w);return o.join(' ')})()")
+        await pg.evaluate(res(FAT+" آمين "+w2+" الله أكبر",True)); await pg.wait_for_timeout(400)
+        print('P10 rak2 resumed at', q2, ':', await pg.evaluate(ST))
+        await pg.evaluate("window.__sr.onend()"); await pg.wait_for_timeout(200)
+        await pg.evaluate(res("التحيات لله السلام عليكم ورحمة الله",True)); await pg.wait_for_timeout(500)
+        print('P11 salam -> standby:', await pg.evaluate(ST)); await pg.evaluate(res('التحيات لله السلام عليكم ورحمة الله انتهيت',True)); await pg.wait_for_timeout(500); print('P11b done -> off:', await pg.evaluate(ST))
+        print('P12 summary:', (await pg.evaluate("document.getElementById('mTitle').textContent+' | '+document.getElementById('mBody').innerText"))[:260].replace('\n',' | '))
+        await pg.screenshot(path='t83_summary.png')
+        print('errors', errs); await b.close()
+asyncio.run(main())

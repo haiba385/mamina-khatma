@@ -53,3 +53,8 @@ html.dark .ab-ui-bar.tabs{background:#15241D!important;border-color:#263A30}
 html.dark .ab-sheet,html.dark .ab-fs:not(.dark){background:#15241D;border-color:#263A30;color:var(--d-ink)}
 html.dark .ab-row{border-color:#263A30}
 html.dark .ab-fs b{color:var(--d-gold)}
+/* v2.33.0 — وضوح النص ليلا (نسبة تباين 4.5 فأكثر) */
+html.dark .pt-c.on small,html.dark .pt-c.on b{color:#fff!important}
+html.dark .pt-c.on{background:#17683F!important}
+html.dark #btnRead{background:#17683F!important;color:#fff!important}
+html.dark .ab-instbtn small{color:#fff!important;opacity:1!important}

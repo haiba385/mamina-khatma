@@ -1,10 +1,10 @@
-/* MAMINA-Khatma v2.32.0
+/* MAMINA-Khatma v2.33.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.32.0';
-  var VERSION_DATE = '26/12/2026';
+  var VERSION = '2.33.0';
+  var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function vnewer(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
@@ -45,9 +45,18 @@
   /* ---------- stockage (mêmes clés que la v1) ---------- */
   var LS = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
-    json: function (k, dflt) { var v = LS.get(k); if (v == null) return dflt; try { return JSON.parse(v); } catch (e) { return dflt; } }
+    set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { saveFailed(); return false; } },
+    /* v2.33.0 — قيمة تالفة لا توقف التطبيق : «null» أو نوع غير المنتظر تُردّ إلى الأصل، وتُحذف العناصر الفارغة من القوائم */
+    json: function (k, dflt) {
+      var v = LS.get(k), o; if (v == null) return dflt; try { o = JSON.parse(v); } catch (e) { return dflt; }
+      if (dflt == null) return o;
+      if (o == null || typeof o !== typeof dflt || Array.isArray(o) !== Array.isArray(dflt)) return dflt;
+      return Array.isArray(o) ? o.filter(function (x) { return x != null; }) : o;
+    }
   };
+  /* v2.33.0 — كان فشل الحفظ (ذاكرة المتصفح ممتلئة أو ممنوعة) صامتا : يُنبَّه إليه مرة في كل فتح */
+  var saveWarned = false;
+  function saveFailed() { if (saveWarned) return; saveWarned = true; setTimeout(function () { try { toast('تعذّر حفظ التقدّم في هذا المتصفح (الذاكرة ممتلئة أو التصفّح خاص). احفظ نسخة احتياطية.', 'error'); } catch (e) { } }, 0); }
   function todayISO() { return new Date().toISOString().split('T')[0]; } // identique à la v1 (date UTC)
   function localISO(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
@@ -81,7 +90,7 @@
   /* v2.24.0 — أول تشغيل : لا بيانات سابقة على هذا الجهاز → شاشة ترحيب */
   var FIRST_RUN = !LS.get('cycle_start') && !LS.get('mk_rec') && !LS.get('completed_pages') && !LS.get('mk_welcomed') && !LS.get('archived_khatmas');
   if (!LS.get('mk_first_use')) LS.set('mk_first_use', String(Date.now()));
-  if (!S.cycleStart) { S.cycleStart = todayISO(); LS.set('cycle_start', S.cycleStart); }
+  if (!S.cycleStart) { S.cycleStart = localISO(); /* v2.33.0 — تاريخ البلد لا تاريخ غرينتش */ LS.set('cycle_start', S.cycleStart); }
 
   /* v2.14.0 — ختمات متعددة. La ختمة active utilise les clés existantes (completed_pages, mk_read, cycle_start, mk_last) ;
      les autres sont rangées telles quelles dans mk_khatmas. Par défaut : une seule ختمة de 30 jours (comportement inchangé). */
@@ -1146,7 +1155,10 @@
   }
 
   /* ---------- sauvegarde / restauration ---------- */
-  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin', 'mk_fajr', 'mk_cont', 'mk_crfs', 'mk_view', 'mk_turn', 'mk_ink', 'mk_theme', 'mk_tslog', 'mk_rec', 'mk_rec_log', 'mk_tsopt', 'mk_segnotes', 'mk_notes', 'mk_act'];
+  var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin', 'mk_fajr', 'mk_cont', 'mk_crfs', 'mk_view', 'mk_turn', 'mk_ink', 'mk_theme', 'mk_tslog', 'mk_rec', 'mk_rec_log', 'mk_tsopt', 'mk_segnotes', 'mk_notes', 'mk_act',
+    /* v2.33.0 — إعدادات كانت لا تُنقل مع النسخة */ 'mk_pr_how', 'mk_pr_font', 'mk_pr_speed', 'mk_pr_rk', 'mk_pr_fat', 'mk_recite', 'mk_rc_gap', 'mk_rc_range', 'mk_rc_rate', 'mk_rc_rep', 'mk_rc_smooth', 'mk_rc_stop', 'mk_rc_unit', 'mk_tafsir', 'mk_tf_fs', 'mk_tf_speed', 'mk_lt_mode', 'mk_crspd'];
+  /* المفاتيح التي قيمتها JSON : تُفحص قبل الاستعادة */
+  var KJSON = { completed_pages: 'o', archived_khatmas: 'a', mk_log: 'o', mk_bookmarks: 'a', mk_adhkar: 'o', mk_tasbih: 'o', mk_hifz: 'o', mk_read: 'a', mk_adk_custom: 'a', mk_kh_active: 'o', mk_khatmas: 'a', mk_tslog: 'a', mk_rec: 'o', mk_rec_log: 'a', mk_notes: 'o', mk_act: 'o', mk_last: 'o' };
   function exportData() {
     var data = {}; KEYS.forEach(function (k) { var v = LS.get(k); if (v != null) data[k] = v; });
     return JSON.stringify({ app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data });
@@ -1163,8 +1175,7 @@
     Object.keys(o.data).forEach(function (k) { if (o.data[k] != null && typeof o.data[k] !== 'string') o.data[k] = JSON.stringify(o.data[k]); });
     var d = o.data;
     try {
-      if (d.completed_pages != null) JSON.parse(d.completed_pages);
-      if (d.archived_khatmas != null && !Array.isArray(JSON.parse(d.archived_khatmas))) throw 0;
+      Object.keys(KJSON).forEach(function (k) { if (d[k] == null) return; var v = JSON.parse(d[k]); if (v == null) return; if (typeof v !== 'object' || Array.isArray(v) !== (KJSON[k] === 'a')) throw 0; });
     } catch (e) { toast('بيانات النسخة تالفة', 'error'); return; }
     confirmBox('استبدال البيانات الحالية بالنسخة المؤرخة ' + String(o.exportedAt || '').slice(0, 10) + '؟ (تُحفظ نسخة من البيانات الحالية قبل الاستبدال)', function () {
       LS.set('mk_before_import', exportData());
@@ -1173,17 +1184,17 @@
     }, 'استعادة');
   }
   function downloadBackup() {
-    LS.set('mk_last_backup', String(Date.now())); try { renderTips(); } catch (e) { }
+    var mark = function () { LS.set('mk_last_backup', String(Date.now())); try { renderTips(); } catch (e) { } }; /* v2.33.0 — لا تُعدّ النسخة محفوظة إن أُلغيت المشاركة */
     var txt = exportData(); var name = 'MAMINA-Khatma-sauvegarde-' + localISO() + '.json';
     var file = null;
     try { file = new File([txt], name, { type: 'application/json' }); } catch (e) { }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'MAMINA-Khatma — نسخة احتياطية' }).catch(function () { });
+      navigator.share({ files: [file], title: 'MAMINA-Khatma — نسخة احتياطية' }).then(mark, function () { });
       return;
     }
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name;
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast('تم تنزيل النسخة الاحتياطية');
+    mark(); toast('تم تنزيل النسخة الاحتياطية');
   }
 
   /* ---------- réglages ---------- */
@@ -1262,7 +1273,7 @@
         '<button class="btn ghost" id="bCopy">نسخ النسخة الاحتياطية كنص</button>' +
         '<label class="btn ghost" style="display:flex;align-items:center;justify-content:center">📂 استعادة من ملف<input type="file" id="bFile" hidden></label>' +
         '<textarea class="field" id="bText" placeholder="أو الصق نص النسخة الاحتياطية هنا"></textarea>' +
-        '<button class="btn ghost" id="bImport">استعادة من النص الملصق</button>') +
+        '<button class="btn ghost" id="bImport">استعادة من النص الملصق</button>' + (LS.get('mk_before_import') ? '<button class="btn ghost" id="bUndoImp">↩ الرجوع إلى بياناتي قبل آخر استعادة</button>' : '')) +
       '<p class="note">الإصدار ' + VERSION + ' · نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية ورش، الإصدار 10). الأذكار والأدعية: حصن المسلم للدكتور سعيد بن علي بن وهف القحطاني، نسخة Abdellah SELLAM (رخصة MIT). الخطوط: خط مجمع الملك فهد لورش، وشهرزاد وأميري قرآن وأميري وتجوال (رخصة OFL). أوقات الصلاة: مكتبة adhan من Batoul Apps (رخصة MIT).</p>';
     openModal('الإعدادات', versionBox('verSet') + h); bindVersion($('mBody'));
     function setOff(n) { S.offset = Math.max(-3, Math.min(3, n)); LS.set('hijri_offset', String(S.offset)); $('oV').textContent = (S.offset > 0 ? '+' : '') + S.offset; renderDate(); }
@@ -1307,6 +1318,7 @@
     $('bCopy').onclick = function () { var t = exportData(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { $('bText').value = t; $('bText').select(); toast('انسخ النص الظاهر'); }); };
     $('bFile').onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { var txt = r.result; guard(function () { importData(txt); }); }; r.readAsText(f); };
     $('bImport').onclick = function () { var txt = $('bText').value.trim(); guard(function () { importData(txt); }); };
+    if ($('bUndoImp')) $('bUndoImp').onclick = function () { guard(function () { importData(LS.get('mk_before_import')); }); };
     $('bReset').onclick = function () { guard(function () { confirmBox('بدء ختمة جديدة؟ سيُمسح تقدم الختمة الحالية (يمكنك حفظ نسخة احتياطية أولا).', function () { S.completed = {}; saveCompleted(); clearRead(); REC = null; LS.set('mk_rec', 'null'); RECLOG = []; LS.set('mk_rec_log', '[]'); S.cycleStart = localISO(); LS.set('cycle_start', S.cycleStart); S.sel = null; render(); setTimeout(function () { showSchedule('new'); }, 400); toast('بدأت ختمة جديدة'); }, 'بدء'); }); };
   }
 
@@ -1883,7 +1895,7 @@
   fetch('/data/pagemeta.json').then(function (r) { return r.json(); }).then(function (j) { if (Array.isArray(j) && j.length === TOTAL_PAGES) S.pm = j; }).catch(function () { });
   Promise.all([fetch('/data/meta.json').then(function (r) { return r.json(); }), fetch('/data/nav.json').then(function (r) { return r.json(); }).catch(function () { return {}; })])
     .then(function (a) { var m = a[0]; m.suraPage = a[1].suraPage; m.juzPage = a[1].juzPage; S.meta = m; render(); }).catch(function () { });
-  if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); }); }
+  if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { }); setTimeout(function () { navigator.serviceWorker.ready.then(function (r) { if (r.active) r.active.postMessage('warm'); }).catch(function () { }); }, 9000); }); }
   /* v2.24.0 — تنبيه عند صدور إصدار جديد : يُفحص عند العودة إلى التطبيق، ويظهر شريط «تحديث جديد متاح» */
   (function () {
     if (!('serviceWorker' in navigator)) return;

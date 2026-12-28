@@ -1,20 +1,45 @@
-/* MAMINA-Khatma service worker v2.32.0 */
-const CACHE = 'mk-v2.32.0';
+/* MAMINA-Khatma service worker v2.33.0 */
+const CACHE = 'mk-v2.33.0';
 const CDN = 'https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@281dbbe8eed1370daa5a023b6cd81655cbfd6473/warsh/';
-const SHELL = ['/', '/style.css?v=2.32.0', '/style2.css?v=2.1.0', '/theme.css?v=2.32.0', '/theme-c.css?v=2.32.0', '/design.css?v=2.32.0', '/theme-dark.css?v=2.32.0', '/design-dark.css?v=2.32.0', '/design.js?v=2.32.0', '/lock.js?v=2.32.0', '/app.js?v=2.32.0', '/adhkar.js?v=2.32.0', '/pagelayout.js?v=2.32.0', '/hifz.js?v=2.32.0', '/about.js?v=2.32.0', '/prayer.js?v=2.32.0', '/fajr.js?v=2.32.0', '/recite.js?v=2.32.0', '/offline.js?v=2.32.0', '/install.js?v=2.32.0', '/vendor/adhan-4.4.6.min.js', '/tajweed.js?v=2.32.0', '/ayah.js?v=2.32.0', '/tasmee.js?v=2.32.0', '/livetasmee.js?v=2.32.0', '/data/warsh2hafs.json', '/fonts/scheherazade-new-ar-700.woff2', '/fonts/scheherazade-new-ar-400.woff2', '/fonts/amiri-quran-ar-400.woff2', '/img/chinguetti-deco-v3.webp?v=2.32.0', '/manifest.json?v=2.32.0', '/data/meta.json', '/data/nav.json', '/data/pagemeta.json', '/data/warsh-lines.json', '/data/adhkar.json', '/icons/icon2-192.png?v=2.32.0', '/icons/icon2-512.png?v=2.32.0', '/icons/icon2-maskable-512.png?v=2.32.0', '/apple-touch-icon.png', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
+const SHELL = ['/', '/style.css?v=2.33.0', '/style2.css?v=2.1.0', '/theme.css?v=2.33.0', '/theme-c.css?v=2.33.0', '/design.css?v=2.33.0', '/theme-dark.css?v=2.33.0', '/design-dark.css?v=2.33.0', '/design.js?v=2.33.0', '/lock.js?v=2.33.0', '/app.js?v=2.33.0', '/adhkar.js?v=2.33.0', '/pagelayout.js?v=2.33.0', '/hifz.js?v=2.33.0', '/about.js?v=2.33.0', '/prayer.js?v=2.33.0', '/fajr.js?v=2.33.0', '/recite.js?v=2.33.0', '/offline.js?v=2.33.0', '/install.js?v=2.33.0', '/vendor/adhan-4.4.6.min.js', '/tajweed.js?v=2.33.0', '/ayah.js?v=2.33.0', '/tasmee.js?v=2.33.0', '/livetasmee.js?v=2.33.0', '/data/warsh2hafs.json', '/fonts/scheherazade-new-ar-700.woff2', '/fonts/scheherazade-new-ar-400.woff2', '/fonts/amiri-quran-ar-400.woff2', '/img/chinguetti-deco-v3.webp?v=2.33.0', '/manifest.json?v=2.33.0', '/data/meta.json', '/data/nav.json', '/data/pagemeta.json', '/data/warsh-lines.json', '/data/adhkar.json', '/icons/icon2-192.png?v=2.33.0', '/icons/icon2-512.png?v=2.33.0', '/icons/icon2-maskable-512.png?v=2.33.0', '/apple-touch-icon.png', '/fonts/tajawal-ar-400.woff2', '/fonts/tajawal-ar-700.woff2', '/fonts/tajawal-ar-800.woff2', '/fonts/tajawal-lat-400.woff2', '/fonts/tajawal-lat-700.woff2', '/fonts/tajawal-lat-800.woff2', '/fonts/amiri-400.woff2', '/fonts/amiri-700.woff2'];
 const REMOTE = ['/qd/warsh/font/warsh.10.woff2', '/qd/warsh/data/warshData_v10.json'];
+/* v2.33.0 — الخط ونص المصحف (نحو 3 م.ب) لا يتغيران بين الإصدارات : يُنقلان من المخزن السابق بدل تنزيلهما من جديد،
+   فلا يضيع المصحف دون اتصال بعد التحديث. وما نقص يُنزَّل بعد استقرار الصفحة (رسالة «warm»)، لا أثناء التفعيل الذي يوقف طلباتها. */
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
+    for (const u of REMOTE) { try { const m = await caches.match(u); if (m) await c.put(u, m); } catch (err) {} }
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const ks = await caches.keys();
     await Promise.all(ks.filter(k => k.startsWith('mk-') && k !== CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
-    const c = await caches.open(CACHE);
-    for (const u of REMOTE) { try { if (!(await c.match(u))) { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await c.put(u, r); } } catch (err) {} }
   })());
 });
+self.addEventListener('message', e => {
+  if (e.data !== 'warm') return;
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    for (const u of REMOTE) { try { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); } } catch (err) {} }
+  })());
+});
+/* v2.33.0 — فتح التطبيق : الشبكة أولا، فإن تأخرت 4 ثوانٍ أو ردّ الخادم بعطل (5xx) فُتحت النسخة المحفوظة.
+   ولا تُستبدل الصفحة المحفوظة برد الشبكة : كانت صفحة عطل واحدة تكفي لإفساد العمل دون اتصال. */
+const NAV_WAIT = 4000;
+async function openPage(req) {
+  const saved = async () => (await (await caches.open(CACHE)).match('/')) || null;
+  const net = fetch(req);
+  let t; const late = new Promise(res => { t = setTimeout(() => res('late'), NAV_WAIT); });
+  try {
+    const r = await Promise.race([net, late]); clearTimeout(t);
+    if (r === 'late') { net.catch(() => {}); return (await saved()) || net; }
+    return r.status >= 500 ? (await saved()) || r : r;
+  } catch (err) { clearTimeout(t); const m = await saved(); if (m) return m; throw err; }
+}
 /* v2.27.2 — التلاوات المحفوظة للاستماع دون اتصال : تُقرأ من «khatma-audio-v1»، مع إجابة طلب الأجزاء (Range) بـ 206 */
 const AUDIO_CACHE = 'khatma-audio-v1';
 const AUDIO_HOSTS = ['cdn.mp3quran.net', 'everyayah.com', 'www.mp3quran.net'];
@@ -37,10 +62,10 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (AUDIO_HOSTS.indexOf(u.hostname) >= 0) { e.respondWith(fromAudioCache(e.request).catch(() => fetch(e.request))); return; }
   const sameOrigin = u.origin === location.origin;
-  if (sameOrigin && u.pathname.indexOf('/_vercel/') === 0) return; /* v2.27.2 — الإحصاء لا يُخزَّن */
+  if (sameOrigin && (u.pathname.indexOf('/_vercel/') === 0 || u.pathname.indexOf('/api/') === 0 || u.pathname === '/sw.js')) return; /* v2.27.2 — الإحصاء لا يُخزَّن */
   if (!sameOrigin && !e.request.url.startsWith(CDN)) return;
   if (sameOrigin && e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put('/', cp)); return r; }).catch(() => caches.match('/')));
+    e.respondWith(openPage(e.request));
     return;
   }
   e.respondWith(caches.match(e.request, { ignoreVary: true }).then(m => m || fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return r; })));
