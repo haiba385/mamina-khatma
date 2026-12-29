@@ -117,17 +117,22 @@
     if (bn && !(now % 50)) this.cutChain(bn); return hit;
   };
   /* الحكم : الشبيه جدا يُحسب فورا. والأضعف يُحسب إن تتابع بطول متقارب (وهذا شأن الذكر لا الكلام)، فيُحسب ما تأخّر منه معه */
-  var STR = 1.2, RUN = 5, RUN2 = 4, REG = 1.5, GAP = 3, IVR = 1.6;
+  var STR = 1.2, RUN = 5, RUN2 = 4, REG = 1.5, GAP = 3, IVR = 1.6, EST = 1.5;
   Loop.prototype.vo = function (i) { var v = this.H[Math.max(0, i - this.h0)]; return v ? v.q : this.voiced; }; /* المسموع حتى هذا الإطار : الصمت بين مرتين لا يقطع التتابع، والكلام يقطعه */
   Loop.prototype.judge = function (bn) {
     var N = [], n = bn, me = this, hit = 0, i, Q = this.Q, need = this.sure >= 5 ? RUN2 : RUN; /* متى ثبت أنه يذكر، كفى تتابع أقصر */ for (; n && n.c > this.said; n = n.p) N.unshift(n);
     N.forEach(function (n) {
-      var o = { n: n.e - n.s + 1, s: n.s, e: n.e, d: n.d, ok: false, v0: me.vo(n.s), v1: me.vo(n.e) }, pv = Q[Q.length - 1]; Q.push(o); if (Q.length > 12) Q.shift(); me.log.push(o); if (me.log.length > 80) me.log.shift();
+      var o = { n: n.e - n.s + 1, s: n.s, e: n.e, d: n.d, ok: false, v0: me.vo(n.s), v1: me.vo(n.e) }, pv = Q[Q.length - 1]; Q.push(o); if (Q.length > 40) Q.shift(); me.log.push(o); if (me.log.length > 80) me.log.shift();
       var near = function (a, b) { return Math.max(a.n, b.n) < REG * Math.min(a.n, b.n) && b.v0 - a.v1 < GAP * Math.max(a.n, b.n) && b.s - a.e < 400; };
       o.k = pv && near(pv, o) ? pv.k + 1 : 1; o.iv = pv ? o.v1 - pv.v1 : 0; if (o.k > 2 && Math.max(o.iv, pv.iv) > IVR * Math.min(o.iv, pv.iv)) o.k = 2;
       if ((o.d < STR && o.n > me.M.n * 0.35) || o.k >= need) o.ok = true;
+      /* ثبت أنه يذكر : مرة شاذّة الطول لا تقطع العدّ، ما دام الفاصل قصيرا */
+      if (!o.ok && me.sure + hit >= 5 && me.ln && o.v0 - me.lv < EST * me.ln && o.s - me.le < 400 && Math.max(o.n, me.ln) < 2 * Math.min(o.n, me.ln)) o.ok = true;
+      if (o.ok) { me.ln = me.ln ? me.ln + (o.n - me.ln) * 0.2 : o.n; me.lv = o.v1; me.le = o.e; }
       if (o.ok) { hit++; if (o.k >= need) for (i = Q.length - 2; i >= 0 && i > Q.length - 1 - o.k; i--) if (!Q[i].ok) { Q[i].ok = true; hit++; } if (o.k >= 5 || o.d < STR) me.good = true; }
     });
+    /* لحظة الثبوت : ما سبق متصلا به وكان معلّقا يُحسب أيضا */
+    if (this.sure < 5 && this.sure + hit >= 5) for (i = Q.length - 2; i >= 0; i--) { var a = Q[i], b = Q[i + 1]; if (b.v0 - a.v1 > EST * this.ln || b.s - a.e > 400 || Math.max(a.n, this.ln) > 2 * Math.min(a.n, this.ln)) break; if (!a.ok) { a.ok = true; hit++; } }
     this.sure += hit; if (this.good) this.keep(bn); this.good = false; return hit;
   };
   Loop.prototype.cutChain = function (n) { for (var i = 0; n && i < 40; i++) n = n.p; if (n) n.p = null; };
@@ -171,5 +176,5 @@
     }).catch(function (e) { stop(); var n = e && e.name; st('err', n === 'NotAllowedError' || n === 'SecurityError' ? 'لم يُسمح بالميكروفون. اسمح به لهذا الموقع ثم أعد المحاولة.' : 'تعذّر فتح الميكروفون. ربما يستعمله تطبيق آخر.'); });
     return stop;
   }
-  G.__DT = { _k: function (o) { if (o.STR) STR = o.STR; if (o.RUN) RUN = o.RUN; if (o.RUN2) RUN2 = o.RUN2; if (o.REG) REG = o.REG; if (o.GAP) GAP = o.GAP; if (o.IVR) IVR = o.IVR; }, learn: learn, Counter: Counter, Loop: Loop, refit: refit, Feat: Feat, all: all, run: run, save: save, get: get, keys: keys, mic: mic };
+  G.__DT = { _k: function (o) { if (o.STR) STR = o.STR; if (o.RUN) RUN = o.RUN; if (o.RUN2) RUN2 = o.RUN2; if (o.REG) REG = o.REG; if (o.GAP) GAP = o.GAP; if (o.EST) EST = o.EST; if (o.IVR) IVR = o.IVR; }, learn: learn, Counter: Counter, Loop: Loop, refit: refit, Feat: Feat, all: all, run: run, save: save, get: get, keys: keys, mic: mic };
 })(typeof window !== 'undefined' ? window : globalThis);
