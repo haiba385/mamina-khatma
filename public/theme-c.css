@@ -165,7 +165,7 @@ body:not([data-tab="ward"]) .hijri{display:none!important}
 /* ===== v2.10.0 — photo de la mosquée (maquette ChatGPT transmise par Pr Ahmed) derrière le nom et le badge ===== */
 body[data-tab="ward"] .hdr::before{height:auto;bottom:34%;opacity:1;
   background:linear-gradient(270deg,rgba(247,245,240,.62) 0%,rgba(247,245,240,.25) 38%,rgba(247,245,240,0) 60%),
-             url("/img/chinguetti-deco-v3.webp?v=2.39.1") center top / cover no-repeat;
+             url("/img/chinguetti-deco-v3.webp?v=2.40.0") center top / cover no-repeat;
   -webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
 body[data-tab="ward"] .hdr h1{text-shadow:0 0 10px rgba(255,255,255,.95),0 0 3px rgba(255,255,255,.9),0 2px 3px rgba(185,140,50,.35)}
 body[data-tab="ward"] .hdr .sub{color:#2f4a3e!important;text-shadow:0 0 8px rgba(255,255,255,.95),0 0 2px #fff}
@@ -209,7 +209,7 @@ body[data-tab="ward"] .hdr .hijri{margin-top:46px!important}
 /* v2.10.3 — « عن التطبيق » : présentation ordonnée (héros, atouts en grille, mode d'emploi en volets) */
 .ab2{font-size:14.5px}
 .ab-hero{position:relative;border-radius:20px;overflow:hidden;min-height:150px;display:flex;align-items:flex-end;margin:-4px 0 10px;
-  background:linear-gradient(180deg,rgba(11,77,49,0) 25%,rgba(11,77,49,.85) 100%),url("/img/chinguetti-deco-v3.webp?v=2.39.1") center 30% / cover no-repeat;border:1.5px solid #e2bf63;box-shadow:0 6px 16px rgba(11,61,46,.2)}
+  background:linear-gradient(180deg,rgba(11,77,49,0) 25%,rgba(11,77,49,.85) 100%),url("/img/chinguetti-deco-v3.webp?v=2.40.0") center 30% / cover no-repeat;border:1.5px solid #e2bf63;box-shadow:0 6px 16px rgba(11,61,46,.2)}
 .ab-hero-t{padding:12px 16px;color:#fff;text-align:right;width:100%}
 .ab-hero-t h2{margin:0;font-family:"MKTitle","Amiri",serif;font-size:34px;line-height:1.15;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.45)}
 .ab-hero-t p{margin:2px 0 0;color:#f3e7c4;font-weight:700;font-size:13.5px;line-height:1.55;text-shadow:0 1px 3px rgba(0,0,0,.5)}
@@ -250,11 +250,11 @@ body[data-tab="ward"] .hdr::before{top:0!important;bottom:auto!important;height:
   -webkit-mask:linear-gradient(#000,transparent)!important;mask:linear-gradient(#000,transparent)!important}
 body[data-tab="ward"] .hdr::after{content:"";position:absolute;left:0;right:0;top:78px;height:min(45vw,280px);z-index:-1;pointer-events:none;
   background:radial-gradient(26% 46% at 77% 38%,rgba(255,206,120,.55) 0%,rgba(255,206,120,.18) 55%,rgba(255,206,120,0) 100%),
-             url("/img/chinguetti-deco-v3.webp?v=2.39.1") center top / 100% auto no-repeat}
+             url("/img/chinguetti-deco-v3.webp?v=2.40.0") center top / 100% auto no-repeat}
 body[data-tab="ward"] .hdr .hijri{margin-top:min(24vw,120px)!important;box-shadow:0 8px 22px rgba(60,35,10,.32)!important}
 @media (min-width:640px){body[data-tab="ward"] .hdr::after{background-size:auto,640px auto}}
 .ab-hero{min-height:190px;align-items:flex-start!important;
-  background:url("/img/chinguetti-deco-v3.webp?v=2.39.1") center bottom / 100% auto no-repeat,
+  background:url("/img/chinguetti-deco-v3.webp?v=2.40.0") center bottom / 100% auto no-repeat,
              radial-gradient(40% 60% at 76% 70%,rgba(255,206,120,.45),rgba(255,206,120,0) 70%),
              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e9cd85' stroke-opacity='.12' stroke-width='1'%3E%3Cpath d='M28 6l5.6 13.4L47 25l-13.4 5.6L28 44l-5.6-13.4L9 25l13.4-5.6z'/%3E%3C/g%3E%3C/svg%3E"),
              linear-gradient(180deg,#0e5c3c 0%,#14714a 55%,#e9d3a4 100%)!important}
@@ -1070,3 +1070,13 @@ html.dark .dv-btn{background:#182820;color:#cfebe3;border-color:#284333}
 .pt-row{display:flex;gap:12px;margin:14px 0}.pt-row>div{flex:1;text-align:center;border:1px solid var(--line,#d9cfb8);border-radius:16px;padding:12px 6px}.pt-row b{display:block;font-size:2.2em;line-height:1.3}.pt-row span{font-size:1.05em}
 .btn.pr-voice{display:flex;flex-direction:column;gap:2px;width:100%;margin:10px 0 12px;text-align:center}.pr-voice small{font-weight:400;opacity:.8}
 .pt-say{text-align:center;font-weight:600;min-height:1.8em}.pt-fix{display:flex;gap:8px;margin:0 0 12px}.pt-fix[hidden]{display:none}.pt-fix .btn{flex:1}
+
+/* v2.40.0 — «عن التطبيق» : بحث وفهرس وبطاقات الجديد */
+.ab-find{margin:14px 0 8px}.ab-find input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 16px;border-radius:14px;border:1px solid #d9cfb8;background:#fff;color:inherit}
+.ab-toc{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}.ab-toc::-webkit-scrollbar{display:none}.ab-toc .chip{flex:none}
+.ab-news{display:grid;gap:10px;margin:0 0 6px}.ab-nw{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:#f4eddc}
+.ab-nw-i{flex:none;width:40px;height:40px;border-radius:12px;background:#0b3d2e;color:#f3e3b8;display:grid;place-items:center}.ab-nw-i svg{width:22px;height:22px}.ab-nw b{display:block}.ab-nw small{display:block;line-height:1.75;margin:2px 0 0}.ab-nw .btn,.ab-q .btn{margin-top:10px}
+.about.searching>*{display:none}.about.searching>.ab-find,.about.searching>.ab-legend,.about.searching>details.ab-hit{display:block}
+.about.searching>.ab-toc{display:flex}.about.searching>.ab-news,.about.searching>.ab-grid,.about.searching>.ab-inst{display:grid}
+.about.searching .ab-nw:not(.ab-hit),.about.searching .ab-f:not(.ab-hit),.about.searching .ab-cat,.about.searching .ab-legend li:not(.ab-hit),.about.searching .ab-inst>div:not(.ab-hit),.about.searching .ab-acc:not(.ab-q):not(.ab-small) li:not(.ab-hit){display:none}
+.about [data-sec],.about #abQ{scroll-margin-top:84px}.about.searching>.ab-grid{grid-template-columns:1fr}.about .ab-q>p,.about .ab-small>p{padding-inline:14px}

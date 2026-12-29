@@ -265,6 +265,47 @@ def voice_print_counts(b):
       return [c(st(A,33,1)),c(st(A,33,.8)),c(st(B,33,1)),c(Float32Array.from({length:160000},()=>(R()-.5)*.1))]}""")
     assert isinstance(r, list), r; assert abs(r[0] - 33) <= 1 and abs(r[1] - 33) <= 4 and r[2] <= 3 and r[3] == 0, r
 
+@test
+def back_button_closes_one_layer(b):
+    # زرّ الرجوع (D19) : يغلق الشاشة العليا وحدها، ولا يُخرج من التطبيق
+    a = App(b); L = '__GUARD.layers()'; H = '__GUARD.have()'
+    def back(): a.js('history.back()'); a.p.wait_for_timeout(250); a.tick(1500); a.p.wait_for_timeout(150)
+    def settle(): a.tick(1500); a.p.wait_for_timeout(200); a.tick(600)
+    a.click('#tabbar [data-tab="adhkar"]'); settle(); a.click('#tabbar [data-tab="ward"]'); settle(); eq((a.js(L), a.js(H)), (0, 0), 'رجوع بالتبويب')
+    a.click('#btnRead'); settle(); a.js("__MK.openModal('x','<p>y</p>');document.body.click()"); settle(); eq((a.js(L), a.js(H)), (2, 2), 'شاشتان')
+    back(); eq((a.js('modal.hidden'), a.js('reader.hidden')), (True, False), 'أُغلقت النافذة وحدها')
+    back(); eq((a.js('reader.hidden'), a.js(H)), (True, 0), 'أُغلق المصحف'); assert a.p.url == BASE, a.p.url
+    a.click('#btnRead'); settle(); a.click('#rClose'); settle(); eq((a.js(L), a.js(H)), (0, 0), 'الإغلاق بالزرّ يحذف الخطوة')
+    a.click('#tabbar [data-tab="mushaf"]'); settle(); back(); eq(a.js("document.body.getAttribute('data-tab')"), 'ward', 'من تبويب إلى الورد'); eq(a.err, [], 'أخطاء')
+
+@test
+def second_window_refreshes_before_overwriting(b):
+    # نافذتان (D7) : ما سُجّل في إحداهما لا تمحوه الأخرى
+    a = App(b); q = a.c.new_page(); q.goto(BASE); q.wait_for_function('window.__MK&&window.__GUARD'); q.wait_for_timeout(500); q.evaluate('window.__old=1')
+    a.js("localStorage.setItem('mk_bookmarks', JSON.stringify([{p:5,s:2,a:30,t:1}]))"); q.wait_for_timeout(3500)
+    eq(q.evaluate('window.__old||0'), 0, 'أُعيد تحميل النافذة الأخرى'); eq(q.evaluate('__MK.S.bookmarks?__MK.S.bookmarks.length:1'), 1, 'العلامة')
+    q.evaluate("window.__old=1;__MK.openModal('x','y')"); a.js("localStorage.setItem('mk_notes','{}')"); q.wait_for_timeout(3000); eq(q.evaluate('window.__old||0'), 1, 'لا تحديث ونافذة مفتوحة')
+
+@test
+def hostile_backup_runs_nothing(b):
+    # نسخة احتياطية فيها شيفرة (D13) : لا تعمل، ونسخة سليمة تعود كما هي
+    X = '30<img src=x onerror="window.__x=1">'; N = {'2:20': {'x': 'قال “كذا” و"كذا" & \'هكذا\'', 'p': 5, 't': 1}}
+    d = {'mk_khatmas': json.dumps([{'id': 1766900000000, 'name': 'ختمة ' + X, 'days': X, 'start': X, 'completed': {}, 'read': []}]), 'mk_notes': json.dumps(N, ensure_ascii=False), 'mk_bookmarks': json.dumps([{'p': X, 's': X, 'a': X, 'n': X, 't': 1}]), 'mk_adk_custom': json.dumps([{'id': X, 't': X, 'n': X}]), 'mk_theme': X, 'mk_font': X, 'hijri_offset': X, 'archived_khatmas': json.dumps([{'id': X, 'name': X, 'days': X, 'hijriMonth': X, 'hijriYear': X, 'startDate': X, 'endDate': X, 'notes': X}])}
+    a = App(b); a.click('#btnSettings'); a.tick(400); a.js('t=>{bText.value=t}', json.dumps({'app': 'MAMINA-Khatma', 'data': d}, ensure_ascii=False)); a.click('#bImport'); a.tick(400); a.click('#cYes'); a.tick(900); a.p.wait_for_timeout(400); a.open()
+    for t in ('mushaf', 'hifz', 'adhkar', 'tasbih', 'ward'): a.click('#tabbar [data-tab="%s"]' % t); a.tick(300); a.p.wait_for_timeout(60)
+    a.js("()=>{var b=document.getElementById('btnArchive');if(b)b.click()}"); a.tick(300); a.p.wait_for_timeout(150)
+    eq(a.js('window.__x||0'), 0, 'لم تعمل الشيفرة'); eq(a.js("document.querySelectorAll('img[src=x]').length"), 0, 'لا وسم'); eq(a.ls('mk_notes'), N, 'الملاحظة كما كُتبت')
+
+@test
+def about_page_search_and_links(b):
+    a = App(b, init=SR); a.js("window.__ABOUT.open()"); a.tick(300)
+    F = "t=>{abQ.value=t;abQ.dispatchEvent(new Event('input'))}"; V = "[...document.querySelectorAll('.about .ab-hit')].filter(x=>x.offsetParent).length"
+    a.js(F, 'الميكروفون'); a.tick(300); assert a.js(V) >= 3, a.js(V); a.js(F, 'زعفران'); a.tick(300); eq(a.js(V), 0, 'لا نتيجة'); a.js(F, ''); a.tick(300); eq(a.js("document.querySelector('.about').classList.contains('searching')"), False, 'مسح البحث')
+    for t in ('new', 'easy', 'btn', 'feat', 'guide', 'faq', 'inst'): assert a.has('[data-sec="%s"]' % t), t
+    a.click('.ab-news [data-go="pray"]')
+    for _ in range(12): a.tick(300); a.p.wait_for_timeout(50)
+    assert a.has('#prVoiceB'), 'نافذة الصلاة'; eq(a.err, [], 'أخطاء')
+
 def one(name):
     f = next(x for x in T if x.__name__ == name)
     with sync_playwright() as pw:

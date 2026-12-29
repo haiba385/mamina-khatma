@@ -1,10 +1,10 @@
-/* MAMINA-Khatma v2.39.1
+/* MAMINA-Khatma v2.40.0
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.39.1';
-  var VERSION_DATE = '28/12/2026';
+  var VERSION = '2.40.0';
+  var VERSION_DATE = '29/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function vnewer(a, b) { a = vnum(a); b = vnum(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
@@ -1210,7 +1210,7 @@
 
   /* ---------- sauvegarde / restauration ---------- */
   var KEYS = ['completed_pages', 'cycle_start', 'archived_khatmas', 'hijri_offset', 'mk_log', 'mk_font', 'mk_bookmarks', 'mk_last', 'mk_night', 'mk_speed', 'mk_adhkar', 'mk_tasbih', 'mk_dua_fav', 'mk_dua_prog', 'mk_hifz', 'mk_read', 'mk_adk_custom', 'mk_qfont', 'mk_kh_active', 'mk_khatmas', 'mk_pt', 'mk_pin', 'mk_fajr', 'mk_cont', 'mk_crfs', 'mk_view', 'mk_turn', 'mk_ink', 'mk_theme', 'mk_tslog', 'mk_rec', 'mk_rec_log', 'mk_tsopt', 'mk_segnotes', 'mk_notes', 'mk_act',
-    /* v2.33.0 — إعدادات كانت لا تُنقل مع النسخة */ 'mk_pr_how', 'mk_pr_font', 'mk_pr_speed', 'mk_pr_rk', 'mk_pr_fat', 'mk_recite', 'mk_rc_gap', 'mk_rc_range', 'mk_rc_rate', 'mk_rc_rep', 'mk_rc_smooth', 'mk_rc_stop', 'mk_rc_unit', 'mk_tafsir', 'mk_tf_fs', 'mk_tf_speed', 'mk_lt_mode', 'mk_crspd'];
+    /* v2.33.0 — إعدادات كانت لا تُنقل مع النسخة */ 'mk_pr_how', 'mk_pr_font', 'mk_pr_speed', 'mk_pr_rk', 'mk_pr_fat', 'mk_recite', 'mk_rc_gap', 'mk_rc_range', 'mk_rc_rate', 'mk_rc_rep', 'mk_rc_smooth', 'mk_rc_stop', 'mk_rc_unit', 'mk_tafsir', 'mk_tf_fs', 'mk_tf_speed', 'mk_lt_mode', 'mk_crspd', 'mk_lt_eng'];
   /* المفاتيح التي قيمتها JSON : تُفحص قبل الاستعادة */
   var KJSON = { completed_pages: 'o', archived_khatmas: 'a', mk_log: 'o', mk_bookmarks: 'a', mk_adhkar: 'o', mk_tasbih: 'o', mk_hifz: 'o', mk_read: 'a', mk_adk_custom: 'a', mk_kh_active: 'o', mk_khatmas: 'a', mk_tslog: 'a', mk_rec: 'o', mk_rec_log: 'a', mk_notes: 'o', mk_act: 'o', mk_last: 'o' };
   /* v2.36.1 — مفاتيح الختمة تُستعاد معا : ما ينقص منها في الملف يُحذف من الهاتف، وإلا اختلطت ختمتان (الختمة الأصلية لا تكتب mk_kh_active) */
@@ -1221,6 +1221,15 @@
     var o = { app: 'MAMINA-Khatma', version: VERSION, exportedAt: new Date().toISOString(), data: data }; if (exact === true) o.exact = 1;
     return JSON.stringify(o);
   }
+  /* v2.40.0 — نسخة وصلت من غيرك قد تحمل شيفرة مكان رقم أو اسم : تُنزع علامات الوسوم من كل النصوص، وعلامات التنصيص مما ليس نصا كتبه المستخدم */
+  var FREE = /^(name|n|t|x|txt|text|title|note|label|lbl|ref|src|v|d)$/;
+  function clean(v, k) {
+    if (typeof v === 'string') { v = v.replace(/</g, '‹').replace(/>/g, '›'); return FREE.test(k || '') ? v : v.replace(/["'`]/g, ''); }
+    if (Array.isArray(v)) return v.map(function (x) { return clean(x, k); });
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (q) { if (q === '__proto__') return; o[q.replace(/[<>"'`]/g, '')] = clean(v[q], q); }); return o; }
+    return v;
+  }
+  function cleanRaw(s) { var t = String(s), v; if (/^\s*[\[{]/.test(t)) { try { v = JSON.parse(t); return JSON.stringify(clean(v, '')); } catch (e) { } } return t.replace(/[<>"'`]/g, ''); }
   function importData(txt) {
     var raw = String(txt || ''), o = null;
     /* tolérance : BOM, espaces, texte autour (message WhatsApp, note), guillemets typographiques */
@@ -1236,11 +1245,12 @@
     try {
       Object.keys(KJSON).forEach(function (k) { if (d[k] == null) return; var v = JSON.parse(d[k]); if (v == null) return; if (typeof v !== 'object' || Array.isArray(v) !== (KJSON[k] === 'a')) throw 0; });
     } catch (e) { toast('بيانات النسخة تالفة', 'error'); return; }
+    var mine = o.exact === 1 && txt === LS.get('mk_before_import'); /* لقطة صنعها التطبيق نفسه : تعود كما كانت حرفا حرفا */
     confirmBox('استبدال البيانات الحالية بالنسخة المؤرخة ' + String(o.exportedAt || '').slice(0, 10) + '؟ (تُحفظ نسخة من البيانات الحالية قبل الاستبدال)', function () {
       LS.set('mk_before_import', exportData(true));
       var kh = d.completed_pages != null || d.cycle_start != null;
       KEYS.forEach(function (k) {
-        if (d[k] != null) LS.set(k, String(d[k]));
+        if (d[k] != null) LS.set(k, mine ? String(d[k]) : cleanRaw(d[k]));
         else if (o.exact === 1 || (kh && KHKEYS.indexOf(k) >= 0)) { try { localStorage.removeItem(k); } catch (e) { } }
       });
       toast('تمت الاستعادة'); setTimeout(function () { location.reload(); }, 600);
