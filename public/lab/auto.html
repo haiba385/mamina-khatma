@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ar" dir="ltr"><head><meta charset="UTF-8"><meta name="robots" content="noindex"><title>auto test</title></head><body>
-<pre id="o">running…</pre><iframe id="f" aria-hidden="true" style="width:390px;height:700px;border:0;position:absolute;left:0;top:2000px"></iframe>
+<pre id="o">running…</pre><button id="tapb">tap here</button><iframe id="f" allow="microphone;autoplay" aria-hidden="true" style="width:390px;height:700px;border:0;position:absolute;left:0;top:2000px"></iframe>
 <script>
 /* فحص آلي للتسميع المباشر بتلاوة مسجّلة : ?clip=002006,002007&page=3 */
 (async function () {
@@ -8,7 +8,13 @@
   var keep = localStorage.getItem('mk_lt_eng');
   try {
     localStorage.setItem('mk_lock_ask', 'never'); localStorage.setItem('mk_welcomed', '1');
-    for (var rg of await navigator.serviceWorker.getRegistrations()) await rg.unregister(); for (var ck of await caches.keys()) if (/^mk-/.test(ck)) await caches.delete(ck); /* لا نسخة قديمة من المخزن */ f.src = '/?qeclip=' + clip + (P.get('src') ? '&qert=1' : ''); await new Promise(function (r) { f.onload = r; }); await W(1500); var w = f.contentWindow, d = w.document;
+    for (var rg of await navigator.serviceWorker.getRegistrations()) await rg.unregister(); for (var ck of await caches.keys()) if (/^mk-/.test(ck)) await caches.delete(ck); /* لا نسخة قديمة من المخزن */ f.src = '/?qeclip=' + clip + (P.get('src') ? '&qert=1' : ''); await new Promise(function (r) { f.onload = r; }); await W(1500); if (P.get('mic')) { o.textContent = 'TAP'; await Promise.race([new Promise(function (r) { addEventListener('click', r, { once: true }); }), W(30000)]); } var w = f.contentWindow, d = w.document;
+    /* mic=1 : ميكروفون وهمي يعزف التلاوة، فيمرّ الصوت بالطريق الحقيقي كله (getUserMedia ← المحرّك) */
+    if (P.get('mic')) {
+      w.__QE._clips(null); var lvl = +P.get('gain') || 1, rate = +P.get('rate') || 48000, urls = clip.split(',').map(function (x) { return 'https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/' + x + '.mp3'; }), bufs = [];
+      for (var u of urls) bufs.push(await (await fetch(u)).arrayBuffer());
+      w.navigator.mediaDevices.getUserMedia = async function () { var c = new w.AudioContext({ sampleRate: rate }); await Promise.race([c.resume(), W(800)]); var ds = c.createMediaStreamDestination(), at = c.currentTime + 1.5, g = c.createGain(); g.gain.value = lvl; g.connect(ds); for (var b of bufs) { var ab = await c.decodeAudioData(b.slice(0)), n = c.createBufferSource(); n.buffer = ab; n.connect(g); n.start(at); at += ab.duration; } w.__FM = { c: c, s: ds.stream }; return ds.stream; };
+    }
     w.__QE.use(true); await w.__QE.load();
     /* src=91#0-2350*8,sil:500,q001001 : رقم = تسجيل حصن المسلم، q = آية بتلاوة ورش، ومعه #بداية-نهاية بالميلي ثانية و*التكرار */
     var clips = function () { var r = []; P.get('src').split(',').forEach(function (u) { var m = /^(?:sil:(\d+)|([qh]?)([\d]+)(#[\d-]+)?)(?:\*(\d+))?$/.exec(u); if (!m) return; for (var i = 0; i < (+m[5] || 1); i++) r.push(m[1] ? 'sil:' + m[1] : (m[2] ? 'https://everyayah.com/data/' + (m[2] === 'h' ? 'Husary_128kbps/' : 'warsh/warsh_ibrahim_aldosary_128kbps/') : 'https://www.hisnmuslim.com/audio/ar/') + m[3] + '.mp3' + (m[4] || '')); }); return r; };
@@ -26,7 +32,7 @@
     }
     w.__MK.openPage(page); await W(2500);
     d.getElementById('rLive').click(); await W(300); d.getElementById('rLtGo').click(); var st, still = 0, last = '';
-    for (var i = 0; i < 240 && still < 25; i++) { await W(1000); st = w.__LIVETS._state(); var k = st.q + ''; still = k === last ? still + 1 : 0; last = k; if (!st.on && i > 8) break; o.textContent = 'q ' + st.q + '/' + st.n + ' on ' + st.on; }
+    for (var i = 0; i < 240 && still < 25; i++) { await W(1000); st = w.__LIVETS._state(); var k = st.q + ''; still = k === last ? still + 1 : 0; last = k; if (!st.on && i > 8) break; o.textContent = 'q ' + st.q + '/' + st.n + ' on ' + st.on + (w.__FM ? ' ctx ' + w.__FM.c.state + ' ' + w.__FM.c.currentTime.toFixed(1) : ''); }
     var t = function (c) { return [].map.call(d.querySelectorAll('#rBody .' + c), function (e) { return e.textContent; }).join(' '); }, L = w.__LIVETS, r = L.ref(Math.max(0, L.pos() - 1));
     var rev = [].filter.call(d.querySelectorAll('#rBody .mw.rev'), function (e) { return 1; }).length;
     o.textContent = 'DONE q ' + st.q + ' last ' + (r ? r.k + ' ' + r.w : '-') + ' revealed ' + rev + '\nred: ' + t('t-miss') + '\norange: ' + t('t-hint') + '\ngrey: ' + t('t-soft') + '\n' + L.report().split('\n').filter(function (x) { return !/ res /.test(x) || Math.random() < 0.25; }).slice(2).join('\n');
