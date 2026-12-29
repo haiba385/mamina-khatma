@@ -1,0 +1,7 @@
+const src=require('fs').readFileSync('noise.cjs','utf8').split("const V=")[0];eval(src.replace(/\bconst /g,'var ').replace(/\blet /g,'var '));
+var pos=[],neg=[];__DT._sp.th=__DT._sp.tha=99;__DT._sp.rev=__DT._sp.riv=99;
+for(const [nk,db] of [['quiet',0],['fan',12],['tv',16],['street',16]])for(const s of[0,1,2,3]){const st={K:__DT.learnP(mix(rd(`pr/H_takbir_${s}_L`),nk,db),5).M,A:__DT.learnP(mix(rd(`pr/H_amin_${s}_L`),nk,db),5).M};
+ const go=f=>{const r=[],p=new __DT.Spot(st,(k,z)=>{const S=p.S.find(q=>q.k===z.k);z.c=z.d*S.self;z.self=S.self;r.push(z)}),x=mix(rd('pr/'+f),nk,db);for(let i=0;i<x.length;i+=1280)p.push(x.subarray(i,i+1280));return r};
+ for(const [k,e] of [['takbir','K'],['amin','A']])for(const w of['near'])go(`H_${k}_${w}_T`).forEach(z=>pos.push({...z,e,nk}));go('H_ay').forEach(z=>neg.push({...z,nk}))}
+const np=16*40;console.log('self K',[...new Set(pos.filter(z=>z.k==='K').map(z=>z.self.toFixed(2)))].join(' '),'A',[...new Set(pos.filter(z=>z.k==='A').map(z=>z.self.toFixed(2)))].join(' '));
+for(const k of['K','A']){console.log(k);for(const fl of[.8,1.6,2.0,2.4])for(const th of[1.0,1.15,1.3,1.45])for(const [rv,ri] of [[.86,.92],[.8,.88]]){const t=z=>z.k===k&&z.c/Math.max(fl,z.self)<th&&z.r<rv&&z.s<ri;const p=pos.filter(z=>z.e===k&&t(z)).length/np,n=neg.filter(t).length/neg.length;if(p>.7&&n<.12)console.log(` floor ${fl} th ${th} rev ${rv} riv ${ri}: hit ${(p*100).toFixed(0)}% false ${(n*100).toFixed(1)}%`)}}

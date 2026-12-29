@@ -162,27 +162,52 @@
   /* ===== ألفاظ منفردة (v2.39.0، 29/12/2026 15:09 : «أن يتعلم وضع الصلاة الله أكبر وآمين بصوتي») =====
      التكبير و«آمين» يُقالان مرة واحدة بين سكتتين، لا تكرارا متصلا. فيُقطع الصوت عند السكتات، وتُقارن القطعة كلها، من أولها إلى آخرها، بما تعلّمه.
      وتُرفض إن كانت أقرب إلى لفظ آخر، أو إلى النموذج معكوسا، أو لم تشبهه كما تشبه المرات الخمس بعضها بعضا : فالآية القصيرة ليست تكبيرا. */
-  var SP = { th: 1.55, tha: 1.46, hang: 15, riv: 0.92, rev: 0.86, lo: 0.5, hi: 2.1 };
+  var SP = { th: 1.3, riv: 0.92, rev: 0.86, sth: 1.15, sriv: 0.88, srev: 0.8, lo: 0.5, hi: 2.1 };
   function whole(U, T, mu, mt) {
     var n = T.length, L = U.length, D = new Float32Array(n).fill(1e9), i, a;
     for (i = 0; i < L; i++) { var p1 = i ? 1e9 : 0, p2 = 1e9; for (a = 0; a < n; a++) { var od = D[a], x = p1; if (od + HP < x) x = od + HP; if (p2 + SKP < x) x = p2 + SKP; D[a] = x + d2(U[i], T[a], mu, mt); p2 = p1; p1 = od; if (!i && a < 2) p1 = a + 1; } }
     return Math.min(D[n - 1], D[n - 2] + 1, D[n - 3] + 2) / L;
   }
   /* sets : { اسم: نموذج }، ear(اسم، تفاصيل) */
-  function Spot(sets, ear) {
-    var me = this; this.ear = ear; this.F = new Feat(); this.U = []; this.q = 0; this.np = 0; this.pk = 3; this.t = 0; this.S = []; this.last = null;
+  function Spot(sets, ear, o) {
+    var me = this; this.strict = o && o.strict || function () { return false; }; /* أثناء قراءة الورد : حدود أشدّ */ this.neg = sets.N ? { t: sets.N.t, m: sets.N.m } : { t: [], m: null }; this.sets = sets; this.ear = ear; this.F = new Feat(); this.U = []; this.q = 0; this.np = 0; this.pk = 3; this.t = 0; this.S = []; this.last = null;
     Object.keys(sets).forEach(function (k) {
-      var M = sets[k]; if (!M) return; var all = [], T = M.t.slice(0, 9); T.forEach(function (a, i) { T.forEach(function (b, j) { if (i !== j) all.push(whole(a, b, M.m, M.m)); }); }); all.sort(function (x, y) { return x - y; });
+      var M = sets[k]; if (!M || k === 'N') return; var all = [], T = M.t.slice(0, 12); T.forEach(function (a, i) { T.forEach(function (b, j) { if (i !== j) all.push(whole(a, b, M.m, M.m)); }); }); all.sort(function (x, y) { return x - y; });
       var W = T.slice(); T.slice(0, 3).forEach(function (f) { W.push(warp(f, 0.72), warp(f, 1.35)); });
       me.S.push({ k: k, M: M, T: W, R: T.slice(0, 3).map(function (f) { return f.slice().reverse(); }), self: Math.max(0.8, all.length ? all[Math.floor(all.length * 0.5)] : M.lo), m: Float32Array.from(M.m), n: M.n });
     });
   }
+  /* v2.39.1 (29/12/2026 16:51 : «لا تعمل») — كان يُنتظر سكوت تام بعد اللفظ، فلا يُحكم أبدا في غرفة فيها مروحة أو تلفاز.
+     صار الحدّ نسبيا : بين ضجيج الغرفة في الثواني الأخيرة وأعلى اللفظ نفسه. والتعلّم والكشف يقطعان بالقاطع نفسه */
+  var SG = { on: 1.1, end: 0.38, deep: 4, hang: 13, win: 300, max: 400 };
+  function Seg(cb) { this.cb = cb; this.R = []; this.fl = null; this.U = []; this.pre = []; this.P = 0; this.q = 0; this.e = null; this.t = 0; }
+  Seg.prototype.frame = function (v) {
+    var x = this.e = this.e == null ? v.lv : this.e + (v.lv - this.e) * 0.5; if (v.lv < -14) x = this.e = -14; this.t++; this.R.push(x); if (this.R.length > SG.win) this.R.shift();
+    if (this.t % 10 === 0 || this.fl == null) { var s = this.R.slice().sort(function (a, b) { return a - b; }); this.fl = s[Math.floor(s.length * 0.12)]; }
+    if (!this.U.length) { if (x < this.fl + SG.on || this.t < 12) { this.pre.push(v); if (this.pre.length > 6) this.pre.shift(); return; } this.U = this.pre.concat([v]); this.E = this.pre.map(function (w) { return w.lv; }).concat([x]); this.pre = []; this.P = x; this.q = 0; return; }
+    this.U.push(v); this.E.push(x); if (x > this.P) this.P = x; var th = this.thr(); if (x < th) this.q++; else this.q = 0;
+    if (this.q >= SG.hang) this.close(); else if (this.U.length > SG.max) { this.U = this.U.slice(-SG.max); this.E = this.E.slice(-SG.max); this.long = true; this.P = Math.max.apply(0, this.E.slice(-100)); }
+  };
+  Seg.prototype.thr = function () { return Math.max(this.fl + SG.end * (this.P - this.fl), this.P - SG.deep); };
+  Seg.prototype.close = function () {
+    var U = this.U, E = this.E, th = this.thr(), a = 0, b = U.length - 1, lg = this.long, P = this.P, fl = this.fl; this.U = []; this.E = []; this.long = false; this.q = 0; if (P - fl < SG.on) return;
+    while (a < b && E[a] < th) a++; while (b > a && E[b] < th) b--; if (b - a >= 9) this.cb(U.slice(a, b + 1), { long: lg, P: P, fl: fl });
+  };
+  Seg.prototype.flush = function () { if (this.U.length) this.close(); };
+  /* تعلّم لفظ منفرد : القطع المتشابهة أكثر من غيرها، ويُترك ما شذّ عنها (سعال، كلام، باب) */
+  function learnP(x, NR) {
+    var F = all(x), S = [], g = new Seg(function (U, o) { if (!o.long) S.push({ u: U, P: o.P, fl: o.fl }); }); F.forEach(function (v) { g.frame(v); }); g.flush(); var pk = 0; F.forEach(function (v) { pk = Math.max(pk, v[NC]); });
+    if (S.length < 3) return { err: S.length ? 'count' : 'short', snr: pk, got: S.length }; var top = Math.max.apply(0, S.map(function (o) { return o.P; })); S = S.filter(function (o) { return o.P > top - 2.6; }); if (S.length < 3) return { err: 'count', snr: pk, got: S.length }; if (S.length > 14) return { err: 'count', snr: pk, got: S.length };
+    var m = meanOf([].concat.apply([], S.map(function (o) { return o.u; }))), n = S.length, D = S.map(function (a) { return S.map(function (b) { return a === b ? 0 : (whole(a.u, b.u, m, m) + whole(b.u, a.u, m, m)) / 2; }); }), best = null;
+    D.forEach(function (r, i) { var o = r.map(function (d, j) { return [d, j]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, Math.min(n, NR)), c = o.reduce(function (s, e) { return s + e[0]; }, 0) / o.length; if (!best || c < best.c) best = { c: c, o: o }; });
+    var md = best.o[Math.floor(best.o.length / 2)][0], K = best.o.filter(function (e) { return e[0] <= Math.max(md * 1.6, 1.5); }).map(function (e) { return S[e[1]]; }); if (K.length < 3) return { err: 'count', snr: pk, got: K.length };
+    var T = K.map(function (o) { return o.u; }), ln = T.map(function (t) { return t.length; }), va = 0, vp = 0; T.forEach(function (f) { f.forEach(function (v) { va++; if (v.per > PV) vp++; }); });
+    var con = Math.min.apply(0, K.map(function (o) { return o.P - o.fl; })); return { M: { t: T, m: m, n: ln.reduce(function (a, b) { return a + b; }, 0) / ln.length, lo: Math.max(0.8, best.c), hi: 9, th: 9, vf: vp / va }, snr: con / 0.9, got: K.length };
+  }
   Spot.prototype.push = function (x) { var me = this; this.F.push(x).forEach(function (v) { me.frame(v); }); };
   Spot.prototype.frame = function (v) {
-    this.t++; this.pk = Math.max(v[NC], this.pk * 0.9996); this.np = v.per > PV ? 0 : this.np + 1; var sil = v[NC] < Math.max(0.6, this.pk * 0.25) || this.np > 25, me = this;
-    if (!sil && this.np < 8) this.S.forEach(function (s) { for (var k = 0; k < NC; k++) s.m[k] += (v[k] - s.m[k]) * 0.002; });
-    if (this.U.length || !sil) this.U.push(v); if (!sil) this.q = 0; else if (this.U.length && ++this.q >= SP.hang) { var U = trim(this.U.slice(0, this.U.length - this.q)); this.U = []; this.q = 0; this.judge(U); }
-    if (this.U.length > 400) { this.U = this.U.slice(-400); this.long = true; } /* قراءة طويلة متصلة : ليست لفظا منفردا */
+    var me = this; this.t++; if (!this.sg) this.sg = new Seg(function (U, o) { me.long = o.long; me.judge(U); });
+    this.sg.frame(v); if (this.sg.U.length && v.per > PV) this.S.forEach(function (s) { for (var k = 0; k < NC; k++) s.m[k] += (v[k] - s.m[k]) * 0.002; });
   };
   Spot.prototype.judge = function (U) {
     var L = U.length, me = this, vf = 0, best = null, sec = 1e9, long = this.long; this.long = false; if (L < 10 || long) return; U.forEach(function (v) { if (v.per > PV) vf++; }); vf /= L; var o = { n: L, vf: vf, t: this.t };
@@ -190,8 +215,16 @@
       if (L < s.n * SP.lo || L > s.n * SP.hi || vf < 0.35 * (s.M.vf == null ? 0.7 : s.M.vf)) return; var c = Math.min.apply(0, s.T.map(function (f) { return whole(U, f, s.m, s.M.m); })), r = Math.min.apply(0, s.R.map(function (f) { return whole(U, f, s.m, s.M.m); })), d = c / s.self;
       o[s.k] = d; if (!best || c < best.c) { if (best) sec = best.c; best = { k: s.k, c: c, d: d, r: r }; } else sec = Math.min(sec, c);
     });
-    if (!best) return; o.k = best.k; o.d = best.d; o.r = best.c / best.r; o.s = best.c / sec; o.ok = best.d < (best.k === 'A' ? SP.tha : SP.th) && o.r < SP.rev && o.s < SP.riv; this.last = o; this.ear(o.ok ? best.k : null, o);
+    if (!best) { o.r = o.s = 9; this.last = { u: U, o: o }; if (L > 14 && vf > 0.2) this.ear(null, o); return; } o.k = best.k; o.d = best.d; o.r = best.c / best.r; o.s = best.c / sec; var st = this.strict(), s0 = this.S.filter(function (s) { return s.k === best.k; })[0]; o.ok = best.d < (st ? SP.sth : SP.th) && o.r < (st ? SP.srev : SP.rev) && o.s < (st ? SP.sriv : SP.riv);
+    if (o.ok && this.neg.t.length) { var cn = Math.min.apply(0, this.neg.t.map(function (f) { return L > f.length * 2 || f.length > L * 2 ? 1e9 : whole(U, f, s0.m, me.neg.m); })); o.g = best.c / cn; if (o.g > 0.97) o.ok = false; } this.last = { u: U, o: o }; this.ear(o.ok ? best.k : null, o);
   };
+  /* تصحيح المستخدم في شاشة التجربة : اللفظ الأخير يُضاف نموذجا لما قاله (K أو A)، أو لما ليس منهما (N) */
+  Spot.prototype.teach = function (k) {
+    var l = this.last, M, s; if (!l || l.done) return null; l.done = true; s = this.S.filter(function (x) { return x.k === (k === 'N' ? l.o.k : k); })[0] || this.S[0]; if (!s) return null; var to = k === 'N' ? this.neg.m || s.M.m : s.M.m, U = l.u.slice(0, 200).map(function (v) { var u = Float32Array.from(v); for (var i = 0; i < NC; i++) u[i] += to[i] - s.m[i]; return u; });
+    if (k === 'N') { this.neg.m = to; this.neg.t = [U].concat(this.neg.t).slice(0, 8); return { t: this.neg.t, m: to, n: U.length, lo: 1, hi: 9, th: 9, vf: null }; }
+    M = s.M; M.t = [U].concat(M.t).slice(0, 12); M.n = M.t.reduce(function (a, f) { return a + f.length; }, 0) / M.t.length; s.T.unshift(U); s.n = M.n; return M;
+  };
+  Spot.prototype.level = function () { var g = this.sg; return !g || g.e == null || g.fl == null ? 0 : Math.max(0, Math.min(1, (g.e - g.fl) / 5)); };
   /* ===== الحفظ : أرقام صحيحة صغيرة، لا تسجيل صوتي ===== */
   var K = 'mk_dv_tpl';
   function box() { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } }
@@ -203,5 +236,5 @@
     var L = G.__LIVETS, m = G.__MIC.open({ data: cb, log: L && L.log, on: function () { st('on'); }, silent: function (end) { st(end ? 'silent' : 'retry', end ? G.__MIC.help() : 'لا يصل صوت بعد… يجرّب طريقة أخرى'); }, lost: function () { st('lost'); },
       error: function (n) { st('err', n === 'NotAllowedError' || n === 'SecurityError' ? 'لم يُسمح بالميكروفون. اسمح به لهذا الموقع ثم أعد المحاولة.' : n === 'Unsupported' ? 'الميكروفون غير متاح في هذا المتصفح.' : 'تعذّر فتح الميكروفون. ربما يستعمله تطبيق آخر.'); } }); return m.stop;
   }
-  G.__DT = { _k: function (o) { if (o.STR) STR = o.STR; if (o.STR2) STR2 = o.STR2;  if (o.RUN) RUN = o.RUN; if (o.RUN2) RUN2 = o.RUN2; if (o.REG) REG = o.REG; if (o.GAP) GAP = o.GAP; if (o.EST) EST = o.EST; if (o.VMIN != null) VMIN = o.VMIN; if (o.LDB) LDB = o.LDB; if (o.AN != null) AN = o.AN; if (o.IVR) IVR = o.IVR; }, learn: learn, Counter: Counter, Loop: Loop, Spot: Spot, _sp: SP, refit: refit, Feat: Feat, all: all, run: run, save: save, get: get, keys: keys, mic: mic };
+  G.__DT = { _k: function (o) { if (o.STR) STR = o.STR; if (o.STR2) STR2 = o.STR2;  if (o.RUN) RUN = o.RUN; if (o.RUN2) RUN2 = o.RUN2; if (o.REG) REG = o.REG; if (o.GAP) GAP = o.GAP; if (o.EST) EST = o.EST; if (o.VMIN != null) VMIN = o.VMIN; if (o.LDB) LDB = o.LDB; if (o.AN != null) AN = o.AN; if (o.IVR) IVR = o.IVR; }, learn: learn, Counter: Counter, Loop: Loop, Spot: Spot, learnP: learnP, _sp: SP, _sg: SG, refit: refit, Feat: Feat, all: all, run: run, save: save, get: get, keys: keys, mic: mic };
 })(typeof window !== 'undefined' ? window : globalThis);

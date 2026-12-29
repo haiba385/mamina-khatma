@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.39.0
+/* MAMINA-Khatma v2.39.1
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.39.0';
+  var VERSION = '2.39.1';
   var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -1756,7 +1756,7 @@
     if (PR.st === 'off') return; var st = PR.st; PR.lis = 'on'; PR.heard = k === 'K' ? 'الله أكبر' : 'آمين'; prGot({ k: k === 'A' ? 'A' : PR.phase === 'read' ? 'P' : 'K', i: Infinity }, 'v');
     if (PR.st !== 'off' && PR.st !== st && window.__QE) window.__QE.renew(); if (PR.st === 'wait') prPaint();
   }
-  function prEarOn(on) { var Q = window.__QE, sp = on && Q && window.__LIVETS.wantQ() && window.__PV ? window.__PV.spot(prEar) : null; if (Q && Q.setEar) Q.setEar(sp ? function (x) { sp.push(x); } : null); }
+  function prEarOn(on) { var Q = window.__QE, sp = on && Q && window.__LIVETS.wantQ() && window.__PV ? window.__PV.spot(prEar, function () { return PR.phase === 'read'; }) : null; if (Q && Q.setEar) Q.setEar(sp ? function (x) { sp.push(x); } : null); }
   /* أمر سُمع */
   function prOn(e) {
     var tk = PR.how === 'takbir', p = PR.phase, k = e.k, now = Date.now();
