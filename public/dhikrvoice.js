@@ -122,15 +122,35 @@
       if (rv && rv.add >= 3 && (n || now - lastHit > 3000)) { var a = rv.add; rv.add = 0; lastHit = now; C.change(rv.key); total += a; C.count(a); if (C) say(); }
     } };
   }
+  /* v2.38.0 (29/12/2026 00:31 : «سبّحت 33 وحسب 7») — العدّ المتصل : الذكر المختار وحده، ثم «كم قلت؟» فيتعلّم من التصحيح */
+  var ask = null;
   function runT(cfg) {
     var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; total = 0; say('يشغّل الميكروفون…'); C.state(true); L.logStart('dhikr-voice');
-    TX = tuned(function (it) { var c = C; stop(); MK.toast('هذا الذكر لم يتعلّمه التطبيق بصوتك بعد'); train(c); });
+    var cur = null; TX = { push: function (x) {
+      if (!C) return; var it = C.items()[0]; if (!it) return; var p = letters(it.text);
+      if (!cur || cur.p !== p) { var M = DT.get(p); if (!M) { var c = C; ask = null; stop(); MK.toast('هذا الذكر لم يتعلّمه التطبيق بصوتك بعد'); train(c); return; } cur = ask = { p: p, l: new DT.Loop(M), n: 0, cfg: C, text: it.text }; }
+      var n = cur.l.push(x); if (n) { cur.n += n; total += n; C.count(n); if (C) say(); }
+    } };
     stopF = DT.mic(TX.push, function (s, msg) { if (!C) return; if (s === 'on') say(); else if (s === 'lost') say('انقطع الميكروفون… يعيد الاستماع', true); else { MK.toast(msg, 'error'); stop(); } }); lock();
+  }
+  function trace(a, nr) { if (window.__LIVETS.log) window.__LIVETS.log('loop', 'said ' + (nr == null ? '?' : nr) + ' got ' + a.n + ' path ' + a.l.said + ' voiced ' + a.l.voiced + '/' + a.l.now + ' n' + Math.round(a.l.M.n) + ' lo' + a.l.M.lo.toFixed(2) + ' g' + a.l.gb + ' | ' + a.l.log.map(function (o) { return o.n + ':' + o.d.toFixed(1) + (o.ok ? '' : 'x'); }).join(' ')); }
+  function askCount() {
+    var a = ask, ok = MK.LS.get('mk_dv_good') || '', L = window.__LIVETS; ask = null; if (!a || a.l.voiced < 100) return; trace(a); if (ok.split('|').filter(function (k) { return k === a.p; }).length >= 2) return;
+    MK.openModal('🎙 كم قلت؟', '<p style="text-align:center">حسب التطبيق <b>' + a.n + '</b>. هل العدد صحيح؟</p><button class="btn primary" id="dcOk" style="width:100%">✓ نعم، صحيح</button><p style="margin:16px 0 6px">إن كان خطأ فاكتب ما قلته فعلا، ليصحّح العدد ويتعلّم من ذكرك نفسه:</p><div style="display:flex;gap:8px"><input id="dcN" type="number" inputmode="numeric" min="1" max="999" placeholder="مثلا 33" aria-label="العدد الذي قلته" style="flex:1;min-width:0;font-size:1.1em;text-align:center"><button class="btn primary" id="dcFix">صحّح وتعلّم</button></div><p class="note" id="dcS">إن لم تكن متأكدا من العدد فأغلق النافذة.</p>' + L.reportBtn());
+    $('dcOk').onclick = function () { MK.LS.set('mk_dv_good', ok + '|' + a.p); MK.closeModal(); };
+    $('dcFix').onclick = function () {
+      var nr = Math.round(+$('dcN').value), S = $('dcS'), b = $('dcFix'); if (!(nr >= 1 && nr <= 999)) { S.textContent = 'اكتب العدد أولا.'; return; } b.disabled = true; $('dcOk').hidden = true; trace(a, nr); S.textContent = 'لحظة… يتعلّم من ذكرك';
+      setTimeout(function () {
+        var r = null, d = nr - a.n; if (nr >= 5 && nr <= 200 && !a.l.h0) try { r = DT.refit(a.l.M, a.l.H, nr); } catch (e) { L.log('refit', String(e)); }
+        var good = r && r.e <= Math.max(1, nr * 0.1) && DT.save(a.p, r.M); L.log('refit', r ? r.n + '/' + nr + ' g' + r.g : 'none'); if (d > 0) a.cfg.count(d); if (!$('dcS')) return;
+        S.innerHTML = (good ? '<b>✓ تعلّم من ذكرك.</b> جرّب العدّ مرة أخرى.' : nr < 5 || nr > 200 || a.l.h0 ? 'صُحّح العدد. وللتعلّم يلزم ما بين 5 و200 مرة في جلسة لا تتجاوز خمس دقائق.' : 'لم يستطع مطابقة هذا العدد بما سمعه. أعد التعلّم من زرّ الخيارات بجانب «عدّ بالصوت»، أو انسخ التقرير أدناه.') + (d > 0 ? ' وأضيف ' + d + ' إلى العدّاد.' : d < 0 ? ' وأنقص الزائد (' + -d + ') بـ«↶ تراجع».' : ''); b.hidden = true; $('dcN').disabled = true;
+      }, 80);
+    };
   }
   function train(cfg) {
     var it = cfg.items()[0]; if (!it) return; var p = letters(it.text), again = !!DT.get(p), off = null, buf = [], n = 0, t0 = 0, fe = null, pk = 0;
     var end = function () { if (off) { off(); off = null; } clearInterval(w); }, w = setInterval(function () { if ($('modal').hidden || !$('dtGo')) end(); }, 300);
-    MK.openModal('🎙 علّم التطبيق صوتك', '<p class="dt-txt">' + MK.esc(it.text) + '</p><p>المس «ابدأ»، ثم قل هذا الذكر <b>' + NT + ' مرات</b> بصوتك وسرعتك المعتادة، ثم المس «انتهيت».</p><div class="dt-bar"><i id="dtB"></i></div><p class="note" id="dtS">مرة واحدة لكل ذكر. يُحفظ وصف رقمي للصوت في هاتفك وحده، ولا يُحفظ تسجيل ولا يُرسل شيء، ويعمل دون إنترنت.</p><button class="btn primary" id="dtGo" style="width:100%">▶ ابدأ</button>' +
+    MK.openModal('🎙 علّم التطبيق صوتك', '<p class="dt-txt">' + MK.esc(it.text) + '</p><p>المس «ابدأ»، ثم قل هذا الذكر <b>' + NT + ' مرات</b> كما تذكر الله عادة، بالسرعة نفسها، ثم المس «انتهيت».</p><div class="dt-bar"><i id="dtB"></i></div><p class="note" id="dtS">مرة واحدة لكل ذكر. يُحفظ وصف رقمي للصوت في هاتفك وحده، ولا يُحفظ تسجيل ولا يُرسل شيء، ويعمل دون إنترنت.</p><button class="btn primary" id="dtGo" style="width:100%">▶ ابدأ</button>' +
       (again ? '<button class="btn ghost" id="dtUse" style="width:100%;margin-top:8px">عُدّ بما تعلّمه من قبل</button>' : '') + '<button class="btn ghost" id="dtQ" style="width:100%;margin-top:8px">بلا تعلّم: المحرّك القرآني (أقلّ دقة)</button>');
     var go = $('dtGo'), S = $('dtS');
     if ($('dtUse')) $('dtUse').onclick = function () { end(); MK.LS.set('mk_dv_mode', 't'); MK.closeModal(); start(cfg); };
@@ -164,7 +184,7 @@
     $('dvGo').onclick = function () { MK.LS.set('mk_dv_ok', '1'); if (!L.wantQ()) L.setConsent(); MK.closeModal(); L.ensure(function () { run(cfg); }); };
   }
   function toggle(cfg) {
-    if (C) { stop(); return; }
+    if (C) { stop(); askCount(); return; }
     if (cfg.light && DT && MK.LS.get('mk_dv_mode') !== 'q') { var it = cfg.items()[0]; if (it && DT.get(letters(it.text))) runT(cfg); else train(cfg); return; }
     startQ(cfg);
   }

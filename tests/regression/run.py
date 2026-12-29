@@ -261,7 +261,7 @@ def voice_print_counts(b):
       var say=(ph,sp)=>{var o=[];ph.forEach(f=>{var n=Math.round(16000*.09*sp*(.85+.3*R()));for(var i=0;i<n;i++){var t=i/16000,e=Math.sin(Math.PI*i/n);o.push(e*(.5*Math.sin(6.283*f[0]*t)+.35*Math.sin(6.283*f[1]*t)+.15*Math.sin(6.283*f[2]*t)))}});return o};
       var A=[[300,2300,3000],[700,1200,2500],[350,900,2400],[550,1700,2600],[250,700,2200],[800,1300,2800]],B=[[400,2000,2700],[250,2400,3300],[650,1000,2300],[300,800,2900],[500,1900,3100],[450,1400,2100]];
       var st=(P,n,s)=>{var o=Array(6000).fill(0);for(var i=0;i<n;i++){var g=.4+.5*R(),w=say(P,s*(.9+.2*R()));for(var x of w)o.push(x*g*.2);var z=Math.round(R()*5000);for(var j=0;j<z;j++)o.push(0)}for(j=0;j<16000;j++)o.push(0);return Float32Array.from(o,x=>x+(R()-.5)*.002)};
-      var l=__DT.learn(st(A,5,1),5);if(l.err)return l.err;__DT.save('x',l.M);var M=__DT.get('x'),c=x=>{var k=new __DT.Counter(M),n=0;for(var i=0;i<x.length;i+=1280)n+=k.push(x.subarray(i,i+1280));return n};
+      var l=__DT.learn(st(A,5,1),5);if(l.err)return l.err;__DT.save('x',l.M);var M=__DT.get('x'),c=x=>{var k=new __DT.Loop(M),n=0;for(var i=0;i<x.length;i+=1280)n+=k.push(x.subarray(i,i+1280));return n};
       return [c(st(A,33,1)),c(st(A,33,.8)),c(st(B,33,1)),c(Float32Array.from({length:160000},()=>(R()-.5)*.1))]}""")
     assert isinstance(r, list), r; assert abs(r[0] - 33) <= 1 and abs(r[1] - 33) <= 4 and r[2] <= 3 and r[3] == 0, r
 

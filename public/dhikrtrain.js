@@ -1,4 +1,4 @@
-/* MAMINA-Khatma — العدّ بصوت المستخدم نفسه (v2.37.0، 28/12/2026).
+/* MAMINA-Khatma — العدّ بصوت المستخدم نفسه (v2.38.0، 29/12/2026).
    يقول المستخدم الذكر خمس مرات، فيحفظ التطبيق «بصمته» الصوتية (أرقام لا تسجيلا)، ثم يعدّ بمقارنة الصوت بالصوت.
    لا يحتاج إلى معرفة الحروف ولا إلى تنزيل، فيعمل مع السرعة واللهجة والصوت الخافت، ودون إنترنت. */
 (function (G) {
@@ -89,11 +89,70 @@
     if (!res || res.sep < 1.12 || res.cov < 0.6 || res.eq < 0.36) return { err: 'count', snr: pk, q: res };
     M2.th = Math.max(Math.min((M2.lo + M2.hi) / 2, M2.lo * CAP), M2.lo * 1.05); M2.q = res; delete M2.only1; delete M2.cc; return { M: M2, snr: pk };
   }
+  /* ===== العدّ المتصل (v2.38.0) =====
+     الكلام كله يُفسَّر سلسلة من (الذكر | صمت | غيره) بأقل كلفة، فلا تسقط مرة لأن حروفها أُكلت أو أُسرع بها :
+     لا عتبة لكل مرة، بل منافسة بين «هذا هو الذكر» و«هذا غيره». وكل مرة معدودة تُضاف نموذجا جديدا أثناء الذكر. */
+  var GB = 2.2, PEN = 6, HP = 0.5, SKP = 0.4, SILC = 0.8, SQ = [1, 0.8, 0.62, 0.5], KEEP = 15000;
+  function Loop(M, o) { var me = this; o = o || {}; this.M = M; this.gb = o.g || M.g || GB; this.ad = o.adapt !== false; this.F = new Feat(); this.H = []; this.h0 = 0; this.now = 0; this.m = Float32Array.from(M.m); this.T = []; SQ.forEach(function (q, g) { M.t.slice(0, g ? 3 : 9).forEach(function (t) { me.add(q === 1 ? t : warp(t, q)); }); }); this.nb = this.T.length; this.g = 0; this.gn = null; this.e = 1e9; this.en = null; this.pk = 3; this.said = 0; this.cand = 0; this.hold = 0; this.log = []; this.voiced = 0; this.B = 0; this.sure = 0; this.Q = []; this.run = 0; }
+  Loop.prototype.add = function (f) { this.T.push({ f: f, D: new Float32Array(f.length).fill(1e9), P: new Array(f.length).fill(null), S: new Int32Array(f.length), A: new Float64Array(f.length) }); };
+  Loop.prototype.push = function (x) { var me = this, n = 0; this.F.push(x).forEach(function (v) { n += me.frame(v); }); return n; };
+  /* العقدة : {c: العدد، s: البداية، e: النهاية، d: الكلفة، p: ما قبلها} */
+  Loop.prototype.frame = function (v) {
+    var k, a, now = this.now++, M = this.M; this.H.push(v); if (this.H.length > KEEP) { this.H.splice(0, 1000); this.h0 += 1000; }
+    this.pk = Math.max(v[NC], this.pk * 0.9995); var sil = v[NC] < Math.max(0.6, this.pk * 0.25); if (!sil) { this.voiced++; for (k = 0; k < NC; k++) this.m[k] += (v[k] - this.m[k]) * 0.004; } v.q = this.voiced;
+    var ge = this.e < this.g, E = ge ? this.e : this.g, En = ge ? this.en : this.gn, ne = 1e9, nt = null, na = 0, mn = 1e9;
+    for (k = 0; k < this.T.length; k++) {
+      var t = this.T[k], f = t.f, n = f.length, D = t.D, P = t.P, S = t.S, A = t.A, a0 = E + this.B, d1 = E + PEN, q1 = En, s1 = now, a1 = a0, d2p = 1e9, q2 = null, s2 = 0, a2 = a0;
+      for (a = 0; a < n; a++) {
+        var od = D[a], oq = P[a], os = S[a], oa = A[a], x = d1, q = q1, s = s1, z = a1; if (od + HP < x) { x = od + HP; q = oq; s = os; z = oa; } if (d2p + SKP < x) { x = d2p + SKP; q = q2; s = s2; z = a2; }
+        D[a] = x += d2(v, f[a], this.m, M.m); P[a] = q; S[a] = s; A[a] = z; if (a) { d2p = d1; q2 = q1; s2 = s1; a2 = a1; } else { d2p = E + PEN + 1; q2 = En; s2 = now; a2 = a0; } d1 = od; q1 = oq; s1 = os; a1 = oa; if (x < mn) mn = x;
+        if (a >= n - 3) { x += n - 1 - a; if (x < ne) { ne = x; nt = t; na = a; } }
+      }
+    }
+    var en = nt ? { c: (nt.P[na] ? nt.P[na].c : 0) + 1, s: nt.S[na], e: now, p: nt.P[na], d: (ne + this.B - nt.A[na] - PEN) / (now - nt.S[na] + 1) / M.lo } : null, gg = sil ? SILC : this.gb * M.lo;
+    this.g = E + gg; this.gn = En; this.e = ne; this.en = en;
+    var b = Math.min(this.g, this.e, mn); this.B += b; this.g -= b; this.e -= b; for (k = 0; k < this.T.length; k++) { var Dk = this.T[k].D; for (a = 0; a < Dk.length; a++) Dk[a] -= b; }
+    /* يُعلن العدد متى ثبت خُمس ثانية : فلا يقفز ثم يتراجع */
+    var bn = this.e <= this.g ? this.en : this.gn, c = bn ? bn.c : 0, hit = 0; if (c > this.said) { this.hold++; if (this.hold >= 10) { hit = this.judge(bn); this.said = c; this.hold = 0; } } else this.hold = 0;
+    if (bn && !(now % 50)) this.cutChain(bn); return hit;
+  };
+  /* الحكم : الشبيه جدا يُحسب فورا. والأضعف يُحسب إن تتابع بطول متقارب (وهذا شأن الذكر لا الكلام)، فيُحسب ما تأخّر منه معه */
+  var STR = 1.2, RUN = 5, RUN2 = 4, REG = 1.5, GAP = 3, IVR = 1.6;
+  Loop.prototype.vo = function (i) { var v = this.H[Math.max(0, i - this.h0)]; return v ? v.q : this.voiced; }; /* المسموع حتى هذا الإطار : الصمت بين مرتين لا يقطع التتابع، والكلام يقطعه */
+  Loop.prototype.judge = function (bn) {
+    var N = [], n = bn, me = this, hit = 0, i, Q = this.Q, need = this.sure >= 5 ? RUN2 : RUN; /* متى ثبت أنه يذكر، كفى تتابع أقصر */ for (; n && n.c > this.said; n = n.p) N.unshift(n);
+    N.forEach(function (n) {
+      var o = { n: n.e - n.s + 1, s: n.s, e: n.e, d: n.d, ok: false, v0: me.vo(n.s), v1: me.vo(n.e) }, pv = Q[Q.length - 1]; Q.push(o); if (Q.length > 12) Q.shift(); me.log.push(o); if (me.log.length > 80) me.log.shift();
+      var near = function (a, b) { return Math.max(a.n, b.n) < REG * Math.min(a.n, b.n) && b.v0 - a.v1 < GAP * Math.max(a.n, b.n) && b.s - a.e < 400; };
+      o.k = pv && near(pv, o) ? pv.k + 1 : 1; o.iv = pv ? o.v1 - pv.v1 : 0; if (o.k > 2 && Math.max(o.iv, pv.iv) > IVR * Math.min(o.iv, pv.iv)) o.k = 2;
+      if ((o.d < STR && o.n > me.M.n * 0.35) || o.k >= need) o.ok = true;
+      if (o.ok) { hit++; if (o.k >= need) for (i = Q.length - 2; i >= 0 && i > Q.length - 1 - o.k; i--) if (!Q[i].ok) { Q[i].ok = true; hit++; } if (o.k >= 5 || o.d < STR) me.good = true; }
+    });
+    this.sure += hit; if (this.good) this.keep(bn); this.good = false; return hit;
+  };
+  Loop.prototype.cutChain = function (n) { for (var i = 0; n && i < 40; i++) n = n.p; if (n) n.p = null; };
+  Loop.prototype.seg = function (n) { return this.H.slice(Math.max(0, n.s - this.h0), n.e - this.h0 + 1); };
+  /* ما قبل الأخيرة استقرّ طرفاه : يصير نموذجا إضافيا (ستة على الأكثر، تتجدّد) */
+  Loop.prototype.keep = function (bn) { var n = bn.p; if (!this.ad || !n || n.used || this.sure < 3 || n.d > 1.9) return; n.used = 1; var f = trim(this.seg(n)); if (f.length < Math.max(8, this.M.n * 0.33) || f.length > this.M.n * 1.7) return; if (this.T.length >= this.nb + 6) this.T.splice(this.nb, 1); this.add(f); };
+  /* التصحيح : قال المستخدم «قلت كذا». يُعاد العدّ على الجلسة نفسها حتى يطابق، فتُحفظ منها نماذج جديدة ومستوى أنسب */
+  function path(M, H, g) { var L = new Loop(M, { g: g, adapt: false }), o = []; L.cutChain = function () { }; H.forEach(function (v) { L.frame(v); }); var n = L.e <= L.g ? L.en : L.gn; for (; n; n = n.p) o.unshift(n); return o; }
+  function refit(M, H, NR) {
+    var cur = M, best = null; for (var it = 0; it < 2; it++) {
+      var b = null; [1.8, 2.2, 2.7, 3.4].forEach(function (g) { var p = path(cur, H, g), e = Math.abs(p.length - NR); if (!b || e < b.e || (e === b.e && Math.abs(g - GB) < Math.abs(b.g - GB))) b = { e: e, g: g, p: p }; });
+      if (!best || b.e < best.e) best = { e: b.e, M: cur, g: b.g, n: b.p.length }; if (b.p.length < 3) break;
+      var S = b.p.map(function (n) { return trim(H.slice(n.s, n.e + 1)); }).filter(function (f) { return f.length >= 8; }).sort(function (x, y) { return x.length - y.length; }), pick = []; for (var i = 0; i < 6 && S.length; i++) pick.push(S[Math.round((S.length - 1) * (0.1 + 0.16 * i))]);
+      pick = pick.filter(function (f, i) { return pick.indexOf(f) === i; }); if (!pick.length) break; var m = meanOf(H), mm = M.m;
+      /* نماذج الجلسة تُنقل إلى متوسط النموذج الأصلي ليبقى القياس واحدا */
+      pick = pick.map(function (f) { return f.map(function (v) { var u = Float32Array.from(v); for (var k = 0; k < NC; k++) u[k] += mm[k] - m[k]; return u; }); });
+      cur = { t: pick.concat(M.t.slice(0, 3)), m: mm, n: pick.reduce(function (s, f) { return s + f.length; }, 0) / pick.length, lo: M.lo, hi: M.hi, th: M.th };
+    }
+    if (!best) return null; best.M = { t: best.M.t, m: best.M.m, n: best.M.n, lo: best.M.lo, hi: best.M.hi, th: best.M.th, g: best.g }; return best;
+  }
   /* ===== الحفظ : أرقام صحيحة صغيرة، لا تسجيل صوتي ===== */
   var K = 'mk_dv_tpl';
   function box() { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } }
-  function save(key, M) { var b = box(); b[key] = { t: M.t.map(function (f) { var o = []; f.forEach(function (v) { for (var k = 0; k <= NC; k++) o.push(Math.round(v[k] * 25)); }); return o; }), m: Array.prototype.map.call(M.m, function (v) { return Math.round(v * 100) / 100; }), n: M.n, lo: M.lo, hi: M.hi, th: M.th, at: Date.now() }; try { localStorage.setItem(K, JSON.stringify(b)); return true; } catch (e) { return false; } }
-  function get(key) { var o = box()[key]; if (!o || !Array.isArray(o.t)) return null; try { return { t: o.t.map(function (a) { var f = []; for (var i = 0; i + NC < a.length; i += NC + 1) { var v = new Float32Array(NC + 1); for (var k = 0; k <= NC; k++) v[k] = a[i + k] / 25; f.push(v); } return f; }), m: Float32Array.from(o.m), n: o.n, lo: o.lo, hi: o.hi, th: o.th }; } catch (e) { return null; } }
+  function save(key, M) { var b = box(); b[key] = { t: M.t.map(function (f) { var o = []; f.forEach(function (v) { for (var k = 0; k <= NC; k++) o.push(Math.round(v[k] * 25)); }); return o; }), m: Array.prototype.map.call(M.m, function (v) { return Math.round(v * 100) / 100; }), n: M.n, lo: M.lo, hi: M.hi, th: M.th, g: M.g, at: Date.now() }; try { localStorage.setItem(K, JSON.stringify(b)); return true; } catch (e) { return false; } }
+  function get(key) { var o = box()[key]; if (!o || !Array.isArray(o.t)) return null; try { return { t: o.t.map(function (a) { var f = []; for (var i = 0; i + NC < a.length; i += NC + 1) { var v = new Float32Array(NC + 1); for (var k = 0; k <= NC; k++) v[k] = a[i + k] / 25; f.push(v); } return f; }), m: Float32Array.from(o.m), n: o.n, lo: o.lo, hi: o.hi, th: o.th, g: o.g }; } catch (e) { return null; } }
   function keys() { return Object.keys(box()); }
   /* ===== الميكروفون : 16 كيلوهرتز، دون أي محرّك ===== */
   function mic(cb, st) {
@@ -112,5 +171,5 @@
     }).catch(function (e) { stop(); var n = e && e.name; st('err', n === 'NotAllowedError' || n === 'SecurityError' ? 'لم يُسمح بالميكروفون. اسمح به لهذا الموقع ثم أعد المحاولة.' : 'تعذّر فتح الميكروفون. ربما يستعمله تطبيق آخر.'); });
     return stop;
   }
-  G.__DT = { learn: learn, Counter: Counter, Feat: Feat, all: all, run: run, save: save, get: get, keys: keys, mic: mic };
+  G.__DT = { _k: function (o) { if (o.STR) STR = o.STR; if (o.RUN) RUN = o.RUN; if (o.RUN2) RUN2 = o.RUN2; if (o.REG) REG = o.REG; if (o.GAP) GAP = o.GAP; if (o.IVR) IVR = o.IVR; }, learn: learn, Counter: Counter, Loop: Loop, refit: refit, Feat: Feat, all: all, run: run, save: save, get: get, keys: keys, mic: mic };
 })(typeof window !== 'undefined' ? window : globalThis);
