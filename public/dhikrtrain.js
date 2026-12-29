@@ -166,21 +166,9 @@
   function get(key) { var o = box()[key]; if (!o || !Array.isArray(o.t)) return null; try { return { t: o.t.map(function (a) { var f = []; for (var i = 0; i + NC < a.length; i += NC + 1) { var v = new Float32Array(NC + 1); for (var k = 0; k <= NC; k++) v[k] = a[i + k] / 25; f.push(v); } return f; }), m: Float32Array.from(o.m), n: o.n, lo: o.lo, hi: o.hi, th: o.th, g: o.g, vf: o.vf }; } catch (e) { return null; } }
   function keys() { return Object.keys(box()); }
   /* ===== الميكروفون : 16 كيلوهرتز، دون أي محرّك ===== */
-  function mic(cb, st) {
-    var ctx = null, stream = null, off = false, node = null, rest = 0, acc = 0, cnt = 0, out = [], AC = G.AudioContext || G.webkitAudioContext;
-    function stop() { if (off) return; off = true; if (node) { try { node.disconnect(); } catch (e) { } if (node.port) node.port.onmessage = null; node.onaudioprocess = null; } if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); if (ctx) try { ctx.close().catch(function () { }); } catch (e) { } }
-    function feed(x) { if (off) return; var r = 16000 / ctx.sampleRate; for (var i = 0; i < x.length; i++) { acc += x[i]; cnt++; rest += r; if (rest >= 1) { rest -= 1; out.push(acc / cnt); acc = 0; cnt = 0; } } if (out.length >= 1280) { var y = Float32Array.from(out); out = []; cb(y); } }
-    if (!AC || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setTimeout(function () { st('err', 'الميكروفون غير متاح في هذا المتصفح.'); }, 0); return stop; }
-    try { ctx = new AC(); ctx.resume().catch(function () { }); } catch (e) { }
-    navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
-      stream = s; if (off) { s.getTracks().forEach(function (t) { t.stop(); }); return; } var src = ctx.createMediaStreamSource(s), mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination);
-      s.getAudioTracks()[0].onended = function () { if (!off) { stop(); st('err', 'انقطع الميكروفون. ابدأ العدّ من جديد.'); } };
-      ctx.onstatechange = function () { if (off) return; if (ctx.state === 'running') st('on'); else { st('lost'); ctx.resume().catch(function () { }); } };
-      var old = function () { node = ctx.createScriptProcessor(2048, 1, 1); node.onaudioprocess = function (e) { feed(e.inputBuffer.getChannelData(0)); }; src.connect(node); node.connect(mute); st('on'); };
-      if (!ctx.audioWorklet) return old(); var u = URL.createObjectURL(new Blob(["registerProcessor('mk-tap',class extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}})"], { type: 'application/javascript' }));
-      return ctx.audioWorklet.addModule(u).then(function () { URL.revokeObjectURL(u); if (off) return; node = new AudioWorkletNode(ctx, 'mk-tap'); node.port.onmessage = function (e) { feed(e.data); }; src.connect(node); node.connect(mute); st('on'); }, old);
-    }).catch(function (e) { stop(); var n = e && e.name; st('err', n === 'NotAllowedError' || n === 'SecurityError' ? 'لم يُسمح بالميكروفون. اسمح به لهذا الموقع ثم أعد المحاولة.' : 'تعذّر فتح الميكروفون. ربما يستعمله تطبيق آخر.'); });
-    return stop;
+  function mic(cb, st) { /* الميكروفون المشترك (mic.js) : «on» لا تُعلن إلا بعد وصول صوت فعلا */
+    var L = G.__LIVETS, m = G.__MIC.open({ data: cb, log: L && L.log, on: function () { st('on'); }, silent: function (end) { st(end ? 'silent' : 'retry', end ? G.__MIC.help() : 'لا يصل صوت بعد… يجرّب طريقة أخرى'); }, lost: function () { st('lost'); },
+      error: function (n) { st('err', n === 'NotAllowedError' || n === 'SecurityError' ? 'لم يُسمح بالميكروفون. اسمح به لهذا الموقع ثم أعد المحاولة.' : n === 'Unsupported' ? 'الميكروفون غير متاح في هذا المتصفح.' : 'تعذّر فتح الميكروفون. ربما يستعمله تطبيق آخر.'); } }); return m.stop;
   }
   G.__DT = { _k: function (o) { if (o.STR) STR = o.STR; if (o.STR2) STR2 = o.STR2;  if (o.RUN) RUN = o.RUN; if (o.RUN2) RUN2 = o.RUN2; if (o.REG) REG = o.REG; if (o.GAP) GAP = o.GAP; if (o.EST) EST = o.EST; if (o.VMIN != null) VMIN = o.VMIN; if (o.LDB) LDB = o.LDB; if (o.AN != null) AN = o.AN; if (o.IVR) IVR = o.IVR; }, learn: learn, Counter: Counter, Loop: Loop, refit: refit, Feat: Feat, all: all, run: run, save: save, get: get, keys: keys, mic: mic };
 })(typeof window !== 'undefined' ? window : globalThis);

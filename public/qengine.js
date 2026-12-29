@@ -98,21 +98,27 @@
   }
 
   /* ===== الجلسة : ميكروفون واحد مفتوح ما دام التسميع قائما، ولو جُدّدت «خدمة التعرّف» فوقه ===== */
-  function prepare() { if (mic && sick()) close(); if (!T || mic || opening || clips) return; try { if (prep) prep.release(); prep = window.__TILAWA.prepareMicrophone(); } catch (e) { prep = null; dead = 'audio-capture'; } }
+  function prepare() { if (mic && sick()) close(); if (!T || mic || opening || clips) return; if (prep) window.__MIC.release(prep); prep = window.__MIC.prepare(); }
+  /* v2.38.2 — الميكروفون المشترك (mic.js) بدل ميكروفون المحرّك : لا يُعلن السماع حتى يصل صوت، وتُبدَّل طريقة الفتح إن جاء صمت تام */
+  var onSilent = null;
   function open() {
     clearTimeout(idle); idle = null; if (mic || opening) return; opening = true; dead = ''; ev0 = 0; PHN = []; phEnd = 0; runG = runP = runX = null; lastPhr = { t: -9, n: '' };
     sess = T.startFreeRecitation(); sess.subscribe(onEv); SF = SFw; if (IN) { try { IN.dispose(); } catch (e) { } IN = null; } fatE = false; lgE = -1; LV = 0; GN = 1; slow(sess);
-    var s = sess, p = prep; prep = null; if (!p && !clips) { try { p = window.__TILAWA.prepareMicrophone(); } catch (e) { p = null; } }
-    SRC = p ? { ctx: p.context, tr: null, bad: 0 } : null; if (p && p.stream) (function (S) { p.stream.then(function (x) { S.tr = x.getAudioTracks()[0] || null; }, function () { }); })(SRC);
-    var go = clips ? playClips(s) : T.listen(s, { prepared: p || undefined, onError: function (e) { log('qe-audio-err', String(e && e.message || e).slice(0, 80)); } });
-    go.then(function (m) { opening = false; if (sess !== s) { m.stop(); if (cur && !sess) open(); return; } mic = m; log('qe-mic'); if (cur) cur._on(); poll = setInterval(tick, 160); },
-      function (e) { opening = false; if (sess !== s) { if (cur && !sess) open(); return; } sess = null; var r = e && e.reason; log('qe-mic-err', r || String(e)); if (tries && r !== 'denied') { again(); return; } dead = r === 'denied' ? 'not-allowed' : 'audio-capture'; if (cur) cur._fail(dead); });
+    var s = sess, p = prep, first = true, errs = 0; prep = null;
+    if (clips) { SRC = null; playClips(s).then(function (m) { opening = false; if (sess !== s) { m.stop(); return; } mic = m; log('qe-mic'); if (cur) cur._on(); poll = setInterval(tick, 160); }); return; }
+    var m = window.__MIC.open({
+      log: log, data: function (x) { if (sess !== s) return; var r = s.pushAudio(x, 16000); if (r && r.catch) r.catch(function (e) { if (errs++ < 3) log('qe-audio-err', String(e && e.message || e).slice(0, 80)); }); },
+      on: function () { if (sess !== s) return; log('qe-mic'); if (SRC) { SRC.bad = 0; SRC.told = false; SRC.up = true; } if (cur) cur._on(); if (first) { first = false; clearInterval(poll); poll = setInterval(tick, 160); } },
+      silent: function (end) { if (sess === s && onSilent) onSilent(end); }, lost: function () { if (sess === s && onLost) onLost(); },
+      error: function (n) { if (sess !== s) return; mic = null; sess = null; opening = false; clearInterval(poll); poll = null; log('qe-mic-err', n); dead = n === 'NotAllowedError' || n === 'SecurityError' ? 'not-allowed' : 'audio-capture'; if (tries && dead !== 'not-allowed') { again(); return; } if (cur) cur._fail(dead); }
+    }, p || undefined);
+    mic = { stop: function () { m.stop(); return Promise.resolve(); } }; SRC = { m: m, bad: 0, up: false, get ctx() { return m.ctx(); }, get tr() { return m.track(); } }; opening = false;
   }
-  function close() { clearTimeout(retry); clearInterval(poll); poll = null; clearTimeout(idle); idle = null; var m = mic, s = sess, n0 = IN; mic = null; sess = null; IN = null; if (n0) setTimeout(function () { try { n0.dispose(); } catch (e) { } }, 500); if (prep) { try { prep.release(); } catch (e) { } prep = null; } if (m) m.stop().catch(function () { }).then(function () { try { s && s.dispose(); } catch (e) { } }); }
+  function close() { clearTimeout(retry); clearInterval(poll); poll = null; clearTimeout(idle); idle = null; var m = mic, s = sess, n0 = IN; mic = null; sess = null; IN = null; if (n0) setTimeout(function () { try { n0.dispose(); } catch (e) { } }, 500); if (prep) { window.__MIC.release(prep); prep = null; } if (m) m.stop().catch(function () { }).then(function () { try { s && s.dispose(); } catch (e) { } }); }
   /* v2.36.1 — انقطاع الميكروفون (مكالمة، أو نزع سماعة، أو إيقاف الهاتف للصوت) : كان التطبيق يبقى يقول «يسمعك» وهو لا يسمع.
      يُخبَر المستخدم، ويُعاد فتح الميكروفون، فإن تعذّر ست مرات أُعلن العطل */
   var SRC = null, runP = null, runX = null, tries = 0, retry = null, onLost = null;
-  function sick() { if (!SRC) return false; if (SRC.tr && SRC.tr.readyState === 'ended') return 'ended'; if (SRC.ctx && SRC.ctx.state !== 'running') return 'ctx'; if (SRC.tr && SRC.tr.muted) return 'muted'; return false; }
+  function sick() { if (!SRC || SRC.m.trying()) return false; if (SRC.tr && SRC.tr.readyState === 'ended') return 'ended'; if (SRC.ctx && SRC.ctx.state !== 'running') return 'ctx'; if (SRC.tr && SRC.tr.muted) return 'muted'; return false; }
   function health() {
     var w = sick(), now = Date.now(); if (!w) { if (SRC && SRC.told) { SRC.told = false; if (cur) cur._on(); } if (SRC) { SRC.bad = 0; if (!SRC.ok) SRC.ok = now; if (now - SRC.ok > 10000) tries = 0; } return; }
     SRC.ok = 0; if (!SRC.bad) { SRC.bad = now; if (w === 'ctx') try { SRC.ctx.resume().catch(function () { }); } catch (e) { } }
@@ -199,7 +205,7 @@
   /* ===== صورة خدمة التعرّف ===== */
   function QSR() { this.t = []; this.last = 0; this.dead = false; }
   QSR.prototype = {
-    start: function () { if (!T) throw new Error('engine not loaded'); var me = this; clearTimeout(idle); idle = null; cur = me; if (mic && sick()) close(); cur = me; if (mic) setTimeout(function () { me._on(); }, 0); else open(); },
+    start: function () { if (!T) throw new Error('engine not loaded'); var me = this; clearTimeout(idle); idle = null; cur = me; if (mic && sick()) close(); cur = me; if (mic) { if (!SRC || SRC.up) setTimeout(function () { me._on(); }, 0); } else open(); },
     abort: function () { this.dead = true; if (cur === this) cur = null; clearTimeout(idle); idle = setTimeout(function () { if (!cur) close(); }, 5000); },
     _on: function () { if (this.dead) return; if (this.onstart) this.onstart({ type: 'start' }); },
     _fail: function (c) { if (this.dead) return; if (this.onerror) this.onerror({ error: c }); if (!this.dead && this.onend) this.onend(); },
@@ -213,5 +219,5 @@
   var rawF = null;
   function raw(cb, st) { SFw = SF = 2; near = null; onMark = null; onLost = function (end) { if (!end) st('lost'); }; prepare(); var r = new QSR(); r._add = r._tick = function () { }; r.onstart = function () { PHN = []; rawF = cb; st('on'); }; r.onerror = function (e) { st('err', e.error === 'not-allowed' ? 'لم يُسمح بالميكروفون.' : 'تعذّر فتح الميكروفون.'); }; r.start(); return function () { rawF = null; r.abort(); }; }
   window.__QE = { SR: QSR, setSlow: function (f) { SFw = SF = f; reading = null; }, spoke: function () { return spoke; }, tap: function (f) { TAP = f; }, setReading: function (f) { reading = f; }, slowNow: function () { return SF; }, raw: raw, supported: supported, want: want, ready: function () { return !!T; }, had: function () { return MK.LS.get('mk_qe_ok') === '1'; }, load: load, prepare: prepare, close: close,
-    setNear: function (f) { near = f; }, setLost: function (f) { onLost = f; }, once: function () { once = true; }, _stall: STALL, setMark: function (f) { onMark = f; }, setLog: function (f) { LOGF = f; }, use: function (on) { once = false; MK.LS.set('mk_lt_eng', on ? 'q' : 'b'); }, _clips: function (c) { clips = c; }, _t: { phr2: function (l, f) { PHN = l; phEnd = -1; lastPhr = { t: -9, n: '' }; phrases(f); return lastPhr.n; }, phr: function (list, f) { PHN = list; phEnd = -1; phrases(f); return lastPhr.n; }, toG: function (s, a, w) { var g = toG(s, a, w); return g == null ? null : W[s][g]; }, ev: onEv, phs: function () { return PHN.map(function (x) { return x.p; }).join(''); }, fake: function (t) { T = t; } } };
+    setNear: function (f) { near = f; }, setLost: function (f) { onLost = f; }, setSilent: function (f) { onSilent = f; }, once: function () { once = true; }, _stall: STALL, setMark: function (f) { onMark = f; }, setLog: function (f) { LOGF = f; }, use: function (on) { once = false; MK.LS.set('mk_lt_eng', on ? 'q' : 'b'); }, _clips: function (c) { clips = c; }, _t: { phr2: function (l, f) { PHN = l; phEnd = -1; lastPhr = { t: -9, n: '' }; phrases(f); return lastPhr.n; }, phr: function (list, f) { PHN = list; phEnd = -1; phrases(f); return lastPhr.n; }, toG: function (s, a, w) { var g = toG(s, a, w); return g == null ? null : W[s][g]; }, ev: onEv, phs: function () { return PHN.map(function (x) { return x.p; }).join(''); }, fake: function (t) { T = t; } } };
 })();

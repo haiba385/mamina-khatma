@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.38.1
+/* MAMINA-Khatma v2.38.2
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.38.1';
+  var VERSION = '2.38.2';
   var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -1624,7 +1624,7 @@
     }
     $('prRak').textContent = t; $('prMsg').innerHTML = m;
     $('prWhere').textContent = REC && REC.k ? 'موضعك: ' + prLbl(REC) : '';
-    $('prEar').innerHTML = PR.lis === 'err' ? '<span class="pr-tap">' + esc(PR.err) + '</span>' : PR.need ? '<span class="pr-tap">انقطع الاستماع — المس أي مكان من الشاشة ليعود</span>' : PR.lis === 'on' ? '<span class="pr-dot"></span> يسمعك الآن' : PR.lis === 'lost' ? '<span class="pr-dot wait"></span> انقطع الميكروفون… يعيد الاستماع' : '<span class="pr-dot wait"></span> جارٍ تشغيل الميكروفون…';
+    $('prEar').innerHTML = PR.lis === 'err' ? '<span class="pr-tap">' + esc(PR.err) + '</span>' : PR.need ? '<span class="pr-tap">انقطع الاستماع — المس أي مكان من الشاشة ليعود</span>' : PR.lis === 'on' ? '<span class="pr-dot"></span> يسمعك الآن' : PR.lis === 'silent' ? '<span class="pr-tap">' + esc(PR.sil) + '</span>' : PR.lis === 'lost' ? '<span class="pr-dot wait"></span> انقطع الميكروفون… يعيد الاستماع' : '<span class="pr-dot wait"></span> جارٍ تشغيل الميكروفون…';
     $('prHeard').textContent = PR.heard && PR.lis !== 'err' ? 'سمعتُ: «' + PR.heard + '»' : '';
     $('prAlt').hidden = PR.lis === 'err';
     var kb = $('prKbr'); if (kb) kb.hidden = PR.st !== 'read';
@@ -1647,7 +1647,7 @@
   }
   function prModePaint() {
     var m = $('prMode'); if (!m) return; m.hidden = PR.st !== 'read'; if (m.hidden) return;
-    var x = PR.need ? 'انقطع الاستماع — المس الشاشة' : PR.lis === 'lost' ? 'انقطع الميكروفون… يعيد الاستماع' : PRM.mode === 'fat' ? 'الفاتحة — يتحرك النص بعد ' + arNum(Math.max(0, Math.ceil((PRM.fatEnd - Date.now()) / 1000))) + ' ث' : PRM.mode === 'still' ? 'النص ثابت حتى تقوم أو تقرأ' : PRM.mode === 'auto' ? 'حركة تلقائية (' + arNum(S.speed) + ')' : 'يتبع صوتك';
+    var x = PR.need ? 'انقطع الاستماع — المس الشاشة' : PR.lis === 'silent' ? 'لا يصل صوت من الميكروفون' : PR.lis === 'lost' ? 'انقطع الميكروفون… يعيد الاستماع' : PRM.mode === 'fat' ? 'الفاتحة — يتحرك النص بعد ' + arNum(Math.max(0, Math.ceil((PRM.fatEnd - Date.now()) / 1000))) + ' ث' : PRM.mode === 'still' ? 'النص ثابت حتى تقوم أو تقرأ' : PRM.mode === 'auto' ? 'حركة تلقائية (' + arNum(S.speed) + ')' : 'يتبع صوتك';
     m.innerHTML = '<b>' + x + '</b>' + (PR.heard ? '<small>سمعتُ: «' + esc(PR.heard) + '»</small>' : ''); m.classList.toggle('auto', PRM.mode !== 'voice');
   }
   function prSlide() { return $('reader').classList.contains('slidev'); }
@@ -1821,6 +1821,7 @@
     onReset: function () { PR.seen = {}; PR.low = {}; PR.mOff = 0; PR.len = 0; },
     onNeedTap: function () { PR.need = true; prPaint(); },
     onLost: function () { PR.lis = 'lost'; prPaint(); },
+    onSilent: function (end) { PR.lis = 'silent'; PR.sil = end ? window.__MIC.help() : 'لا يصل صوت بعد… يجرّب طريقة أخرى'; prPaint(); },
     onRaw: function (toks, fin, raw, groups) {
       if (PR.st === 'off') return;
       PR.lis = 'on'; PR.need = false; PR.len = toks.length;

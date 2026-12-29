@@ -123,15 +123,15 @@
     } };
   }
   /* v2.38.0 (29/12/2026 00:31 : «سبّحت 33 وحسب 7») — العدّ المتصل : الذكر المختار وحده، ثم «كم قلت؟» فيتعلّم من التصحيح */
-  var ask = null, fixing = false;
+  var ask = null, fixing = false, noSnd = false;
   function runT(cfg) {
-    var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; total = 0; say('يشغّل الميكروفون…'); C.state(true); L.logStart('dhikr-voice');
+    var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; total = 0; noSnd = false; say('يشغّل الميكروفون…'); C.state(true); L.logStart('dhikr-voice');
     var cur = null; TX = { push: function (x) {
       if (!C) return; var it = C.items()[0]; if (!it) return; var p = letters(it.text);
       if (!cur || cur.p !== p) { var M = DT.get(p); if (!M) { var c = C; ask = null; stop(); MK.toast('هذا الذكر لم يتعلّمه التطبيق بصوتك بعد'); train(c); return; } cur = ask = { p: p, l: new DT.Loop(M), n: 0, cfg: C, text: it.text }; }
       var n = cur.l.push(x); if (n) { cur.n += n; total += n; C.count(n); if (C) say(); }
     } };
-    stopF = DT.mic(TX.push, function (s, msg) { if (!C) return; if (s === 'on') say(); else if (s === 'lost') say('انقطع الميكروفون… يعيد الاستماع', true); else { MK.toast(msg, 'error'); stop(); } }); lock();
+    stopF = DT.mic(TX.push, function (s, msg) { if (!C) return; if (s === 'on') say(); else if (s === 'lost') say('انقطع الميكروفون… يعيد الاستماع', true); else if (s === 'retry') say(msg, true); else if (s === 'silent') { say('لا يصل صوت من الميكروفون', true); if (!noSnd) { noSnd = true; MK.openModal('🎙 لا يصل صوت', '<p>' + msg + '</p>' + L.reportBtn()); } } else { MK.toast(msg, 'error'); stop(); } }); lock();
   }
   function trace(a, nr) { if (window.__LIVETS.log) window.__LIVETS.log('loop', 'said ' + (nr == null ? '?' : nr) + ' got ' + a.n + ' path ' + a.l.said + ' voiced ' + a.l.voiced + '/' + a.l.now + ' n' + Math.round(a.l.M.n) + ' lo' + a.l.M.lo.toFixed(2) + ' g' + a.l.gb + ' vf' + (a.l.M.vf == null ? '-' : a.l.M.vf.toFixed(2)) + ' bad' + (a.l.nbad || 0) + ' | ' + a.l.log.map(function (o) { return Math.round(o.s / 5) / 10 + '/' + o.n + ':' + o.d.toFixed(1) + 'v' + Math.round(o.vf * 9) + (o.bad ? 'b' : o.ok ? '' : 'x'); }).join(' ')); }
   function askCount() {
@@ -157,9 +157,9 @@
     $('dtQ').onclick = function () { end(); MK.LS.set('mk_dv_mode', 'q'); MK.closeModal(); startQ(cfg); };
     var idle = function (msg) { if (S) S.textContent = msg; go.disabled = false; go.textContent = '↻ أعد من الأول'; go.onclick = rec; $('dtB').style.width = '0'; };
     var rec = function () {
-      buf = []; n = 0; pk = 0; fe = new DT.Feat(); go.disabled = true; go.textContent = 'يشغّل الميكروفون…'; $('dtQ').hidden = true; if ($('dtUse')) $('dtUse').hidden = true;
+      window.__LIVETS.logStart('dhikr-learn'); buf = []; n = 0; pk = 0; fe = new DT.Feat(); go.disabled = true; go.textContent = 'يشغّل الميكروفون…'; $('dtQ').hidden = true; if ($('dtUse')) $('dtUse').hidden = true;
       if (off) off(); off = DT.mic(function (x) { buf.push(x); n += x.length; var f = fe.push(x), v = f.length ? f[f.length - 1][12] : 0; if ($('dtB')) $('dtB').style.width = Math.max(3, Math.min(100, v * 17)) + '%'; if (n > 16000 * 90) go.onclick(); }, function (s, msg) {
-        if (s === 'on' && !t0) { t0 = 1; go.disabled = false; go.textContent = '✓ انتهيت (بعد ' + NT + ' مرات)'; S.textContent = 'أستمع الآن… قل الذكر ' + NT + ' مرات.'; go.onclick = fin; } else if (s === 'err') { t0 = 0; end(); idle(msg); }
+        if (s === 'on' && !t0) { t0 = 1; go.disabled = false; go.textContent = '✓ انتهيت (بعد ' + NT + ' مرات)'; S.textContent = 'أستمع الآن… قل الذكر ' + NT + ' مرات.'; go.onclick = fin; } else if (s === 'retry' || s === 'silent') { S.textContent = msg; if (s === 'silent' && !$('dtR')) { S.insertAdjacentHTML('afterend', '<div id="dtR">' + window.__LIVETS.reportBtn() + '</div>'); } } else if (s === 'err') { t0 = 0; end(); idle(msg); }
       });
     };
     var fin = function () {

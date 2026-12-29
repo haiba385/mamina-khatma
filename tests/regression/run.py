@@ -205,8 +205,8 @@ def frozen_download_times_out(b):
 FAKE = """(()=>{var H={15705:0};var d0=crypto.subtle.digest.bind(crypto.subtle);
 var f0=fetch;window.fetch=(u,o)=>{u=String(u.url||u);if(/tilawa\\.dev/.test(u))return Promise.resolve(new Response(new Uint8Array(/wasm$/.test(u)?window.__WS:window.__MS)));return f0(u,o)};
 crypto.subtle.digest=(a,b)=>{var h=b.byteLength===window.__MS?window.__MH:b.byteLength===window.__WS?window.__WH:null;return h?Promise.resolve(new Uint8Array(h.match(/../g).map(x=>parseInt(x,16))).buffer):d0(a,b)};
-window.__subs=[];window.__EVD=[];window.__TILAWA={prepareMicrophone:()=>{var tr={readyState:'live',muted:false,stop(){this.readyState='ended'}};window.__tr=tr;return {context:{state:'running',resume:()=>Promise.resolve(),close:()=>Promise.resolve()},stream:Promise.resolve({getAudioTracks:()=>[tr],getTracks:()=>[tr]}),release(){}}},
-createTilawa:o=>{window.__opt=o;return Promise.resolve({listen:()=>{window.__mics=(window.__mics||0)+1;return Promise.resolve({stop:()=>Promise.resolve()})},startFreeRecitation:()=>({subscribe:f=>__subs.push(f),evidence:()=>__EVD,dispose(){}})})}};
+window.__subs=[];window.__EVD=[];window.__TILAWA={createTilawa:o=>{window.__opt=o;return Promise.resolve({startFreeRecitation:()=>({subscribe:f=>__subs.push(f),evidence:()=>__EVD,pushAudio:()=>Promise.resolve([]),dispose(){}})})}};
+var MK0={help:()=>'x',prepare:()=>null,release(){},open:o=>{window.__mics=(window.__mics||0)+1;var tr={readyState:'live',muted:false,stop(){this.readyState='ended'}},c={state:'running',resume:()=>Promise.resolve()};window.__tr=tr;Promise.resolve().then(()=>o.on());return {stop(){},ctx:()=>c,track:()=>tr,heard:()=>true,trying:()=>false}}};Object.defineProperty(window,'__MIC',{get:()=>MK0,set(){}});
 window.__pos=(s,a,w,ss,sa,t)=>__subs.forEach(f=>f({type:'position',state:'locked',timeMs:t,observed:[{word:{surah:s,ayah:a,word:w},span:{start:{surah:ss,ayah:sa,word:1}}}]}))})();"""
 def fake():
     import re
