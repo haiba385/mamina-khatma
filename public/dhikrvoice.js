@@ -123,7 +123,7 @@
     } };
   }
   /* v2.38.0 (29/12/2026 00:31 : «سبّحت 33 وحسب 7») — العدّ المتصل : الذكر المختار وحده، ثم «كم قلت؟» فيتعلّم من التصحيح */
-  var ask = null;
+  var ask = null, fixing = false;
   function runT(cfg) {
     var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; total = 0; say('يشغّل الميكروفون…'); C.state(true); L.logStart('dhikr-voice');
     var cur = null; TX = { push: function (x) {
@@ -142,7 +142,7 @@
       var nr = Math.round(+$('dcN').value), S = $('dcS'), b = $('dcFix'); if (!(nr >= 1 && nr <= 999)) { S.textContent = 'اكتب العدد أولا.'; return; } b.disabled = true; $('dcOk').hidden = true; trace(a, nr); S.textContent = 'لحظة… يتعلّم من ذكرك';
       setTimeout(function () {
         var r = null, d = nr - a.n; if (nr >= 5 && nr <= 200 && !a.l.h0) try { r = DT.refit(a.l.M, a.l.H, nr); } catch (e) { L.log('refit', String(e)); }
-        var good = r && r.e <= Math.max(1, nr * 0.1) && DT.save(a.p, r.M); L.log('refit', r ? r.n + '/' + nr + ' g' + r.g : 'none'); if (d > 0) a.cfg.count(d); if (!$('dcS')) return;
+        var good = r && r.e <= Math.max(1, nr * 0.1) && DT.save(a.p, r.M); L.log('refit', r ? r.n + '/' + nr + ' g' + r.g : 'none'); if (d > 0) { fixing = true; try { a.cfg.count(d); } finally { fixing = false; } } if (!$('dcS')) return;
         S.innerHTML = (good ? '<b>✓ تعلّم من ذكرك.</b> جرّب العدّ مرة أخرى.' : nr < 5 || nr > 200 || a.l.h0 ? 'صُحّح العدد. وللتعلّم يلزم ما بين 5 و200 مرة في جلسة لا تتجاوز خمس دقائق.' : 'لم يستطع مطابقة هذا العدد بما سمعه. أعد التعلّم من زرّ الخيارات بجانب «عدّ بالصوت»، أو انسخ التقرير أدناه.') + (d > 0 ? ' وأضيف ' + d + ' إلى العدّاد.' : d < 0 ? ' وأنقص الزائد (' + -d + ') بـ«↶ تراجع».' : ''); b.hidden = true; $('dcN').disabled = true;
       }, 80);
     };
@@ -189,5 +189,5 @@
     startQ(cfg);
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden && C) stop(); });
-  window.__DV = { toggle: toggle, train: train, options: options, stop: stop, isOn: function () { return !!C; }, _t: { letters: letters, first: first, countIn: countIn, phon: phon } };
+  window.__DV = { toggle: toggle, train: train, options: options, stop: stop, isOn: function () { return !!C || fixing; }, _t: { letters: letters, first: first, countIn: countIn, phon: phon } };
 })();
