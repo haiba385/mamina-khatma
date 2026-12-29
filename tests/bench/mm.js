@@ -1,0 +1,4 @@
+globalThis.RF=0.72;globalThis.CAP=1.45;for(const a of process.argv.slice(2)){const[k,v]=a.split('=');globalThis[k]=+v};require('./dt.js');const fs=require('fs');
+const rd=f=>{const b=fs.readFileSync('w/'+f),n=(b.length-44)>>1,x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=b.readInt16LE(44+2*i)/32768;return x};
+const cnt=(M,x)=>{const c=new __DT.Counter(M);let n=0;for(let i=0;i<x.length;i+=1280)n+=c.push(x.subarray(i,i+1280));return n+(c.best&&c.best.d<Math.max(M.th,c.th||0)?1:0)};
+for(const l of ['1.0','1.5','2.0'])for(const t of ['1.0','1.5','2.0','2.5'])if(l!==t){let o=[];for(const k of ['subhan','hamd','akbar','tahlil','istighfar','bihamdih','salat','hawqala']){const r=__DT.learn(rd(`${k}_${l}_g_25_L.wav`),5);o.push(r.err||cnt(r.M,rd(`${k}_${t}_c_25_T.wav`)))}console.log('learn',l,'say',t,o.join(' '))}

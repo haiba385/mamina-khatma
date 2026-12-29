@@ -54,6 +54,7 @@
   function countIn(P, S) { var k = 0, e, s = S; while ((e = first(P, s, false)) > 0) { k++; s = s.slice(e); } return k; }
 
   function hit(it, other) {
+    if (!other && TX && TX.has(it.p)) return; /* له بصمة بصوت المستخدم : هي التي تعدّ */
     if (window.__LIVETS.log) window.__LIVETS.log('dv', (other ? '~' : '+') + it.p.slice(0, 14));
     if (!other) { alt.n = 0; total++; C.count(1); return; }
     /* ذكر آخر من القائمة : ينتقل إليه إن قيل مرتين متتاليتين (أو مرة إن كان طويلا) */
@@ -96,24 +97,77 @@
     var c = $('dvChip'); if (!C) { if (c) c.hidden = true; return; } if (!c) { c = document.createElement('div'); c.id = 'dvChip'; c.className = 'lt-chip dv-chip'; document.body.appendChild(c); }
     c.hidden = false; c.classList.toggle('bad', !!bad); c.textContent = t || ('🎙 أسمعك: ' + C.label() + (total ? ' — حُسب ' + total : ''));
   }
-  function stop() { var c = C; C = null; if (stopF) { try { stopF(); } catch (e) { } stopF = null; } clearTimeout(tm); if (wake) { try { wake.release(); } catch (e) { } wake = null; } if ($('dvChip')) $('dvChip').hidden = true; if (c && c.state) c.state(false); }
+  function stop() { var c = C; C = null; if (TX) { TX = null; if (window.__QE) window.__QE.tap(null); } if (stopF) { try { stopF(); } catch (e) { } stopF = null; } clearTimeout(tm); if (wake) { try { wake.release(); } catch (e) { } wake = null; } if ($('dvChip')) $('dvChip').hidden = true; if (c && c.state) c.state(false); }
   function run(cfg) {
     var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; used = -1; buf = []; seen = 0; sesId = 0; total = 0; alt = { k: null, n: 0, t: 0 }; onText.other = {}; onText.key = null; onPhon.k = 0; chain = { k: null, t: 0 };
     say('يشغّل الميكروفون…'); C.state(true); L.logStart('dhikr ' + letters(C.items()[0] ? C.items()[0].text : ''));
     var st = function (s, msg) { if (!C) return; if (s === 'on') { used = -1; say(); } else if (s === 'lost') say('انقطع الميكروفون… يعيد الاستماع', true); else { MK.toast(msg, 'error'); stop(); } };
+    if (L.wantQ() && DT) { TX = tuned(); window.__QE.tap(TX.push); }
     stopF = L.wantQ() ? window.__QE.raw(onPhon, st) : L.dictate(onText, st);
-    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (C) wake = w; else w.release(); }, function () { }); } catch (e) { }
+    lock();
   }
+  function lock() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (C) wake = w; else w.release(); }, function () { }); } catch (e) { } }
+
+  /* ===== v2.37.0 — العدّ بصوت المستخدم نفسه (28/12/2026 23:08) : يتعلّم الذكر من خمس مرات، ثم يقارن الصوت بالصوت. انظر dhikrtrain.js ===== */
+  var DT = window.__DT, TX = null, NT = 5;
+  /* عدّادات بالبصمات المحفوظة : الجاري أولا، وغيره مما له بصمة لينتقل إليه إن تكرّر ثلاثا والجاري ساكت */
+  function tuned(need) {
+    var cn = {}, no = {}, lastHit = 0;
+    function ctr(p) { if (cn[p]) return cn[p]; if (no[p]) return null; var M = DT.get(p); if (!M) { no[p] = 1; return null; } var c = cn[p] = new DT.Counter(M); c.onDip = function (d, th, md) { if (window.__LIVETS.log) window.__LIVETS.log('dip', p.slice(0, 6) + ' ' + d.toFixed(2) + '/' + th.toFixed(2) + ' m' + md.toFixed(1)); }; return c; }
+    return { has: function (p) { return !!ctr(p); }, push: function (x) {
+      if (!C) return; var ps = patterns(); if (!ps.length) return; var c = ctr(ps[0].p), n = 0, i, k = 0, now = Date.now(), rv = null;
+      if (!c) { if (need) { need(ps[0]); return; } } else n = c.push(x);
+      for (i = 1; i < ps.length && k < 3; i++) { if (ps[i].far && ps[i].p.length > 20) continue; var o = ctr(ps[i].p); if (!o) continue; k++; var m = o.push(x); if (m) { o.at = now; o.key = ps[i].key; o.add = (now - (o.t1 || 0) < 12000 ? o.add || 0 : 0) + m; o.t1 = now; } if (o.at && now - o.at < 900 && (!rv || o.fit() < rv.fit())) rv = o; }
+      if (n && !(rv && rv.fit() < c.fit() - 0.18)) { lastHit = now; Object.keys(cn).forEach(function (q) { cn[q].add = 0; }); total += n; if (window.__LIVETS.log) window.__LIVETS.log('dv', '#' + n); C.count(n); if (C) say(); return; }
+      if (rv && rv.add >= 3 && (n || now - lastHit > 3000)) { var a = rv.add; rv.add = 0; lastHit = now; C.change(rv.key); total += a; C.count(a); if (C) say(); }
+    } };
+  }
+  function runT(cfg) {
+    var L = window.__LIVETS; if (L.isOn()) L.stop(true); stop(); C = cfg; C.pc = {}; total = 0; say('يشغّل الميكروفون…'); C.state(true); L.logStart('dhikr-voice');
+    TX = tuned(function (it) { var c = C; stop(); MK.toast('هذا الذكر لم يتعلّمه التطبيق بصوتك بعد'); train(c); });
+    stopF = DT.mic(TX.push, function (s, msg) { if (!C) return; if (s === 'on') say(); else if (s === 'lost') say('انقطع الميكروفون… يعيد الاستماع', true); else { MK.toast(msg, 'error'); stop(); } }); lock();
+  }
+  function train(cfg) {
+    var it = cfg.items()[0]; if (!it) return; var p = letters(it.text), again = !!DT.get(p), off = null, buf = [], n = 0, t0 = 0, fe = null, pk = 0;
+    var end = function () { if (off) { off(); off = null; } clearInterval(w); }, w = setInterval(function () { if ($('modal').hidden || !$('dtGo')) end(); }, 300);
+    MK.openModal('🎙 علّم التطبيق صوتك', '<p class="dt-txt">' + MK.esc(it.text) + '</p><p>المس «ابدأ»، ثم قل هذا الذكر <b>' + NT + ' مرات</b> بصوتك وسرعتك المعتادة، ثم المس «انتهيت».</p><div class="dt-bar"><i id="dtB"></i></div><p class="note" id="dtS">مرة واحدة لكل ذكر. يُحفظ وصف رقمي للصوت في هاتفك وحده، ولا يُحفظ تسجيل ولا يُرسل شيء، ويعمل دون إنترنت.</p><button class="btn primary" id="dtGo" style="width:100%">▶ ابدأ</button>' +
+      (again ? '<button class="btn ghost" id="dtUse" style="width:100%;margin-top:8px">عُدّ بما تعلّمه من قبل</button>' : '') + '<button class="btn ghost" id="dtQ" style="width:100%;margin-top:8px">بلا تعلّم: المحرّك القرآني (أقلّ دقة)</button>');
+    var go = $('dtGo'), S = $('dtS');
+    if ($('dtUse')) $('dtUse').onclick = function () { end(); MK.LS.set('mk_dv_mode', 't'); MK.closeModal(); start(cfg); };
+    $('dtQ').onclick = function () { end(); MK.LS.set('mk_dv_mode', 'q'); MK.closeModal(); startQ(cfg); };
+    var idle = function (msg) { if (S) S.textContent = msg; go.disabled = false; go.textContent = '↻ أعد من الأول'; go.onclick = rec; $('dtB').style.width = '0'; };
+    var rec = function () {
+      buf = []; n = 0; pk = 0; fe = new DT.Feat(); go.disabled = true; go.textContent = 'يشغّل الميكروفون…'; $('dtQ').hidden = true; if ($('dtUse')) $('dtUse').hidden = true;
+      if (off) off(); off = DT.mic(function (x) { buf.push(x); n += x.length; var f = fe.push(x), v = f.length ? f[f.length - 1][12] : 0; if ($('dtB')) $('dtB').style.width = Math.max(3, Math.min(100, v * 17)) + '%'; if (n > 16000 * 90) go.onclick(); }, function (s, msg) {
+        if (s === 'on' && !t0) { t0 = 1; go.disabled = false; go.textContent = '✓ انتهيت (بعد ' + NT + ' مرات)'; S.textContent = 'أستمع الآن… قل الذكر ' + NT + ' مرات.'; go.onclick = fin; } else if (s === 'err') { t0 = 0; end(); idle(msg); }
+      });
+    };
+    var fin = function () {
+      t0 = 0; if (off) { off(); off = null; } go.disabled = true; go.textContent = 'لحظة… يتعلّم'; var x = new Float32Array(n), a = 0; buf.forEach(function (b) { x.set(b, a); a += b.length; });
+      setTimeout(function () {
+        var r; try { r = DT.learn(x, NT); } catch (e) { r = { err: String(e) }; } if (window.__LIVETS.log) window.__LIVETS.log('learn', (r.err || r.M.th.toFixed(2) + ' n' + Math.round(r.M.n) + ' lo' + r.M.lo.toFixed(1) + ' hi' + r.M.hi.toFixed(1)) + ' s' + (r.snr || 0).toFixed(1) + ' ' + Math.round(n / 1600) / 10 + 's');
+        if (!$('dtGo')) return; if (r.err) { idle(r.err === 'short' ? 'لم يُسمع صوت كاف. قرّب الهاتف وارفع صوتك قليلا، ثم أعد.' : (r.snr || 9) < 2.6 ? 'المكان صاخب أو الصوت خافت، فلم تتميّز المرات الخمس. قرّب الهاتف ثم أعد.' : 'لم تتميّز المرات الخمس. قلها خمس مرات تماما، بلا كلام آخر، ثم أعد.'); return; }
+        if (!DT.save(p, r.M)) { idle('تعذّر الحفظ: ذاكرة المتصفح ممتلئة.'); return; }
+        MK.LS.set('mk_dv_mode', 't'); S.innerHTML = '<b>✓ تعرّف على المرات الخمس.</b>' + (r.snr < 2.6 ? ' الصوت خافت أو المكان صاخب؛ إن أخطأ العدّ فأعد التعلّم في مكان أهدأ.' : ''); go.disabled = false; go.textContent = '▶ ابدأ العدّ'; go.onclick = function () { end(); MK.closeModal(); start(cfg); };
+      }, 60);
+    };
+    go.onclick = rec;
+  }
+  function startQ(cfg) { var L = window.__LIVETS; if (!L || !L.supported()) { if (L) L.notAvail('svc'); return; } if (MK.LS.get('mk_dv_ok') !== '1') optionsQ(cfg); else L.ensure(function () { run(cfg); }); }
+  function start(cfg) { if (cfg.light) runT(cfg); else startQ(cfg); }
   /* cfg : items() الجاري أولا ثم المرشّحون [{key,text}]، count(n)، change(key)، label()، state(on) */
-  function options(cfg) {
+  function options(cfg) { if (cfg.light && MK.LS.get('mk_dv_mode') !== 'q') train(cfg); else optionsQ(cfg); }
+  function optionsQ(cfg) {
     var L = window.__LIVETS;
-    MK.openModal('🎙 العدّ بالصوت', '<p>اذكر الله بصوت مسموع، فتُحسب كل مرة تقول فيها الذكر كاملا، دون لمس. ويبقى اللمس يعمل معه.</p><ul class="ab-list"><li>إن انتقلت إلى ذكر آخر من القائمة وقلته مرتين، انتقل العدّ إليه وحده.</li><li>إن زاد العدد أو نقص فصحّحه بـ«↶ تراجع» أو باللمس.</li></ul>' + L.engHTML() + '<button class="btn primary" id="dvGo" style="width:100%;margin-top:10px">▶ ابدأ</button>' + (MK.LS.get('mk_dv_ok') === '1' ? '<p class="note" style="margin-top:12px">إن أخطأ العدّ فانسخ التقرير بعد التجربة مباشرة.</p>' + L.reportBtn() : ''));
+    MK.openModal('🎙 العدّ بالصوت', '<p>اذكر الله بصوت مسموع، فتُحسب كل مرة تقول فيها الذكر كاملا، دون لمس. ويبقى اللمس يعمل معه.</p><ul class="ab-list"><li>إن انتقلت إلى ذكر آخر من القائمة وقلته مرتين، انتقل العدّ إليه وحده.</li><li>إن زاد العدد أو نقص فصحّحه بـ«↶ تراجع» أو باللمس.</li></ul>' + '<button class="btn ghost" id="dvT" style="width:100%;margin-bottom:10px">🎙 علّم التطبيق صوتك: عدّ أدقّ</button>' + L.engHTML() + '<button class="btn primary" id="dvGo" style="width:100%;margin-top:10px">▶ ابدأ</button>' + (MK.LS.get('mk_dv_ok') === '1' ? '<p class="note" style="margin-top:12px">إن أخطأ العدّ فانسخ التقرير بعد التجربة مباشرة.</p>' + L.reportBtn() : ''));
+    $('dvT').onclick = function () { MK.closeModal(); setTimeout(function () { train(cfg); }, 60); };
     $('dvGo').onclick = function () { MK.LS.set('mk_dv_ok', '1'); if (!L.wantQ()) L.setConsent(); MK.closeModal(); L.ensure(function () { run(cfg); }); };
   }
   function toggle(cfg) {
-    if (C) { stop(); return; } var L = window.__LIVETS; if (!L || !L.supported()) { if (L) L.notAvail('svc'); return; }
-    if (MK.LS.get('mk_dv_ok') !== '1') options(cfg); else L.ensure(function () { run(cfg); });
+    if (C) { stop(); return; }
+    if (cfg.light && DT && MK.LS.get('mk_dv_mode') !== 'q') { var it = cfg.items()[0]; if (it && DT.get(letters(it.text))) runT(cfg); else train(cfg); return; }
+    startQ(cfg);
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden && C) stop(); });
-  window.__DV = { toggle: toggle, options: options, stop: stop, isOn: function () { return !!C; }, _t: { letters: letters, first: first, countIn: countIn, phon: phon } };
+  window.__DV = { toggle: toggle, train: train, options: options, stop: stop, isOn: function () { return !!C; }, _t: { letters: letters, first: first, countIn: countIn, phon: phon } };
 })();

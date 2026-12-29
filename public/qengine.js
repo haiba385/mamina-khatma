@@ -84,12 +84,13 @@
     if (!sess || !sess.pushAudio) return; var n; try { n = T.startFreeRecitation(); } catch (e) { return; } n.subscribe(onEv); var old = IN; IN = n; if (old) setTimeout(function () { try { old.dispose(); } catch (e) { } }, 2000);
     ev0 = 0; PHN = []; phEnd = -1; lgE = -1; tick.f = 0; runG = runX = null; fatE = false; if (lastPhr.n !== 'salam') lastPhr.t = -9; log('qe-renew');
   }
+  var TAP = null;
   function slow(s) {
     if (!s.pushAudio) return;
     var push0 = s.pushAudio.bind(s), push = function (x, r) { return IN ? IN.pushAudio(x, r) : push0(x, r); }, st = null, hold = [], hn = 0, wait = 0, NO = Promise.resolve([]);
     s.pushAudio = function (x, rate) {
       if (rate !== 16000 || (SF === 1 && !st)) return push(x, rate);
-      hold.push(x); hn += x.length; if (hn < 1280) return NO; var a = new Float32Array(hn), i = 0; hold.forEach(function (h) { a.set(h, i); i += h.length; }); hold = []; hn = 0; loud(a);
+      hold.push(x); hn += x.length; if (hn < 1280) return NO; var a = new Float32Array(hn), i = 0; hold.forEach(function (h) { a.set(h, i); i += h.length; }); hold = []; hn = 0; if (TAP) TAP(a.slice(0)); loud(a);
       if (!st) st = new Stretch(); var y = st.push(a, SF); if (!y.length) return NO;
       wait += y.length; if (wait > 16000 * 3 * SF && SF > 1) { SF = Math.max(1, SF - 0.25); log('qe-slow', 'x' + SF); }
       var done = function () { wait -= y.length; }, p = push(y, 16000); p.then(done, done); return p;
@@ -211,6 +212,6 @@
   /* أصوات الحروف مباشرة (لعدّ الأذكار بالصوت) */
   var rawF = null;
   function raw(cb, st) { SFw = SF = 2; near = null; onMark = null; onLost = function (end) { if (!end) st('lost'); }; prepare(); var r = new QSR(); r._add = r._tick = function () { }; r.onstart = function () { PHN = []; rawF = cb; st('on'); }; r.onerror = function (e) { st('err', e.error === 'not-allowed' ? 'لم يُسمح بالميكروفون.' : 'تعذّر فتح الميكروفون.'); }; r.start(); return function () { rawF = null; r.abort(); }; }
-  window.__QE = { SR: QSR, setSlow: function (f) { SFw = SF = f; reading = null; }, spoke: function () { return spoke; }, setReading: function (f) { reading = f; }, slowNow: function () { return SF; }, raw: raw, supported: supported, want: want, ready: function () { return !!T; }, had: function () { return MK.LS.get('mk_qe_ok') === '1'; }, load: load, prepare: prepare, close: close,
+  window.__QE = { SR: QSR, setSlow: function (f) { SFw = SF = f; reading = null; }, spoke: function () { return spoke; }, tap: function (f) { TAP = f; }, setReading: function (f) { reading = f; }, slowNow: function () { return SF; }, raw: raw, supported: supported, want: want, ready: function () { return !!T; }, had: function () { return MK.LS.get('mk_qe_ok') === '1'; }, load: load, prepare: prepare, close: close,
     setNear: function (f) { near = f; }, setLost: function (f) { onLost = f; }, once: function () { once = true; }, _stall: STALL, setMark: function (f) { onMark = f; }, setLog: function (f) { LOGF = f; }, use: function (on) { once = false; MK.LS.set('mk_lt_eng', on ? 'q' : 'b'); }, _clips: function (c) { clips = c; }, _t: { phr2: function (l, f) { PHN = l; phEnd = -1; lastPhr = { t: -9, n: '' }; phrases(f); return lastPhr.n; }, phr: function (list, f) { PHN = list; phEnd = -1; phrases(f); return lastPhr.n; }, toG: function (s, a, w) { var g = toG(s, a, w); return g == null ? null : W[s][g]; }, ev: onEv, phs: function () { return PHN.map(function (x) { return x.p; }).join(''); }, fake: function (t) { T = t; } } };
 })();

@@ -679,6 +679,7 @@
   }
   /* v2.36.0 — العدّ بالصوت في المسبحة : الذكر الجاري أولا، ثم بقية القائمة */
   var DVT = {
+    light: true, /* v2.37.0 — المسبحة بصوت المستخدم وحده، دون محرّك */
     items: function () { var c = curItem(); return [c].concat(T.list.filter(function (x) { return x !== c; })).map(function (x) { return { key: x.id, text: x.t }; }); },
     count: function (n) { while (n-- > 0) tap(); }, change: function (k) { T.cur = k; saveT(); renderTasbih(); },
     label: function () { return curItem().t; },
