@@ -148,18 +148,18 @@
     };
   }
   function train(cfg) {
-    var it = cfg.items()[0]; if (!it) return; var p = letters(it.text), again = !!DT.get(p), off = null, buf = [], n = 0, t0 = 0, fe = null, pk = 0;
+    var it = cfg.items()[0]; if (!it) return; var X = cfg.teach, p = X ? X.key : letters(it.text), again = !!DT.get(p), off = null, buf = [], n = 0, t0 = 0, fe = null, pk = 0;
     var end = function () { if (off) { off(); off = null; } clearInterval(w); }, w = setInterval(function () { if ($('modal').hidden || !$('dtGo')) end(); }, 300);
-    MK.openModal('🎙 علّم التطبيق صوتك', '<p class="dt-txt">' + MK.esc(it.text) + '</p><p>المس «ابدأ»، ثم قل هذا الذكر <b>' + NT + ' مرات</b> كما تذكر الله عادة، بالسرعة نفسها، ثم المس «انتهيت».</p><div class="dt-bar"><i id="dtB"></i></div><p class="note" id="dtS">مرة واحدة لكل ذكر. يُحفظ وصف رقمي للصوت في هاتفك وحده، ولا يُحفظ تسجيل ولا يُرسل شيء، ويعمل دون إنترنت.</p><button class="btn primary" id="dtGo" style="width:100%">▶ ابدأ</button>' +
-      (again ? '<button class="btn ghost" id="dtUse" style="width:100%;margin-top:8px">عُدّ بما تعلّمه من قبل</button>' : '') + '<button class="btn ghost" id="dtQ" style="width:100%;margin-top:8px">بلا تعلّم: المحرّك القرآني (أقلّ دقة)</button>');
+    MK.openModal('🎙 علّم التطبيق صوتك', (X ? '<p class="note" style="text-align:center">' + X.step + '</p>' : '') + '<p class="dt-txt">' + MK.esc(it.text) + '</p>' + (X ? '<p>المس «ابدأ»، ثم قلها <b>' + NT + ' مرات</b> كما تقولها في صلاتك، بصوتك ومدّك المعتادين. واسكت لحظة بين كل مرة وأخرى. ثم المس «انتهيت».</p><p class="note">ضع الهاتف حيث تضعه في الصلاة.</p>' : '<p>المس «ابدأ»، ثم قل هذا الذكر <b>' + NT + ' مرات</b> كما تذكر الله عادة، بالسرعة نفسها، ثم المس «انتهيت».</p>') + '<div class="dt-bar"><i id="dtB"></i></div><p class="note" id="dtS">مرة واحدة لكل ذكر. يُحفظ وصف رقمي للصوت في هاتفك وحده، ولا يُحفظ تسجيل ولا يُرسل شيء، ويعمل دون إنترنت.</p><button class="btn primary" id="dtGo" style="width:100%">▶ ابدأ</button>' +
+      (again ? '<button class="btn ghost" id="dtUse" style="width:100%;margin-top:8px">' + (X ? 'أبقِ ما تعلّمه من قبل' : 'عُدّ بما تعلّمه من قبل') + '</button>' : '') + '<button class="btn ghost" id="dtQ"' + (X ? ' hidden' : '') + ' style="width:100%;margin-top:8px">بلا تعلّم: المحرّك القرآني (أقلّ دقة)</button>');
     var go = $('dtGo'), S = $('dtS');
-    if ($('dtUse')) $('dtUse').onclick = function () { end(); MK.LS.set('mk_dv_mode', 't'); MK.closeModal(); start(cfg); };
+    if ($('dtUse')) $('dtUse').onclick = function () { end(); if (X) { X.next(); return; } MK.LS.set('mk_dv_mode', 't'); MK.closeModal(); start(cfg); };
     $('dtQ').onclick = function () { end(); MK.LS.set('mk_dv_mode', 'q'); MK.closeModal(); startQ(cfg); };
     var idle = function (msg) { if (S) S.textContent = msg; go.disabled = false; go.textContent = '↻ أعد من الأول'; go.onclick = rec; $('dtB').style.width = '0'; };
     var rec = function () {
-      window.__LIVETS.logStart('dhikr-learn'); buf = []; n = 0; pk = 0; fe = new DT.Feat(); go.disabled = true; go.textContent = 'يشغّل الميكروفون…'; $('dtQ').hidden = true; if ($('dtUse')) $('dtUse').hidden = true;
+      window.__LIVETS.logStart(X ? 'learn ' + p : 'dhikr-learn'); buf = []; n = 0; pk = 0; fe = new DT.Feat(); go.disabled = true; go.textContent = 'يشغّل الميكروفون…'; $('dtQ').hidden = true; if ($('dtUse')) $('dtUse').hidden = true;
       if (off) off(); off = DT.mic(function (x) { buf.push(x); n += x.length; var f = fe.push(x), v = f.length ? f[f.length - 1][12] : 0; if ($('dtB')) $('dtB').style.width = Math.max(3, Math.min(100, v * 17)) + '%'; if (n > 16000 * 90) go.onclick(); }, function (s, msg) {
-        if (s === 'on' && !t0) { t0 = 1; go.disabled = false; go.textContent = '✓ انتهيت (بعد ' + NT + ' مرات)'; S.textContent = 'أستمع الآن… قل الذكر ' + NT + ' مرات.'; go.onclick = fin; } else if (s === 'retry' || s === 'silent') { S.innerHTML = msg.split('</p><p>').join('<br>'); if (s === 'silent' && !$('dtR')) { S.insertAdjacentHTML('afterend', '<div id="dtR">' + window.__LIVETS.reportBtn() + '</div>'); } } else if (s === 'err') { t0 = 0; end(); idle(msg); }
+        if (s === 'on' && !t0) { t0 = 1; go.disabled = false; go.textContent = '✓ انتهيت (بعد ' + NT + ' مرات)'; S.textContent = 'أستمع الآن… ' + (X ? 'قلها ' : 'قل الذكر ') + NT + ' مرات.'; go.onclick = fin; } else if (s === 'retry' || s === 'silent') { S.innerHTML = msg.split('</p><p>').join('<br>'); if (s === 'silent' && !$('dtR')) { S.insertAdjacentHTML('afterend', '<div id="dtR">' + window.__LIVETS.reportBtn() + '</div>'); } } else if (s === 'err') { t0 = 0; end(); idle(msg); }
       });
     };
     var fin = function () {
@@ -168,11 +168,32 @@
         var r; try { r = DT.learn(x, NT); } catch (e) { r = { err: String(e) }; } if (window.__LIVETS.log) window.__LIVETS.log('learn', (r.err || r.M.th.toFixed(2) + ' n' + Math.round(r.M.n) + ' lo' + r.M.lo.toFixed(1) + ' hi' + r.M.hi.toFixed(1)) + ' s' + (r.snr || 0).toFixed(1) + ' ' + Math.round(n / 1600) / 10 + 's');
         if (!$('dtGo')) return; if (r.err) { idle(r.err === 'short' ? 'لم يُسمع صوت كاف. قرّب الهاتف وارفع صوتك قليلا، ثم أعد.' : (r.snr || 9) < 2.6 ? 'المكان صاخب أو الصوت خافت، فلم تتميّز المرات الخمس. قرّب الهاتف ثم أعد.' : 'لم تتميّز المرات الخمس. قلها خمس مرات تماما، بلا كلام آخر، ثم أعد.'); return; }
         if (!DT.save(p, r.M)) { idle('تعذّر الحفظ: ذاكرة المتصفح ممتلئة.'); return; }
-        MK.LS.set('mk_dv_mode', 't'); S.innerHTML = '<b>✓ تعرّف على المرات الخمس.</b>' + (r.snr < 2.6 ? ' الصوت خافت أو المكان صاخب؛ إن أخطأ العدّ فأعد التعلّم في مكان أهدأ.' : ''); go.disabled = false; go.textContent = '▶ ابدأ العدّ'; go.onclick = function () { end(); MK.closeModal(); start(cfg); };
+        if (!X) MK.LS.set('mk_dv_mode', 't'); S.innerHTML = '<b>✓ تعرّف على المرات الخمس.</b>' + (r.snr < 2.6 ? ' الصوت خافت أو المكان صاخب؛ إن أخطأ العدّ فأعد التعلّم في مكان أهدأ.' : ''); go.disabled = false; go.textContent = X ? 'التالي ←' : '▶ ابدأ العدّ'; go.onclick = function () { end(); if (X) { X.next(); return; } MK.closeModal(); start(cfg); };
       }, 60);
     };
     go.onclick = rec;
   }
+  /* v2.39.0 — «الله أكبر» و«آمين» لوضع الصلاة : تعلّم ثم تجربة قبل الصلاة */
+  var PK = 'pray:takbir', PA = 'pray:amin';
+  function praySets() { return { K: DT.get(PK), A: DT.get(PA) }; }
+  function prayHas() { var k = DT.keys(); return { K: k.indexOf(PK) >= 0, A: k.indexOf(PA) >= 0 }; }
+  function prayTeach(done) {
+    if (C) stop(); var one = function (txt, key, step, next) { train({ items: function () { return [{ text: txt }]; }, teach: { key: key, step: step, next: next } }); };
+    one('اللَّهُ أَكْبَرُ', PK, '1 من 2', function () { one('آمِينَ', PA, '2 من 2', function () { prayTry(done); }); });
+  }
+  function prayTry(done) {
+    var off = null, w = setInterval(function () { if ($('modal').hidden || !$('ptGo')) end(); }, 300), end = function () { clearInterval(w); if (off) { off(); off = null; } }, cn = { K: 0, A: 0 };
+    MK.openModal('🎙 جرّب قبل الصلاة', '<p>المس «ابدأ»، ثم قل «الله أكبر» و«آمين» كما في صلاتك، واقرأ آية أو آيتين. يجب أن يُعدّ كل لفظ مرة واحدة، وألا تُعدّ الآيات.</p><div class="pt-row"><div><b id="ptK">0</b><span>الله أكبر</span></div><div><b id="ptA">0</b><span>آمين</span></div></div><p class="note" id="ptS" aria-live="polite">بُعد الهاتف في التجربة كبُعده في الصلاة.</p><button class="btn primary" id="ptGo" style="width:100%">▶ ابدأ</button><button class="btn ghost" id="ptR" style="width:100%;margin-top:8px">↻ أعد التعلّم</button><button class="btn ghost" id="ptX" style="width:100%;margin-top:8px">تمّ</button>' + window.__LIVETS.reportBtn());
+    $('ptR').onclick = function () { end(); prayTeach(done); }; $('ptX').onclick = function () { end(); MK.closeModal(); if (done) setTimeout(done, 60); };
+    $('ptGo').onclick = function () {
+      if (off) { off(); off = null; $('ptGo').textContent = '▶ ابدأ'; $('ptS').textContent = 'توقّف الاستماع.'; return; }
+      window.__LIVETS.logStart('pray-try'); cn = { K: 0, A: 0 }; $('ptK').textContent = $('ptA').textContent = '0'; $('ptGo').textContent = '■ أوقف'; $('ptS').textContent = 'يشغّل الميكروفون…';
+      var sp = new DT.Spot(praySets(), function (k, o) { logEar(k, o); if (!k || !$('ptK')) return; cn[k]++; $(k === 'K' ? 'ptK' : 'ptA').textContent = cn[k]; $('ptS').textContent = 'سمعتُ: ' + (k === 'K' ? '«الله أكبر»' : '«آمين»'); });
+      off = DT.mic(function (x) { sp.push(x); }, function (s, msg) { if (!$('ptS')) return; if (s === 'on') $('ptS').textContent = 'أستمع الآن…'; else if (s === 'lost') $('ptS').textContent = 'انقطع الميكروفون… يعيد الاستماع'; else { $('ptS').innerHTML = String(msg || '').split('</p><p>').join('<br>'); if (s === 'err') { off = null; $('ptGo').textContent = '▶ ابدأ'; } } });
+    };
+  }
+  function logEar(k, o) { if (window.__LIVETS.log) window.__LIVETS.log('ear', (k || '-') + ' n' + o.n + ' v' + Math.round(o.vf * 9) + ' K' + (o.K ? o.K.toFixed(2) : '-') + ' A' + (o.A ? o.A.toFixed(2) : '-') + ' r' + o.r.toFixed(2) + ' s' + o.s.toFixed(2)); }
+  window.__PV = { has: prayHas, teach: prayTeach, tryIt: prayTry, spot: function (f) { var h = prayHas(); return h.K || h.A ? new DT.Spot(praySets(), function (k, o) { logEar(k, o); if (k) f(k, o); }) : null; } };
   function startQ(cfg) { var L = window.__LIVETS; if (!L || !L.supported()) { if (L) L.notAvail('svc'); return; } if (MK.LS.get('mk_dv_ok') !== '1') optionsQ(cfg); else L.ensure(function () { run(cfg); }); }
   function start(cfg) { if (cfg.light) runT(cfg); else startQ(cfg); }
   /* cfg : items() الجاري أولا ثم المرشّحون [{key,text}]، count(n)، change(key)، label()، state(on) */
