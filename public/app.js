@@ -1,9 +1,9 @@
-/* MAMINA-Khatma v2.38.2
+/* MAMINA-Khatma v2.38.3
    Compatibilité : les clés localStorage de la v1 sont conservées à l'identique
    (completed_pages, cycle_start, archived_khatmas, hijri_offset). */
 'use strict';
 (function () {
-  var VERSION = '2.38.2';
+  var VERSION = '2.38.3';
   var VERSION_DATE = '28/12/2026';
   /* v2.17.0 — التحقق من التحديث : يقارن النسخة المثبتة بالنسخة المنشورة (sw.js) ويحدّث عند الطلب */
   function vnum(v) { return String(v).split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
@@ -1821,7 +1821,7 @@
     onReset: function () { PR.seen = {}; PR.low = {}; PR.mOff = 0; PR.len = 0; },
     onNeedTap: function () { PR.need = true; prPaint(); },
     onLost: function () { PR.lis = 'lost'; prPaint(); },
-    onSilent: function (end) { PR.lis = 'silent'; PR.sil = end ? window.__MIC.help() : 'لا يصل صوت بعد… يجرّب طريقة أخرى'; prPaint(); },
+    onSilent: function (end) { PR.lis = 'silent'; PR.sil = end ? window.__MIC.help().split('</p>')[0] : 'لا يصل صوت بعد… يجرّب طريقة أخرى'; prPaint(); },
     onRaw: function (toks, fin, raw, groups) {
       if (PR.st === 'off') return;
       PR.lis = 'on'; PR.need = false; PR.len = toks.length;

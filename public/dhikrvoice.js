@@ -159,7 +159,7 @@
     var rec = function () {
       window.__LIVETS.logStart('dhikr-learn'); buf = []; n = 0; pk = 0; fe = new DT.Feat(); go.disabled = true; go.textContent = 'يشغّل الميكروفون…'; $('dtQ').hidden = true; if ($('dtUse')) $('dtUse').hidden = true;
       if (off) off(); off = DT.mic(function (x) { buf.push(x); n += x.length; var f = fe.push(x), v = f.length ? f[f.length - 1][12] : 0; if ($('dtB')) $('dtB').style.width = Math.max(3, Math.min(100, v * 17)) + '%'; if (n > 16000 * 90) go.onclick(); }, function (s, msg) {
-        if (s === 'on' && !t0) { t0 = 1; go.disabled = false; go.textContent = '✓ انتهيت (بعد ' + NT + ' مرات)'; S.textContent = 'أستمع الآن… قل الذكر ' + NT + ' مرات.'; go.onclick = fin; } else if (s === 'retry' || s === 'silent') { S.textContent = msg; if (s === 'silent' && !$('dtR')) { S.insertAdjacentHTML('afterend', '<div id="dtR">' + window.__LIVETS.reportBtn() + '</div>'); } } else if (s === 'err') { t0 = 0; end(); idle(msg); }
+        if (s === 'on' && !t0) { t0 = 1; go.disabled = false; go.textContent = '✓ انتهيت (بعد ' + NT + ' مرات)'; S.textContent = 'أستمع الآن… قل الذكر ' + NT + ' مرات.'; go.onclick = fin; } else if (s === 'retry' || s === 'silent') { S.innerHTML = msg.split('</p><p>').join('<br>'); if (s === 'silent' && !$('dtR')) { S.insertAdjacentHTML('afterend', '<div id="dtR">' + window.__LIVETS.reportBtn() + '</div>'); } } else if (s === 'err') { t0 = 0; end(); idle(msg); }
       });
     };
     var fin = function () {
