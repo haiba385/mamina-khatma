@@ -1882,6 +1882,7 @@
     openModal('🕌 وضع الصلاة',
       '<p>اقرأ وردك في الصلاة دون لمس الهاتف. ضعه أمامك واختر ما يُظهر الورد:</p>' +
       '<div class="d-seg pr-how" id="prHow"><button data-h="amen">«آمين» (جهرية)</button><button data-h="takbir">التكبير (سرّية)</button></div>' +
+      '<button class="btn ghost pr-voice" id="prVoiceB"></button>' +
       '<ol class="pr-steps" id="prStA"><li><b>المس «ابدأ» الآن</b>، قبل تكبيرة الإحرام. تُظلم الشاشة.</li>' +
       '<li>كبّر واقرأ الفاتحة، ثم قل <b>«آمين»</b>: يظهر الورد من موضعك' + at + '.</li>' +
       '<li><b>«الله أكبر»</b> للركوع: يُحفظ موضعك 🔖 وتُظلم الشاشة. و«آمين» في الركعة التالية تفتح من حيث توقفت.</li></ol>' +
@@ -1893,7 +1894,6 @@
       '<p class="note">«السلام عليكم» تعيد التطبيق إلى الاستعداد لصلاة أخرى، و<b>«انتهيت»</b> بعد السلام تنهي الوضع (أو الزرّ أسفل الشاشة).</p>' +
       row('خط المصحف في الصلاة', 'prF', prFont()) + row('سرعة الحركة حين تُسرّ القراءة', 'prV', prSpeed()) +
       '<ul class="ab-list"><li>بصوت مسموع يتبعك النص. وإن أسررت تحرّك وحده بالسرعة المختارة: زدها إن كان بطيئا، وأنقصها إن كان يسبقك.</li><li>إن ركعت من قراءة سرّية حُفظ موضعك متأخرا آية احتياطا، فقد تكرّر قليلا ولا يفوتك شيء.</li><li>لا صوت ولا اهتزاز ولا تلوين للأخطاء. ويُفضَّل وصل الهاتف بالشاحن في الصلاة الطويلة.</li></ul>' +
-      '<button class="btn ghost pr-voice" id="prVoiceB" style="width:100%;margin:6px 0 10px"></button>' +
       L.engHTML() + (L.consented() ? '' : '<p class="note"><b>الخصوصية (مع خدمة الهاتف):</b> يحتاج إلى الإنترنت، ويُرسَل الصوت طوال الوضع إلى خدمة التعرّف على الكلام (Apple أو Google). لا يحفظ التطبيق الصوت.</p>') +
       '<p class="note">تجريبي: قد يقلّ التعرّف مع الصوت الخافت، فاجهر بالتكبير قدر ما يُسمع. جرّبه أولا في نافلة.</p>' +
       (!L.wantQ() && (function () { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } })() ? '<p class="note"><b>تنبيه:</b> أنت في التطبيق المثبّت. على الآيفون قد لا تعمل خدمة التعرّف على الكلام هنا؛ إن ظهر ذلك على الشاشة المظلمة فافتح التطبيق في Safari نفسه.</p>' : '') +
@@ -1902,7 +1902,7 @@
     step('prF', 'mk_pr_font', prFont, 2, 18, 44); step('prV', 'mk_pr_speed', prSpeed, 1, 1, 15); step('prR', 'mk_pr_rk', prRk, 1, 1, 4); step('prW', 'mk_pr_fat', prFat, 5, 0, 120);
     var how = function () { var h = prHow(); $('prHow').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-h') === h); }); $('prStA').hidden = h !== 'amen'; $('prStT').hidden = h !== 'takbir'; };
     $('prHow').onclick = function (e) { var x = e.target.closest('[data-h]'); if (x) { LS.set('mk_pr_how', x.getAttribute('data-h')); how(); } }; how();
-    var vb = function () { var h = window.__PV.has(), ok = h.K && h.A, b = $('prVoiceB'); if (!b) return; b.innerHTML = ok ? '✓ تعلّم «الله أكبر» و«آمين» بصوتك<br><small>المس لتجربته أو لإعادته</small>' : '🎙 علّمه «الله أكبر» و«آمين» بصوتك<br><small>دقيقة واحدة، فيستجيب لك أدقّ</small>'; }; vb();
+    var vb = function () { var h = window.__PV.has(), ok = h.K && h.A, b = $('prVoiceB'); if (!b) return; b.innerHTML = ok ? '✓ تعلّم «الله أكبر» و«آمين» بصوتك<small>المس لتجربته أو لإعادته</small>' : '🎙 علّمه «الله أكبر» و«آمين» بصوتك<small>دقيقة واحدة، فيستجيب لك أدقّ</small>'; }; vb();
     $('prVoiceB').onclick = function () { var h = window.__PV.has(), back = function () { prSheet(here); }; closeModal(); setTimeout(function () { (h.K && h.A ? window.__PV.tryIt : window.__PV.teach)(back); }, 60); };
     $('prGo').onclick = function () { if (!L.wantQ()) L.setConsent(); closeModal(); L.ensure(prGo); };
     var prGo = function () {
