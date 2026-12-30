@@ -11,6 +11,8 @@
   var PLAN = [{ c: RAW, w: true }, { c: true, w: true }, { c: true, w: false }, { c: RAW, w: false }];
   function AC() { return G.AudioContext || G.webkitAudioContext; }
   function has() { return !!(AC() && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  /* v2.40.1 — آيفون وحده يشترط اللمسة لإعادة الصوت؛ وعلى غيره تُجرَّب الطرق الأربع وحدها */
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   function session(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch (e) { } }
   /* تحويل المعدّل إلى 16000 بمرشّح (Hann-sinc) */
   function Rs(from) { this.r = from / 16000; this.cut = Math.min(1, 16000 / from) * 0.95; this.h = Math.ceil(12 / this.cut); this.b = new Float32Array(0); this.p = 0; this.K = {}; }
@@ -24,7 +26,7 @@
   };
   /* تُستدعى داخل اللمسة : يُنشأ سياق الصوت ويُطلب الميكروفون قبل أي انتظار (شرط Safari) */
   function ask(p) { session('play-and-record'); var a = { p: p }; try { a.ctx = new (AC())(); a.ctx.resume().catch(function () { }); } catch (e) { } a.st = navigator.mediaDevices.getUserMedia({ audio: p.c }); a.st.catch(function () { }); return a; }
-  function drop(a) { if (!a) return; a.dead = true; if (a.node) { try { a.node.disconnect(); } catch (e) { } if (a.node.port) a.node.port.onmessage = null; a.node.onaudioprocess = null; } a.st.then(function (s) { s.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); }, function () { }); if (a.ctx) try { a.ctx.close().catch(function () { }); } catch (e) { } }
+  function drop(a) { if (!a) return; a.dead = true; if (a.node) { try { a.node.disconnect(); } catch (e) { } if (a.node.port) a.node.port.onmessage = null; a.node.onaudioprocess = null; } a.st.then(function (s) { s.getTracks().forEach(function (t) { t.onended = t.onmute = null; t.stop(); }); }, function () { }); if (a.ctx) try { a.ctx.close().catch(function () { }); } catch (e) { } }
   function wire(a, feed) {
     return a.st.then(function (s) {
       if (a.dead) return; var c = a.ctx; a.tr = s.getAudioTracks()[0]; var k = 0, rz = function () { if (a.dead || c.state === 'running' || c.state === 'closed' || k++ > 40) return; try { c.resume().catch(function () { }); } catch (e) { } setTimeout(rz, 250); }; rz(); /* نافذة الإذن قد تعلّق السياق بعد إنشائه */
@@ -50,15 +52,22 @@
       clearTimeout(tm); a = at; var me = at, rs = null, buf = [], nb = 0; me.t0 = Date.now(); me.n = 0; me.pk = 0; heard = false;
       wire(me, function (x) {
         if (off || me.dead) return; me.n += x.length; var p = me.pk, k; for (k = 0; k < x.length; k++) { var v = x[k] < 0 ? -x[k] : x[k]; if (v > p) p = v; } me.pk = p;
+        if (heard) { for (k = 0, v = 0; k < x.length; k++) if (x[k] > 1e-6 || x[k] < -1e-6) { v = 1; break; } me.z = v ? 0 : (me.z || 0) + x.length; if (me.z > 4 * me.ctx.sampleRate && me.p.c === RAW) { me.z = 0; cut(me, 'zeros'); return; } }
         if (!heard) { if (p < 1e-6) return; heard = true; clearTimeout(tm); hideAsk(); log('mic-ok', desc(me)); if (o.on) o.on(); }
         if (!rs) rs = new Rs(me.ctx.sampleRate); var y = rs.push(x); if (!y.length) return; buf.push(y); nb += y.length; if (nb < 640) return; var z = new Float32Array(nb), q = 0; buf.forEach(function (b) { z.set(b, q); q += b.length; }); buf = []; nb = 0; o.data(z);
-      }).then(function () { if (off || me.dead) return; if (me.tr) me.tr.onended = function () { if (off || me.dead) return; log('mic-ended'); if (o.lost) o.lost('ended'); next('ended'); }; tm = setTimeout(function () { check(me); }, WAIT); },
+      }).then(function () { if (off || me.dead) return; if (me.tr) me.tr.onended = function () { if (off || me.dead) return; log('mic-ended'); if (o.lost) o.lost('ended'); next('ended'); }; if (me.tr) me.tr.onmute = function () { setTimeout(function () { if (me.tr.muted) cut(me, 'muted'); }, 1500); }; tm = setTimeout(function () { check(me); }, WAIT); },
         function (e) { if (off || me.dead) return; var n = e && e.name || 'Error'; log('mic-err', n + ' ' + String(e && e.message || '').slice(0, 60)); if (n === 'NotAllowedError' || n === 'SecurityError' || i >= PLAN.length - 1) { stop(); o.error(n); return; } next(n); });
     }
     function desc(m) { var s = {}; try { s = m.tr.getSettings(); } catch (e) { } return '#' + i + ' ' + (m.how || '?') + ' ' + (m.ctx ? m.ctx.state + ' ' + m.ctx.sampleRate : 'noctx') + ' n' + m.n + ' pk' + (m.pk ? Math.round(20 * Math.log10(m.pk)) : '-inf') + ' ' + (m.tr ? m.tr.readyState + (m.tr.muted ? ' muted' : '') + ' «' + String(m.tr.label).slice(0, 24) + '» sr' + (s.sampleRate || '?') + ' ec' + (s.echoCancellation ? 1 : 0) : 'notrack'); }
+    /* v2.40.1 — انقطع الصوت في أثناء الاستماع والميكروفون «مفتوح» : يُعاد فتحه بالطريقة نفسها. وإن بقي صامتا طُلبت اللمسة */
+    function cut(m, why) {
+      if (off || m.dead || a !== m) return; if (document.hidden) { document.addEventListener('visibilitychange', function f() { document.removeEventListener('visibilitychange', f); setTimeout(function () { if (m.tr && m.tr.muted) cut(m, why); }, 1500); }); return; }
+      log('mic-cut', why + ' ' + desc(m)); if (o.lost) o.lost(why); drop(m); begin(ask(PLAN[i]));
+    }
     function check(m) {
       if (off || m.dead || heard) return; var d = desc(m); log('mic-silent', d);
       if (i >= PLAN.length - 1) { hideAsk(); if (o.silent) o.silent(true); return; } if (o.silent) o.silent(false);
+      if (!IOS) { drop(a); i++; begin(ask(PLAN[i])); return; }
       showAsk(i, d, function () { if (off) return; hideAsk(); drop(a); i++; begin(ask(PLAN[i])); }, function () { hideAsk(); if (!off && o.silent) o.silent(true); });
     }
     function next(why) { if (off) return; i = Math.min(PLAN.length - 1, i + 1); var d = a; drop(d); tm = setTimeout(function () { if (!off) begin(ask(PLAN[i])); }, why === 'silent' ? 250 : 700); }
@@ -71,5 +80,5 @@
     var sa = false; try { sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { } var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     return 'الميكروفون مفتوح، لكن لا يصل منه أي صوت. أغلق ما قد يستعمله: مكالمة، أو تسجيل، أو لوحة مفاتيح صوتية، أو صفحة أخرى للتطبيق. ثم أغلق التطبيق تماما وافتحه.' + (sa ? ' وإن بقي الأمر فافتح التطبيق في ' + (ios ? 'Safari' : 'Chrome') + ' بدل الأيقونة.' : '') + '</p><p><a href="/mic-test.html" style="text-decoration:underline">🔎 افحص الميكروفون</a> (دقيقة واحدة، وينتج تقريرا تنسخه)';
   }
-  G.__MIC = { help: help, open: open, prepare: function () { return has() ? ask(PLAN[0]) : null; }, release: drop, _p: PLAN, _wait: function (n) { WAIT = n; }, Rs: Rs };
+  G.__MIC = { help: help, open: open, prepare: function () { return has() ? ask(PLAN[0]) : null; }, release: drop, active: function () { return !!last; }, _p: PLAN, _wait: function (n) { WAIT = n; }, Rs: Rs };
 })(window);

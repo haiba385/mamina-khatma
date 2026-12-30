@@ -6,13 +6,14 @@ U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8766/'; WAV = '/home
 LS = {'mk_welcomed': '1', 'mk_lock_ask': 'never', 'mk_tip_inst': '9999999999999', 'mk_inv_w': '1', 'mk_inv_k': '1', 'mk_lt_eng': 'q'}
 INIT = """(M=>{var g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices),n=0;window.__asked=[];navigator.mediaDevices.getUserMedia=c=>{n++;__asked.push(c.audio===true?'d':'r');if(M==='dead'||(M==='first'&&n===1)){var a=new AudioContext();return Promise.resolve(a.createMediaStreamDestination().stream)}return g(c)}})(%s);"""
 ENG = """()=>{window.__got={n:0,pk:0};__QE._t.fake({startFreeRecitation:()=>({subscribe(){},evidence:()=>[],dispose(){},pushAudio(x,r){__got.n+=x.length;__got.r=r;for(const v of x)__got.pk=Math.max(__got.pk,Math.abs(v));return Promise.resolve([])}})})}"""
+IPH = "Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Safari/604.1'});"
 bad = 0
 def ok(c, m):
     global bad; bad += not c; print('✓' if c else '✗', m)
 with sync_playwright() as pw:
     for mode in ('ok', 'first', 'dead'):
         b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + WAV, '--autoplay-policy=no-user-gesture-required'])
-        c = b.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone'], service_workers='block'); c.add_init_script('var d=%s;for(var k in d)if(localStorage.getItem(k)==null)localStorage.setItem(k,d[k]);' % json.dumps(LS) + INIT % json.dumps(mode))
+        c = b.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone'], service_workers='block'); c.add_init_script(IPH + 'var d=%s;for(var k in d)if(localStorage.getItem(k)==null)localStorage.setItem(k,d[k]);' % json.dumps(LS) + INIT % json.dumps(mode))
         def page():
             p = c.new_page(); p.errs = []; p.on('pageerror', lambda e: p.errs.append(str(e))); p.goto(U); p.wait_for_timeout(1200); return p
         def wait(p):
@@ -31,4 +32,13 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + WAV]); p = b.new_context(viewport={'width': 390, 'height': 844}, permissions=['microphone']).new_page(); p.goto(U + 'mic-test.html')
     for k in range(4): p.wait_for_function("!document.getElementById('go').disabled"); p.click('#go'); p.wait_for_timeout(500)
     p.wait_for_function("!document.getElementById('go').disabled", timeout=15000); ok(p.inner_text('#res').count('✅') == 4, 'mic-test page: ' + p.inner_text('#res').replace('\n', ' ')); print(p.inner_text('#log')); p.screenshot(path='/tmp/mic_page.png'); b.close()
+# v2.40.1 : أندرويد يتقدّم دون لمسة؛ والصوت المقطوع في الأثناء يعود وحده
+OPEN = "()=>{window.__r={on:0,lost:[],n:0,log:[]};window.__m=__MIC.open({data(x){__r.n+=x.length},on(){__r.on++},lost(w){__r.lost.push(w)},silent(){},error(e){__r.err=e},log(t,d){__r.log.push(t+' '+(d||''))}})}"
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + WAV, '--autoplay-policy=no-user-gesture-required'])
+    def pg(init): c = b.new_context(permissions=['microphone'], service_workers='block'); c.add_init_script(init); p = c.new_page(); p.goto(U); p.wait_for_timeout(1000); return p
+    p = pg(INIT % json.dumps('first')); p.evaluate(OPEN); p.wait_for_timeout(5000); r = p.evaluate('__r'); ok(r['on'] == 1 and p.locator('#micAsk').count() == 0, 'android: next way without a tap %s' % r['log'])
+    p = pg("(()=>{var g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);window.__s=[];navigator.mediaDevices.getUserMedia=c=>g(c).then(s=>{__s.push(s);return s})})();"); p.evaluate(OPEN); p.wait_for_timeout(1500)
+    p.evaluate("()=>{const t=__s[0].getAudioTracks()[0];Object.defineProperty(t,'muted',{get:()=>true});t.onmute()}"); p.wait_for_timeout(3000); r = p.evaluate('__r'); ok(r['on'] == 2 and r['lost'] == ['muted'], 'muted midway: reopened %s' % r['log'])
+    p.evaluate("()=>{__s[1].getAudioTracks()[0].enabled=false}"); p.wait_for_timeout(7000); r = p.evaluate('__r'); ok(r['on'] == 3, 'zeros midway: reopened %s' % r['log'][-2:]); b.close()
 sys.exit(1 if bad else 0)

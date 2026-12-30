@@ -306,6 +306,17 @@ def about_page_search_and_links(b):
     for _ in range(12): a.tick(300); a.p.wait_for_timeout(50)
     assert a.has('#prVoiceB'), 'نافذة الصلاة'; eq(a.err, [], 'أخطاء')
 
+@test
+def history_never_touches_an_open_microphone(b):
+    # 30/12/2026 : تغيير التاريخ يُسكت الميكروفون في WebKit. آيفون : لا تغيير أبدا؛ غيره : لا تغيير والميكروفون مفتوح
+    H = "(()=>{window.__h=[];for(const k of ['pushState','replaceState','go','back']){const f=history[k].bind(history);history[k]=(...a)=>{__h.push([k,!!(window.__MIC&&__MIC.active())]);return f(...a)}}})();"
+    def run(a):
+        a.click('#btnRead'); a.tick(1500); a.p.wait_for_timeout(150); a.js("__MK.openModal('x','<p>y</p>');document.body.click()"); a.tick(1500); a.p.wait_for_timeout(150)
+        a.js("()=>{__MIC.release=()=>0;navigator.mediaDevices.getUserMedia=()=>new Promise(()=>{});window.__m=__MIC.open({data(){},error(){}});__MK.closeModal();document.body.click()}"); a.tick(2500); a.p.wait_for_timeout(150); eq([x for x in a.js('__h') if x[1]], [], 'والميكروفون مفتوح')
+        a.js('__m.stop()'); a.tick(2500); a.p.wait_for_timeout(200)
+    a = App(b, init=H + "Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Safari/604.1'});"); run(a); eq(a.js('__h'), [], 'آيفون')
+    a = App(b, init=H); run(a); assert a.js('__h.length') >= 3; eq((a.js('__GUARD.layers()'), a.js('__GUARD.have()')), (1, 1), 'بعد الإغلاق')
+
 def one(name):
     f = next(x for x in T if x.__name__ == name)
     with sync_playwright() as pw:

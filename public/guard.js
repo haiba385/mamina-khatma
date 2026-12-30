@@ -2,6 +2,8 @@
    1) زرّ الرجوع في أندرويد (وإيماءته، والسحب للرجوع في Safari) كان يُخرج من التطبيق من أي شاشة. صار يغلق الشاشة العليا وحدها :
       لكل شاشة مفتوحة خطوة في تاريخ المتصفح، تُضاف عند فتحها (بعد لمسة) وتُحذف إن أُغلقت بزرّها.
    2) إن كان التطبيق مفتوحا في نافذتين وتغيّرت القراءة في إحداهما، تُحدَّث الأخرى قبل أن تكتب فوقها ما عندها من قديم. */
+/* v2.40.1 (30/12/2026 07:14 : أعطال ميكروفون متكررة على آيفون بعد 2.40.0) — في WebKit يُسكت أي تغيير في تاريخ المتصفح الميكروفونَ المفتوح، ويعيد طلب إذنه
+   (WebKit 215884 و212040 و272704). فلا يُمسّ التاريخ على آيفون أبدا (لا زرّ رجوع فيه)، ولا يُمسّ على غيره ما دام الميكروفون مفتوحا. */
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, MK = window.__MK; if (!MK) return;
@@ -23,14 +25,17 @@
     if ($('micAsk')) L.push(function () { press('micNo'); });
     return L;
   }
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), mt = null;
+  function micOn() { return !!(window.__MIC && window.__MIC.active && window.__MIC.active()); }
   var HOME = 'ward', want = -1, tm = []; /* want : خطوات طلبنا نحن الرجوع عنها ولم تتمّ بعد؛ لا يُطلب رجوع ثان قبل تمامها، وإلا خرج التطبيق */
   function have() { var s = history.state; return s && typeof s.mkb === 'number' ? s.mkb : 0; }
   function sync() {
-    if ($('lockOv')) return; var w = layers().length, h = have(); if (want >= 0) { if (h !== want) return; want = -1; }
+    if (IOS || $('lockOv')) return; if (micOn()) { clearTimeout(mt); mt = setTimeout(sync, 1000); return; } var w = layers().length, h = have(); if (want >= 0) { if (h !== want) return; want = -1; }
     try { while (h < w) history.pushState({ mkb: ++h }, ''); if (h > w) { want = w; history.go(w - h); } } catch (e) { }
   }
-  function soon() { tm.forEach(clearTimeout); tm = [80, 450, 1200].map(function (ms) { return setTimeout(sync, ms); }); }
+  function soon() { if (IOS) return; tm.forEach(clearTimeout); tm = [80, 450, 1200].map(function (ms) { return setTimeout(sync, ms); }); }
   addEventListener('popstate', function () {
+    if (IOS) return;
     if (want >= 0) { want = -1; soon(); return; } var n = have(), L = layers(), g = 0; if ($('lockOv')) return;
     while (L.length > n && g++ < 12) { L[L.length - 1](); var M = layers(); if (M.length >= L.length) break; L = M; } soon();
   });

@@ -75,7 +75,8 @@
     if (tab !== 'tasbih') closeOver();
     if ($('tsbPause')) $('tsbPause').hidden = !(tab === 'tasbih' && TSB_PAUSE === curItem().id);
     if (tab === 'ward') renderQuick();
-    try { history.replaceState(null, '', location.pathname + location.search + (tab === 'ward' ? '' : '#' + tab)); } catch (e) { }
+    if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) /* v2.40.1 — على آيفون يعيد تغيير العنوان طلب إذن الميكروفون (WebKit 215884) */
+    try { history.replaceState(history.state, '', location.pathname + location.search + (tab === 'ward' ? '' : '#' + tab)); } catch (e) { }
   }
   document.querySelectorAll('#tabbar .tab').forEach(function (b) { b.onclick = function () { show(b.getAttribute('data-tab')); }; });
   document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { show(b.getAttribute('data-go')); }; });
