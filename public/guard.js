@@ -31,7 +31,7 @@
   function have() { var s = history.state; return s && typeof s.mkb === 'number' ? s.mkb : 0; }
   function sync() {
     if (IOS || $('lockOv')) return; if (micOn()) { clearTimeout(mt); mt = setTimeout(sync, 1000); return; } var w = layers().length, h = have(); if (want >= 0) { if (h !== want) return; want = -1; }
-    try { while (h < w) history.pushState({ mkb: ++h }, ''); if (h > w) { want = w; history.go(w - h); } } catch (e) { }
+    try { while (h < w) history.pushState({ mkb: ++h }, ''); if (h > w) { want = w; history.go(w - h); } else { var t = document.body.getAttribute('data-tab'), x = !t || t === HOME ? '' : '#' + t; if (t && location.hash !== x) history.replaceState(history.state, '', location.pathname + location.search + x); } } catch (e) { }
   }
   function soon() { if (IOS) return; tm.forEach(clearTimeout); tm = [80, 450, 1200].map(function (ms) { return setTimeout(sync, ms); }); }
   addEventListener('popstate', function () {
